@@ -22,11 +22,12 @@ All are local clones in `~/.julia/dev` (local branches may be ahead of GitHub):
 - `GTPSA` (+ `GTPSA_jll`), `TPSAInterface`: truncated power series.
 - `BatchSolve` (batched Newton), `FundamentalFrequencies` (NAFF), `AtomicAndPhysicalConstants`.
 
-Versions are coupled: SciBmad 0.8 needs BeamTracking 0.10.3, Beamlines 0.14.1, AtomicAndPhysicalConstants
-0.12, NonlinearNormalForm 0.5.5, GTPSA 1.5.6, TPSAInterface 0.3.1, BatchSolve 0.1.7, FundamentalFrequencies
+Versions are coupled: SciBmad 0.8.1 needs BeamTracking 0.10.4, Beamlines 0.14.1, AtomicAndPhysicalConstants
+0.12, NonlinearNormalForm 0.5.5, GTPSA 1.5.6, TPSAInterface 0.3.1, BatchSolve 0.1.9, FundamentalFrequencies
 0.1.2 (SciBmad 0.7: BeamTracking 0.9, Beamlines 0.12). BeamTracking 0.10.3 works with Beamlines 0.13 and 0.14
-(its batch, time and Exact tests pass with 0.13.0, Nov 22 2026). Release order: Beamlines 0.14.1, BeamTracking
-0.10.3, then SciBmad 0.8.0 (checked Nov 22 2026: the other packages are at their registered versions).
+(its batch, time and Exact tests pass with 0.13.0, Nov 22 2026). Release order (Nov 30 2026): BeamTracking
+0.10.4 (PR #405) and BatchSolve 0.1.9 (PR #41), then SciBmad 0.8.1 (0.8.0, BeamTracking 0.10.3,
+Beamlines 0.14.1 and BatchSolve 0.1.8 are registered).
 
 ## How to work here
 
@@ -531,6 +532,87 @@ values kept alive for the save). With it off the kernels' native code is identic
   everywhere. A weight of 1e-5 for `minimize` (to hold the targets exactly) made LM stall: the
   default is 1, and targets that must hold get a larger weight (constrained minimization would
   need a null-space step: not done).
+- Jacobian reuse (`reuse_jacobian=true`, default since Nov 30 2026; both solvers): after an
+  accepted step with ρ = actual/predicted reduction of the sum of squares ≥ `_REUSE_RATIO`
+  (0.9) the Jacobian and its SVD are kept, and the next step is only the Gauss-Newton step with
+  them, its trial evaluated without the Jacobian; where ρ is lower, or a step with a kept
+  Jacobian is rejected or small, or its gradient looks stationary, the Jacobian is computed at
+  the current point (so "no further improvement possible" is only decided with a new one).
+  Without reuse the trial sequence and the first trial's Jacobian are as before (29 matches
+  bitwise: status, iterations, evaluations, x, values, history). LM: BatchSolve 0.1.9
+  `reuse_jac`/`reuse_ratio` (a rejected step with a kept Jacobian leaves λ, ν unchanged; a pass
+  that only computes the Jacobian counts as an iteration). Measured (Nov 30 2026, Julia 1.10, M4;
+  29 matches: the `match!` test problems, `optimize.md`, the ring design tutorial lattices, each
+  from the same start as without reuse): GN 40.0 -> 33.6 s, LM 54.9 -> 23.4 s (its orbit
+  correction 43.5 -> 15.8 s, 11 -> 3 Jacobians; GN's 27 -> 21 s, 6 -> 4); the same matches
+  converge. Ratio 0.5 and 0.75: long tails (33 iterations for the test tunes at 0.5), totals
+  34.3/34.0 s (GN), 23.9 s (LM 0.75). A Jacobian costs 3-16x a value evaluation on these
+  problems. Negative control: without the three "not with a kept Jacobian" stops in GN, 4 of 53
+  checks of the testset fail. Iterations go up (tutorial sextupoles 12 -> 23): mind `maxiter`.
+  End of a least-squares match (Nov 30 2026): before evaluating trials, GN compares the
+  reduction the Gauss-Newton step predicts (Σ c_k² over the kept singular values, the most any
+  trial can predict) with 1e-13 f (the threshold of the small-improvement stop): below it, end
+  (fresh Jacobian) or recompute the Jacobian first (kept one). The tutorial's orbit correction
+  spent 10 evaluations and a Jacobian on trials that only saw the rounding of f (~1e-12
+  relative; predictions 2e-16 to 5e-15 of f): with reuse 19 -> 9 evaluations, without reuse 11
+  evaluations/7 Jacobians -> 4/4 (25.5 -> 13.7 s); the other 27 matches unchanged bitwise, two
+  changed at rounding level (f 4e-14 and 3e-13 relative). Test: continuing a converged
+  least-squares match costs 1 evaluation (without the rule: fails).
+  Across calls (maintainer's decision, Nov 30 2026): `MatchProblem` keeps the last Jacobian
+  (field `jacobian`, a Ref), and `match!(prob)`/`match!(res)` (GN, `reuse_jacobian`) start from
+  it as a kept one; `final_jacobian=false` (default true) lets a kept Jacobian end the match.
+  Measured on a ring of 10 cells (sextupoles turned on in 10 steps, misaligned quadrupoles): orbit
+  at 20 BPMs with 10 correctors: no reuse 21 Jacobians, a new problem each step 21, the same
+  problem 21 (strict ending needs two fresh Jacobians per call, and the cache adds value-only
+  steps: 70 evaluations instead of 34), the same problem with `final_jacobian=false` 3; f within
+  1.8e-10 relative of no reuse (the strict variants differ by 1.5-2.6e-10 among themselves).
+  Tunes as targets: 22 / 10 / 1 Jacobians (no reuse / new problem / same problem). Tutorial ring,
+  orbit correction over 5 steps of the sextupoles turned on: new problem each step 10 Jacobians, 42 s;
+  same problem with `final_jacobian=false` 3, 15 s, f equal to 7 digits. The loose ending relies
+  on the end rule (without it 12 Jacobians instead of 3). Tests in "match!" (without the cache 2
+  fail, without the rule 2 fail). Levenberg-Marquardt has both since BatchSolve 0.1.9
+  (`initial=(y0, jac0)` with `initial_fresh=false`, `final_jac`): on the 10-cell orbit case a new
+  problem each step 32 Jacobians, the same problem 18, with `final_jacobian=false` 13 (f within
+  3.1e-10); without the cache bitwise unchanged (29 matches). Documented on `optimize.md` (orbit
+  correction with the sextupoles turned on in steps; "ramp" is reserved for a time dependent
+  reference energy in the SciBmad docs).
+- Parametric derivatives at nearly equal tunes (found Nov 30 2026; root cause below): in
+  the straight-section FODO cell of the ring design tutorial (`cell_ssf`/`cell_ss2`: quads
+  ±0.352, L 0.5, 7.705 m drifts; tunes 0.25, equal at kd = -kf by mirror symmetry), dβ1/dkf from
+  `value_and_jacobian` is wrong when |q1 - q2| is tiny: 4353 at 4.5e-13, 3.2e11 at 4.4e-15,
+  ±4.5e16 (or exactly 0 with the drifts merged) at ~1e-16, against -3.4005 from central
+  differences of plain `twiss` (smooth; right to 1e-8 at |q1 - q2| = 4.5e-9). The error grows
+  about as |q1 - q2|^-4. Reproduced standalone (scratch `degen5.jl`). Not in another FODO cell
+  (2 m drifts) with exactly equal tunes, 0.25 or 0.2: derivatives right to all digits, so it
+  depends on round-off. **Root cause:** MatrixKick tracks a quadrupole with Kn1 < 0 as a
+  focusing one rotated by `tilt1 = atan2(Ks1, Kn1)/2` = π/2 (`matrixkick_bl.jl`, `k1 =
+  sqrt(Kn1^2 + Ks1^2)`), and the rotation is not exact (cos(π/2) = 6.1e-17): one defocusing
+  quadrupole of the cell has x-y terms of 7.8e-17 in its matrix (focusing ones and drifts: 0),
+  the tracked one-turn matrix (ForwardDiff, zero orbit) 5.5e-15 (2 m cell: 1.9e-15). Near equal
+  tunes this spurious coupling c mixes the eigenvectors by ~c/Δλ (5.9e-4 at ε = 1e-12, fully at
+  ε = 0; none in the 2 m cell, not explained), and the derivatives of the mixing (~c/Δλ²) are
+  the wrong Taylor coefficients; `mat_eigen` and the normal form are right for the matrix they
+  get. Experiment (reverted): `k1 = Kn1` and no rotation when `Ks1 == 0` gives x-y terms 0 and
+  dβ1/dkf -3.371 = differences at every ε, but q1 - q2 = 1.66e-4 in the mirror-symmetric cell
+  (must be 0): `quadrupole_matrix!` is wrong for k1 < 0, a dead branch today (its only caller
+  passes k1 ≥ 0). `sincos_quaternion(x)` = (sin√x/√x, cos√x) continues to (sinh, cosh) for
+  x < 0, so the formulas are right for either sign without the `focus` swaps, which exchange the
+  planes once more for k1 < 0 (cos where cosh belongs). **Fixed Nov 30 2026** (BeamTracking
+  `AGENTS.md`, "Quadrupoles and straight dipoles in any orientation"): no rotation, signed k1 for
+  upright quadrupoles, a rotation-free coupled solution for skew/tilted ones. The cell now has
+  q1 - q2 ~ 1e-16 and dβ1/dkf = -3.400514 at every ε (also exactly equal tunes), as the
+  differences; tested in "Derivatives at equal tunes and at zero quadrupole strength" (old
+  tracking: -4.5e16, 2 of 3 fail). Effect on the tutorial: chapter 1 matches this cell to
+  q1 = q2 = 0.25, whose solution is exactly symmetric; how close the match lands depends on
+  round-off. Without reuse it stopped at kf + kd = 1.2e-14 (|q1 - q2| 2e-14): the chapter 7
+  match (which varies qfss_2, qdss_2) then started with a Jacobian already wrong by ~1e9 in
+  those columns (largest singular value 2.7e9) and still converged (12 iterations, 58
+  evaluations), because `rcond` kept the other directions. With `reuse_jacobian=true` (default)
+  it stops at kf + kd = 1.1e-16: 5e16, `rcond` (1e-10 of it) drops every other direction, and
+  the match stops at iteration 0 with either solver, with or without reuse from that start.
+  With the fix the tutorial converges with the defaults: chapter 7 in 6 iterations, 1 Jacobian,
+  0.28 s (baseline: 12 iterations, 58 evaluations, 4.0 s, from the corrupted Jacobian); the 29
+  benchmark matches 40.0 -> 25.4 s (reuse and fix together).
 - ESR (5 rows, quadrupole strengths as knobs, Julia 1.10, Apple M4): `value` 60 ms;
   `value_and_jacobian` with 2/10/40 knobs 127/197/478 ms (the tunes, then 85 ms and
   231/315/587 ms, now cost nothing extra: see "Tunes and phases");
@@ -873,8 +955,14 @@ Open items:
   canoniser, which `twiss` never uses; still computed at canonise 2 for the phase of a coasting
   beam). A `Val`, so that the result type is inferred. `twiss` uses it: bitwise (29 cases), ESR
   217-227 -> 210-211 ms, `chrom=2` 690-700 -> 662-665 ms.
-- `coast_check` and the Newton of `find_closed_orbit` compute the same Jacobian at the zero orbit
-  (~3% of ESR `twiss`); sharing it needs BatchSolve's `newton!` to take a starting Jacobian.
+- `coast_check` and the Newton of `find_closed_orbit` computed the same Jacobian at the zero
+  orbit. Since Nov 30 2026 (BatchSolve 0.1.9 `newton!(…; initial=(y0, jac0))`),
+  `find_closed_orbit` runs the check itself (`coasting_beam=nothing` by default; `_coast_check`
+  also returns the residual and Jacobian) and, from the zero guess for one particle, gives them
+  to Newton (the transverse 4x4 block for a coasting beam). Bitwise equal (11 cases: ESR with and
+  without RF, a ring with a kick in 6D and coasting, an off-momentum guess, a batch, `twiss`
+  incl. `chrom=2`); ESR `find_closed_orbit` 12.9 -> 6.9 ms, `twiss` 232-236 -> 217-224 ms. Test
+  "Closed orbit: the coasting check's evaluation is Newton's first" (the wrong block: 2 fail).
 - Closed orbit: `coast_check` and Newton compute the same Jacobian (~8 ms on ESR). Prepared tracking 
   does not help `find_closed_orbit` on ESR: it tracks each coordinate type (numbers, and Duals for 
   each Jacobian) once (Newton converges in one step from the zero guess), and preparing costs 
@@ -934,10 +1022,18 @@ Open items:
   and the tracking types are `TrackResult`, `TrackConfig`, `TrackColumn` (Nov 2026). `Experimental` (`one-torus.jl`, `coord == 0`
   with `ais`) uses `tw.table.a[1]`, which does not exist (`tw.df`). `max_one_torus(…;
   verbose=false)` still prints every turn.
-- Future task (known, not urgent): `MatrixKick` is not differentiable at quadrupole strength 0 (the
-  kernel takes √K): a knob on a quadrupole with `Kn1 == 0` aborts Julia in GTPSA
-  (`sqrt(+0.0000E+00)`, no exception), e.g. `value_and_jacobian([tw.q1], [@knob(q0.Kn1)])`. The
-  map is analytic in K; GTPSA's `sincu`-type functions would avoid the square root.
+- Precompile workload and MatrixKick's two paths (Nov 30 2026): an upright quadrupole (also
+  Kn1 < 0) compiles the plane-by-plane kernel (`ks1 = nothing`), a skew or tilted one the coupled
+  kernel. `qd1` (`tilt1=1e-3`) and `qd` (`Ks1=1e-4`, with `Ks20`) of the workload FODO are coupled
+  (1 and 2 multipoles); `qf`, `qf1` upright (before, `qd1` and `qd` compiled the rotation path,
+  and nothing the coupled kernel). One build each (Julia 1.10, M4): 187 -> 196 s, peak 14.8 ->
+  12.4 GB (both within the spread between runs), image 589 -> 656 MB; first calls on a line with
+  coupled quadrupoles `twiss` 1.97 -> 1.45 s, `track` 1.00 -> 0.77 s; ESR unchanged (0.81, 0.06).
+- Knobs on quadrupoles of zero strength (Kn1 or Ks1, MatrixKick) work since Nov 30 2026
+  (BeamTracking: no rotation into the magnet's frame, see "Parametric derivatives at nearly equal
+  tunes"); before, GTPSA aborted Julia in `sqrt(+0)`. Tested against differences ("Derivatives at
+  equal tunes and at zero quadrupole strength"). Still not analytic at zero field: a straight
+  BendKick dipole with a skew component (rotated by `atan(ks, kn)`).
 - `_dampdec` returns an `Int` 0 without radiation; 
   `coast_check` ignores its `v0`; derivative columns have no units; to check: the 6D dispersion 
   `H3[k,6]` without normalization by `H3[6,6]`.
