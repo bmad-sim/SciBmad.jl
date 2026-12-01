@@ -8,7 +8,7 @@
         <link rel="prefetch" href="_static/SciBmad-Logo-dark.png" as="image">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Dynamic Aperture - SciBmad Documentation</title>
+        <title>(GPU-Batched) Dynamic Aperture - SciBmad Documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
@@ -297,8 +297,8 @@
 <li class="toctree-l2"><a class="reference internal" href="co.html#closed-orbits-with-batch-parameters">Closed Orbits with Batch Parameters</a></li>
 </ul>
 </li>
-<li class="toctree-l1 current has-children current-page"><a class="current reference internal" href="#">Dynamic Aperture</a><input aria-label="Toggle navigation of Dynamic Aperture" checked="" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="#dynamicaperture-batched">Many versions of a ring</a></li>
+<li class="toctree-l1 current has-children current-page"><a class="current reference internal" href="#">(GPU-Batched) Dynamic Aperture</a><input aria-label="Toggle navigation of (GPU-Batched) Dynamic Aperture" checked="" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="#dynamicaperture-batched">Batched Dynamic Aperture Scans</a></li>
 </ul>
 </li>
 </ul>
@@ -437,11 +437,10 @@
         </div>
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="dynamicaperture">
-<span id="dynamic-aperture"></span><h1>Dynamic Aperture<a class="headerlink" href="#dynamicaperture" title="Link to this heading">¶</a></h1>
-<p>The dynamic aperture is the region of starting amplitudes in which particles survive a given
-number of turns in a ring, limited by the nonlinear fields (and apertures) of its elements. The
-<code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> function finds its boundary in units of the beam sizes, for several energy
-deviations δ, as described in the example below.</p>
+<span id="gpu-batched-dynamic-aperture"></span><h1>(GPU-Batched) Dynamic Aperture<a class="headerlink" href="#dynamicaperture" title="Link to this heading">¶</a></h1>
+<p>The dynamic aperture is the region of starting amplitudes in which particles survive a given number
+of turns in a ring. The <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> function finds its boundary in units of the beam sizes,
+for several energy deviations δ, as described in the example below.</p>
 <p>As with <a class="reference internal" href="track.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">track</span></code></span></a>, the parameters of the beamline, including
 <a class="reference internal" href="defexpr.html"><span class="std std-doc">deferred expressions</span></a>, are evaluated once when <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> is called, and
 kept for all turns of that call. To have parameters change during tracking, use
@@ -499,12 +498,15 @@ Tracking complete
 <img alt="_images/examples-julia-dynamic-aperture-gpu-5-fab71c7c.png" class="notebook-output-image" src="_images/examples-julia-dynamic-aperture-gpu-5-fab71c7c.png" />
 </div>
 <section id="dynamicaperture-batched">
-<span id="many-versions-of-a-ring"></span><h2>Many versions of a ring<a class="headerlink" href="#dynamicaperture-batched" title="Link to this heading">¶</a></h2>
-<p>Optimizing the dynamic aperture means computing it for many versions of a ring, e.g. for all
-candidates of one generation of a genetic algorithm. <code class="docutils literal notranslate"><span class="pre">batched_dynamic_aperture</span></code> computes it for
-many versions at once. The versions differ in the values of variables of the ring’s
-<a class="reference internal" href="defexpr.html"><span class="std std-doc">context</span></a>, which the deferred expressions of its elements use. In this ring the
-strengths of the two sextupole families are context variables:</p>
+<span id="batched-dynamic-aperture-scans"></span><h2>Batched Dynamic Aperture Scans<a class="headerlink" href="#dynamicaperture-batched" title="Link to this heading">¶</a></h2>
+<p>Often one wants to do dynamic aperture scans over many different parameter values - for example,
+over sextupole strengths scanned in brute-force genetic algorithm dynamic aperture optimizations.
+While this can be done by spawning separate SciBmad processes for each sextupole strength setting,
+one can also do parallel SciBmad dynamic aperture scans in <strong>a single process</strong> (or, <strong>on a single
+GPU</strong>) using <code class="docutils literal notranslate"><span class="pre">batch_dynamic_aperture</span></code>. To do this, the parameter values to be scanned should be
+variables set in the beamline’s <a class="reference internal" href="defexpr.html"><span class="std std-doc">context</span></a>, which are then used as the elements’
+parameters through deferred expressions. For example, in this ring the strengths of the two
+sextupoles are context variables:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="nd">@elements</span><span class="w"> </span><span class="k">begin</span>
@@ -523,13 +525,17 @@ strengths of the two sextupole families are context variables:</p>
 </div>
 </div>
 </div>
-<p>Each column of a matrix holds the values of one version, in the order of the variable names.
-These three versions set the chromaticities to about 0, 2 and 4 in both planes:</p>
+<p>Next, a matrix should be constructed where each row holds the values of one parameter setting in the
+batch, and each column corresponds to the context variable, in an order provided to
+<code class="docutils literal notranslate"><span class="pre">batch_dynamic_aperture</span></code>. In this case, these three parameter settings set the chromaticities to
+about 0, 2 and 4 in both planes:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">X</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="mf">1.66</span><span class="w">  </span><span class="mf">2.64</span><span class="w">  </span><span class="mf">3.63</span><span class="p">;</span><span class="w">  </span><span class="c"># ksf</span>
-<span class="w">     </span><span class="o">-</span><span class="mf">2.80</span><span class="w"> </span><span class="o">-</span><span class="mf">4.42</span><span class="w"> </span><span class="o">-</span><span class="mf">6.04</span><span class="p">]</span><span class="w">  </span><span class="c"># ksd</span>
-<span class="n">x_norm_da</span><span class="p">,</span><span class="w"> </span><span class="n">y_norm_da</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">batched_dynamic_aperture</span><span class="p">(</span><span class="n">ring</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="ss">:ksf</span><span class="p">,</span><span class="w"> </span><span class="ss">:ksd</span><span class="p">],</span><span class="w"> </span><span class="n">X</span><span class="p">;</span><span class="w"> </span><span class="n">n_turns</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span>
+<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="c">#     ksf    ksd</span>
+<span class="n">X</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mf">1.66</span><span class="w">  </span><span class="o">-</span><span class="mf">2.80</span><span class="p">;</span>
+<span class="w">     </span><span class="mf">2.64</span><span class="w">  </span><span class="o">-</span><span class="mf">4.42</span><span class="p">;</span>
+<span class="w">     </span><span class="mf">3.63</span><span class="w">  </span><span class="o">-</span><span class="mf">6.04</span><span class="p">]</span>
+<span class="n">x_norm_da</span><span class="p">,</span><span class="w"> </span><span class="n">y_norm_da</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">batch_dynamic_aperture</span><span class="p">(</span><span class="n">ring</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="ss">:ksf</span><span class="p">,</span><span class="w"> </span><span class="ss">:ksd</span><span class="p">],</span><span class="w"> </span><span class="n">X</span><span class="p">;</span><span class="w"> </span><span class="n">n_turns</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span>
 <span class="w">  </span><span class="n">emit_1</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">,</span><span class="w"> </span><span class="n">emit_2</span><span class="o">=</span><span class="mf">1e-7</span><span class="p">,</span><span class="w"> </span><span class="n">n_r</span><span class="o">=</span><span class="mi">21</span><span class="p">,</span><span class="w"> </span><span class="n">n_theta</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="n">max_sig_x</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span><span class="w"> </span><span class="n">max_sig_y</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span>
 <span class="w">  </span><span class="n">deltas</span><span class="o">=</span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.005</span><span class="p">],</span><span class="w"> </span><span class="n">verbose</span><span class="o">=</span><span class="nb">false</span><span class="p">)</span>
 <span class="n">size</span><span class="p">(</span><span class="n">x_norm_da</span><span class="p">)</span>
@@ -537,59 +543,44 @@ These three versions set the chromaticities to about 0, 2 and 4 in both planes:<
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(9, 2, 3)
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(3, 9, 2)
 </pre></div>
 </div>
 </div>
 </div>
-<p>The results have a third index for the version: <code class="docutils literal notranslate"><span class="pre">x_norm_da[:,</span> <span class="pre">:,</span> <span class="pre">c]</span></code> and <code class="docutils literal notranslate"><span class="pre">y_norm_da[:,</span> <span class="pre">:,</span> <span class="pre">c]</span></code>
-are the boundary of version <code class="docutils literal notranslate"><span class="pre">c</span></code>, as <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> returns it. Along the positive x axis
-(the first angle), the boundary moves inward as the sextupoles get stronger:</p>
+<p>All of the keyword arguments of <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code>, except for <code class="docutils literal notranslate"><span class="pre">output_file</span></code>, are accepted by
+<code class="docutils literal notranslate"><span class="pre">batch_dynamic_aperture</span></code>. After the dynamic aperture scan is complete, the context variables are
+returned to their previous values again.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>The dynamic aperture is scanned around the closed orbits for each parameter setting in the batch
+individually using SciBmad’s <a class="reference internal" href="co.html"><span class="std std-doc">batched closed orbit finder</span></a>. However, until <code class="docutils literal notranslate"><span class="pre">batch_twiss</span></code> is
+implemented in SciBmad (planned), <code class="docutils literal notranslate"><span class="pre">batch_dynamic_aperture</span></code> currently uses the linear beam sizes of
+the ring when it is first called <em>prior to setting any of the batch parameter values</em>. Therefore, if
+the linear Twiss parameters change significantly across different parameter settings, then the beam
+size initialized for the scan will be invalid.</p>
+</div>
+<p>The first index of the results is the parameter setting, as in <code class="docutils literal notranslate"><span class="pre">X</span></code>: <code class="docutils literal notranslate"><span class="pre">x_norm_da[c,</span> <span class="pre">:,</span> <span class="pre">:]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">y_norm_da[c,</span> <span class="pre">:,</span> <span class="pre">:]</span></code> are the dynamic aperture boundaries of parameter setting <code class="docutils literal notranslate"><span class="pre">c</span></code>, as
+<code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> returns them. In this case, along the positive x axis (the first angle), the
+boundary moves inward as the sextupoles get stronger:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">x_norm_da</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="o">:</span><span class="p">,</span><span class="w"> </span><span class="o">:</span><span class="p">]</span><span class="w"> </span><span class="c"># rows: δ = 0 and 0.5%, columns: the versions</span>
+<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">x_norm_da</span><span class="p">[</span><span class="o">:</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="o">:</span><span class="p">]</span><span class="w"> </span><span class="c"># rows: each set of parameters, columns: δ = 0 and 0.5%</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>2×3 Matrix{Float64}:
- 40.0  36.0  32.0
- 40.0  36.0  32.0
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>3×2 Matrix{Float64}:
+ 40.0  40.0
+ 36.0  36.0
+ 32.0  32.0
 </pre></div>
 </div>
 </div>
 </div>
-<p>Each version gives what <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> gives with the same values of the variables (here
-set with <a class="reference internal" href="defexpr.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">withvalues</span></code></span></a>), up to rounding in the beam sizes:</p>
-<div class="cell docutils container">
-<div class="cell_input docutils container">
-<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">x2</span><span class="p">,</span><span class="w"> </span><span class="n">y2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">withvalues</span><span class="p">(</span><span class="n">ring</span><span class="o">.</span><span class="n">context</span><span class="p">;</span><span class="w"> </span><span class="n">ksf</span><span class="o">=</span><span class="mf">2.64</span><span class="p">,</span><span class="w"> </span><span class="n">ksd</span><span class="o">=-</span><span class="mf">4.42</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>
-<span class="w">  </span><span class="n">dynamic_aperture</span><span class="p">(</span><span class="n">ring</span><span class="p">;</span><span class="w"> </span><span class="n">n_turns</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span><span class="w"> </span><span class="n">emit_1</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">,</span><span class="w"> </span><span class="n">emit_2</span><span class="o">=</span><span class="mf">1e-7</span><span class="p">,</span><span class="w"> </span><span class="n">n_r</span><span class="o">=</span><span class="mi">21</span><span class="p">,</span><span class="w"> </span><span class="n">n_theta</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span>
-<span class="w">    </span><span class="n">max_sig_x</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span><span class="w"> </span><span class="n">max_sig_y</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span><span class="w"> </span><span class="n">deltas</span><span class="o">=</span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.005</span><span class="p">],</span><span class="w"> </span><span class="n">verbose</span><span class="o">=</span><span class="nb">false</span><span class="p">)</span>
-<span class="k">end</span>
-<span class="n">x2</span><span class="w"> </span><span class="o">≈</span><span class="w"> </span><span class="n">x_norm_da</span><span class="p">[</span><span class="o">:</span><span class="p">,</span><span class="w"> </span><span class="o">:</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">y2</span><span class="w"> </span><span class="o">≈</span><span class="w"> </span><span class="n">y_norm_da</span><span class="p">[</span><span class="o">:</span><span class="p">,</span><span class="w"> </span><span class="o">:</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">]</span>
-</pre></div>
-</div>
-</div>
-<div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>true
-</pre></div>
-</div>
-</div>
-</div>
-<p><code class="docutils literal notranslate"><span class="pre">batched_dynamic_aperture</span></code> sets each variable to a <a class="reference internal" href="batch.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">BatchParam</span></code></span></a> with the value of
-its version for every particle. The closed orbits of all versions are then found together, and
-the grids of all versions are tracked together as one bunch. The keyword arguments are those of
-<code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> except <code class="docutils literal notranslate"><span class="pre">output_file</span></code>, including <code class="docutils literal notranslate"><span class="pre">backend</span></code> and <code class="docutils literal notranslate"><span class="pre">coordinates_number_type</span></code> for
-tracking on a GPU.
-Afterwards the variables have their previous values again.</p>
-<p>The beam sizes are those of the ring as it is when called, the same for all versions, so the
-boundaries of all versions are in the same units. When the versions change the linear optics
-(e.g. quadrupole strengths), a version’s boundary therefore differs from what
-<code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> gives for it, which uses the beam sizes of that version.</p>
-<p>If the closed orbit of a version is not found, its boundaries are zero, as when the particle on
-the closed orbit is lost. <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> throws an error instead, but an optimizer can then
-still use the results of the other versions.</p>
+<p>Unlike <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code>, if the closed orbit for a set of parameters is not found, it will
+continue and the dynamic aperture boundaries are zero for that set.</p>
 <div class="julia-docstring docutils container">
 <p class="julia-docstring-header"><code class="julia-docstring-name docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> — <em>Function</em>.</p>
 <div class="julia-docstring-signature highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">dynamic_aperture</span><span class="p">(</span><span class="n">ring</span><span class="o">::</span><span class="kt">Beamline</span><span class="p">;</span><span class="w"> </span><span class="n">kwargs</span><span class="o">...</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">NTuple</span><span class="p">{</span><span class="mi">2</span><span class="p">,</span><span class="kt">Matrix</span><span class="p">{</span><span class="kt">Float64</span><span class="p">}}</span>
@@ -641,21 +632,30 @@ end of tracking, will be written to the file. Default is <code class="docutils l
 </ul>
 </div>
 <div class="julia-docstring docutils container">
-<p class="julia-docstring-header"><code class="julia-docstring-name docutils literal notranslate"><span class="pre">batched_dynamic_aperture</span></code> — <em>Function</em>.</p>
-<div class="julia-docstring-signature highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">batched_dynamic_aperture</span><span class="p">(</span><span class="n">ring</span><span class="o">::</span><span class="kt">Beamline</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">,</span><span class="w"> </span><span class="n">X</span><span class="p">;</span><span class="w"> </span><span class="n">kwargs</span><span class="o">...</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">NTuple</span><span class="p">{</span><span class="mi">2</span><span class="p">,</span><span class="kt">Array</span><span class="p">{</span><span class="kt">Float64</span><span class="p">,</span><span class="mi">3</span><span class="p">}}</span>
+<p class="julia-docstring-header"><code class="julia-docstring-name docutils literal notranslate"><span class="pre">batch_dynamic_aperture</span></code> — <em>Function</em>.</p>
+<div class="julia-docstring-signature highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">batch_dynamic_aperture</span><span class="p">(</span><span class="n">ring</span><span class="o">::</span><span class="kt">Beamline</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">,</span><span class="w"> </span><span class="n">X</span><span class="p">;</span><span class="w"> </span><span class="n">kwargs</span><span class="o">...</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">NTuple</span><span class="p">{</span><span class="mi">2</span><span class="p">,</span><span class="kt">Array</span><span class="p">{</span><span class="kt">Float64</span><span class="p">,</span><span class="mi">3</span><span class="p">}}</span>
 </pre></div>
 </div>
-<p>Computes the acceptance of <code class="docutils literal notranslate"><span class="pre">size(X,</span> <span class="pre">2)</span></code> versions of the ring at once, as <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> does
-for one. In version <code class="docutils literal notranslate"><span class="pre">c</span></code> the context variables <code class="docutils literal notranslate"><span class="pre">names</span></code> of the ring have the values <code class="docutils literal notranslate"><span class="pre">X[:,</span> <span class="pre">c]</span></code>. The
-grids of all versions are tracked together as one bunch: each variable is set to a <code class="docutils literal notranslate"><span class="pre">BatchParam</span></code>,
-so that each particle sees the values of its version. Returns a tuple of two arrays <code class="docutils literal notranslate"><span class="pre">x_norm_da</span></code>,
-<code class="docutils literal notranslate"><span class="pre">y_norm_da</span></code> of size <code class="docutils literal notranslate"><span class="pre">(n_theta,</span> <span class="pre">length(deltas),</span> <span class="pre">size(X,</span> <span class="pre">2))</span></code>: <code class="docutils literal notranslate"><span class="pre">x_norm_da[:,</span> <span class="pre">:,</span> <span class="pre">c]</span></code> and
-<code class="docutils literal notranslate"><span class="pre">y_norm_da[:,</span> <span class="pre">:,</span> <span class="pre">c]</span></code> are what <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> returns for version <code class="docutils literal notranslate"><span class="pre">c</span></code>, with two differences.
-The beam sizes <code class="docutils literal notranslate"><span class="pre">sig_x</span></code> and <code class="docutils literal notranslate"><span class="pre">sig_y</span></code> are those of the ring as it is when called, the same for all
-versions. And where the closed orbit of a version (or, with <code class="docutils literal notranslate"><span class="pre">delta_dependent_orbits</span></code>, of a
-version and δ) is not found, its columns are zero instead of an error. Afterwards the context
-variables have their previous values again. Other <code class="docutils literal notranslate"><span class="pre">BatchParam</span></code>s in the lattice are not supported
-(an error).</p>
+<p>Computes the dynamic aperture of the ring for many parameter settings at once, as
+<code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> does for one, in a single process (or on a single GPU). The parameters are the
+variables <code class="docutils literal notranslate"><span class="pre">names</span></code> of the ring’s context, which the elements use through deferred expressions.
+Each row of <code class="docutils literal notranslate"><span class="pre">X</span></code> is one parameter setting, and column <code class="docutils literal notranslate"><span class="pre">j</span></code> holds the values of <code class="docutils literal notranslate"><span class="pre">names[j]</span></code>: in
+setting <code class="docutils literal notranslate"><span class="pre">c</span></code> the variables <code class="docutils literal notranslate"><span class="pre">names</span></code> have the values <code class="docutils literal notranslate"><span class="pre">X[c,</span> <span class="pre">:]</span></code>. Each variable is set to a
+<code class="docutils literal notranslate"><span class="pre">BatchParam</span></code>, so that the closed orbits of all settings are found by one batched
+<code class="docutils literal notranslate"><span class="pre">find_closed_orbit</span></code> and the grids of all settings are tracked together as one bunch. Afterwards
+the variables have their previous values again.</p>
+<p>Returns a tuple of two arrays <code class="docutils literal notranslate"><span class="pre">x_norm_da</span></code>, <code class="docutils literal notranslate"><span class="pre">y_norm_da</span></code> of size
+<code class="docutils literal notranslate"><span class="pre">(size(X,</span> <span class="pre">1),</span> <span class="pre">n_theta,</span> <span class="pre">length(deltas))</span></code>, with the settings first, as in <code class="docutils literal notranslate"><span class="pre">X</span></code>: <code class="docutils literal notranslate"><span class="pre">x_norm_da[c,</span> <span class="pre">:,</span> <span class="pre">:]</span></code>
+and <code class="docutils literal notranslate"><span class="pre">y_norm_da[c,</span> <span class="pre">:,</span> <span class="pre">:]</span></code> are what <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> returns for setting <code class="docutils literal notranslate"><span class="pre">c</span></code>, with two
+differences:</p>
+<ul class="simple">
+<li><p>The beam sizes <code class="docutils literal notranslate"><span class="pre">sig_x</span></code> and <code class="docutils literal notranslate"><span class="pre">sig_y</span></code> are those of the ring as it is when called, before any of
+the values in <code class="docutils literal notranslate"><span class="pre">X</span></code> are set, the same for all settings. If the linear optics change much
+between settings, the beam sizes do not fit them (a batched <code class="docutils literal notranslate"><span class="pre">twiss</span></code> is planned).</p></li>
+<li><p>Where the closed orbit of a setting (or, with <code class="docutils literal notranslate"><span class="pre">delta_dependent_orbits</span></code>, of a setting and δ)
+is not found, its boundaries are zero instead of an error.</p></li>
+</ul>
+<p>Other <code class="docutils literal notranslate"><span class="pre">BatchParam</span></code>s in the lattice are not supported (an error).</p>
 <p class="rubric">Required Keyword arguments</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">n_r</span></code>, <code class="docutils literal notranslate"><span class="pre">n_theta</span></code>, <code class="docutils literal notranslate"><span class="pre">deltas</span></code>, <code class="docutils literal notranslate"><span class="pre">max_sig_x</span></code>, <code class="docutils literal notranslate"><span class="pre">max_sig_y</span></code>, <code class="docutils literal notranslate"><span class="pre">emit_1</span></code>, <code class="docutils literal notranslate"><span class="pre">emit_2</span></code>, <code class="docutils literal notranslate"><span class="pre">n_turns</span></code>: As in
@@ -663,10 +663,11 @@ variables have their previous values again. Other <code class="docutils literal 
 </ul>
 <p class="rubric">Optional Keyword Arguments</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">backend</span></code>, <code class="docutils literal notranslate"><span class="pre">coordinates_number_type</span></code>, <code class="docutils literal notranslate"><span class="pre">delta_dependent_orbits</span></code>, <code class="docutils literal notranslate"><span class="pre">theta_lims</span></code>, <code class="docutils literal notranslate"><span class="pre">sig_pz</span></code>,
-<code class="docutils literal notranslate"><span class="pre">emit_3</span></code>, <code class="docutils literal notranslate"><span class="pre">track_kwargs...</span></code>: As in <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code>. The closed orbits are found on the
-CPU in <code class="docutils literal notranslate"><span class="pre">Float64</span></code>; for the tracking, the <code class="docutils literal notranslate"><span class="pre">BatchParam</span></code>s are put on the <code class="docutils literal notranslate"><span class="pre">backend</span></code> in the
-<code class="docutils literal notranslate"><span class="pre">coordinates_number_type</span></code></p></li>
+<li><p>All keyword arguments of <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> except <code class="docutils literal notranslate"><span class="pre">output_file</span></code>: <code class="docutils literal notranslate"><span class="pre">backend</span></code>,
+<code class="docutils literal notranslate"><span class="pre">coordinates_number_type</span></code>, <code class="docutils literal notranslate"><span class="pre">delta_dependent_orbits</span></code>, <code class="docutils literal notranslate"><span class="pre">theta_lims</span></code>, <code class="docutils literal notranslate"><span class="pre">sig_pz</span></code>, <code class="docutils literal notranslate"><span class="pre">emit_3</span></code>,
+<code class="docutils literal notranslate"><span class="pre">track_kwargs...</span></code>. On the CPU the closed orbits are found in <code class="docutils literal notranslate"><span class="pre">Float64</span></code>; on a GPU <code class="docutils literal notranslate"><span class="pre">backend</span></code>
+(e.g. <code class="docutils literal notranslate"><span class="pre">MetalBackend()</span></code>) they are found there too, in <code class="docutils literal notranslate"><span class="pre">coordinates_number_type</span></code>, to the
+round-off of that type</p></li>
 </ul>
 </div>
 </section>
@@ -727,8 +728,8 @@ CPU in <code class="docutils literal notranslate"><span class="pre">Float64</spa
         <div class="toc-tree-container">
           <div class="toc-tree">
             <ul>
-<li><a class="reference internal" href="#">Dynamic Aperture</a><ul>
-<li><a class="reference internal" href="#dynamicaperture-batched">Many versions of a ring</a></li>
+<li><a class="reference internal" href="#">(GPU-Batched) Dynamic Aperture</a><ul>
+<li><a class="reference internal" href="#dynamicaperture-batched">Batched Dynamic Aperture Scans</a></li>
 </ul>
 </li>
 </ul>

@@ -297,8 +297,8 @@
 <li class="toctree-l2"><a class="reference internal" href="../co.html#closed-orbits-with-batch-parameters">Closed Orbits with Batch Parameters</a></li>
 </ul>
 </li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../dynamic-aperture.html">Dynamic Aperture</a><input aria-label="Toggle navigation of Dynamic Aperture" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../dynamic-aperture.html#dynamicaperture-batched">Many versions of a ring</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../dynamic-aperture.html">(GPU-Batched) Dynamic Aperture</a><input aria-label="Toggle navigation of (GPU-Batched) Dynamic Aperture" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../dynamic-aperture.html#dynamicaperture-batched">Batched Dynamic Aperture Scans</a></li>
 </ul>
 </li>
 </ul>
@@ -600,7 +600,7 @@ same everywhere. Targets can be any expression of the quantities of <code class=
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 15 iterations, 39 evaluations (11 with derivatives), 0.0974 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 15 iterations, 39 evaluations (11 with derivatives), 0.103 s
  Target           value             goal                    met
  log(beta1[end])  -0.5108256235     == -0.5108256237659907  yes
  log(beta2[end])  -2.813410717      == -2.8134107167600364  yes
@@ -630,7 +630,7 @@ follows it:</p></li>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 20 iterations, 59 evaluations (12 with derivatives), 0.423 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 20 iterations, 59 evaluations (12 with derivatives), 0.398 s
  Target                                value            goal    met
  log(beta1[end]) - log(beta1[qfss#1])  -8.962043552e-9  == 0.0  yes
  log(beta2[end]) - log(beta2[qfss#1])  -1.526967663e-9  == 0.0  yes

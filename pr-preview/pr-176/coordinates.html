@@ -297,8 +297,8 @@
 <li class="toctree-l2"><a class="reference internal" href="co.html#closed-orbits-with-batch-parameters">Closed Orbits with Batch Parameters</a></li>
 </ul>
 </li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="dynamic-aperture.html">Dynamic Aperture</a><input aria-label="Toggle navigation of Dynamic Aperture" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="dynamic-aperture.html#dynamicaperture-batched">Many versions of a ring</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="dynamic-aperture.html">(GPU-Batched) Dynamic Aperture</a><input aria-label="Toggle navigation of (GPU-Batched) Dynamic Aperture" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="dynamic-aperture.html#dynamicaperture-batched">Batched Dynamic Aperture Scans</a></li>
 </ul>
 </li>
 </ul>
@@ -720,9 +720,9 @@ transformation of the coordinate system.</p>
 particle’s position <span class="math notranslate nohighlight">\({\bf q} = (x,y,z)\)</span> and momentum <span class="math notranslate nohighlight">\({\bf P} = (P_x, P_y, P_z)\)</span>
 when the coordinate frame is transformed from frame
 <span class="math notranslate nohighlight">\(({\bf V}_{i-1}, {\bf W}_{i-1})\)</span> to frame <span class="math notranslate nohighlight">\(({\bf V}_i, {\bf W}_i)\)</span> is</p>
-<div class="math-wrapper amsmath docutils container" id="equation-7808ff44-53dc-4dd5-aa35-5c395e5768ae">
-<div class="amsmath math notranslate nohighlight" id="equation-7808ff44-53dc-4dd5-aa35-5c395e5768ae">
-<span class="eqno">(10)<a class="headerlink" href="#equation-7808ff44-53dc-4dd5-aa35-5c395e5768ae" title="Permalink to this equation">¶</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-11878f73-f790-47ea-99d8-39b3669b5bf5">
+<div class="amsmath math notranslate nohighlight" id="equation-11878f73-f790-47ea-99d8-39b3669b5bf5">
+<span class="eqno">(10)<a class="headerlink" href="#equation-11878f73-f790-47ea-99d8-39b3669b5bf5" title="Permalink to this equation">¶</a></span>\[\begin{align}
 {\bf q}_i &amp;= {\bf S}_i^{-1} \, \left( {\bf q}_{i-1} - {\bf L}_i \right),
 \label{rwlr} \\
 {\bf P}_i &amp;= {\bf S}_i^{-1} \, {\bf P}_{i-1}

@@ -297,8 +297,8 @@
 <li class="toctree-l2"><a class="reference internal" href="co.html#closed-orbits-with-batch-parameters">Closed Orbits with Batch Parameters</a></li>
 </ul>
 </li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="dynamic-aperture.html">Dynamic Aperture</a><input aria-label="Toggle navigation of Dynamic Aperture" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="dynamic-aperture.html#dynamicaperture-batched">Many versions of a ring</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="dynamic-aperture.html">(GPU-Batched) Dynamic Aperture</a><input aria-label="Toggle navigation of (GPU-Batched) Dynamic Aperture" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="dynamic-aperture.html#dynamicaperture-batched">Batched Dynamic Aperture Scans</a></li>
 </ul>
 </li>
 </ul>
@@ -510,7 +510,7 @@ quadrupoles.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 5 iterations, 6 evaluations (1 with derivatives), 1.89 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 5 iterations, 6 evaluations (1 with derivatives), 1.93 s
  Target  value         goal     met
  q1      0.2500000029  == 0.25  yes
  q2      0.2500000029  == 0.25  yes
@@ -566,7 +566,7 @@ cavities use <code class="docutils literal notranslate"><span class="pre">TwissE
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 1 iterations, 2 evaluations (1 with derivatives), 0.012 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 1 iterations, 2 evaluations (1 with derivatives), 0.0121 s
  Target       value  goal    met
  q1[delta=1]  1.0    == 1.0  yes
  q2[delta=1]  1.0    == 1.0  yes
@@ -727,7 +727,7 @@ knob, use a <a class="reference internal" href="defexpr.html"><span class="std s
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 2 iterations, 3 evaluations (1 with derivatives), 0.0764 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 2 iterations, 3 evaluations (1 with derivatives), 0.0763 s
  Target  value         goal     met
  q1      0.2499999998  == 0.25  yes
  Knob  before  after        lower  upper
@@ -973,7 +973,7 @@ end:</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 9 iterations, 12 evaluations (3 with derivatives), 7.97 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 9 iterations, 12 evaluations (3 with derivatives), 7.95 s
  Target       value             goal     met
  beta1[end]   10.0              == 10.0  yes
  beta2[end]   10.0              == 10.0  yes
@@ -1008,7 +1008,7 @@ a waist with beta functions of 5 m:</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 13 iterations, 19 evaluations (5 with derivatives), 0.809 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 13 iterations, 19 evaluations (5 with derivatives), 0.822 s
  Target       value                   goal    met
  beta1[end]   5.000000002             == 5.0  yes
  beta2[end]   5.0                     == 5.0  yes
