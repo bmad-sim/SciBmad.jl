@@ -547,7 +547,7 @@ solution of the Bmad version of this tutorial:</p></li>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met): 11 iterations, 14 evaluations (3 with derivatives), 5.41 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 11 iterations, 14 evaluations (3 with derivatives), 5.27 s
  Target                        value             goal    met
  beta1[end] - beta1[qfss#1]    4.16147472e-9     == 0.0  yes
  alpha1[end] - alpha1[qfss#1]  -2.195252868e-10  == 0.0  yes
@@ -616,10 +616,9 @@ the first target the weight <code class="docutils literal notranslate"><span cla
 <code class="docutils literal notranslate"><span class="pre">Target(tw_f.beta1[end]</span> <span class="pre">-</span> <span class="pre">tw_ssf.beta1[begin],</span> <span class="pre">0;</span> <span class="pre">weight=1e5)</span></code>. With this, how well does the
 optimization do?</p></li>
 <li><p><strong>Several solutions:</strong> Start again with the unoptimized quadrupoles, and run the match with
-the Levenberg-Marquardt method (<code class="docutils literal notranslate"><span class="pre">solver=:levenberg_marquardt</span></code>). Check that the solution is
-different, and that it meets the targets. Compare the maximum beta functions in the matching
-section for both solutions, for example with <code class="docutils literal notranslate"><span class="pre">value(maximum(tw_f.beta1[&quot;qff2:qdf3&quot;]))</span></code>. Which
-would you choose?</p></li>
+the Levenberg-Marquardt method (<code class="docutils literal notranslate"><span class="pre">solver=:lm</span></code>). Check that the solution is different, and that
+it meets the targets. Compare the maximum beta functions in the matching section for both
+solutions, for example with <code class="docutils literal notranslate"><span class="pre">value(maximum(tw_f.beta1[&quot;qff2:qdf3&quot;]))</span></code>. Which would you choose?</p></li>
 </ol>
 <p>The solution of exercise 1 is in the lattice file of this chapter,
 <a class="reference external" href="https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/03-match-to-straight.jl"><code class="docutils literal notranslate"><span class="pre">lattices/03-match-to-straight.jl</span></code></a>.</p>

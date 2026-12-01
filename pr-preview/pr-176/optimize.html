@@ -510,7 +510,7 @@ quadrupoles.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met): 5 iterations, 6 evaluations (1 with derivatives), 1.86 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 5 iterations, 6 evaluations (1 with derivatives), 1.89 s
  Target  value         goal     met
  q1      0.2500000029  == 0.25  yes
  q2      0.2500000029  == 0.25  yes
@@ -547,7 +547,7 @@ df:
 </div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">undo!(res)</span></code> would set the knobs back to where they were, and <code class="docutils literal notranslate"><span class="pre">match!(res)</span></code> continues a match
-that stopped early.</p>
+that stopped early, with the same settings (e.g. the solver).</p>
 <p>If only one beamline is involved, it can also be given to <code class="docutils literal notranslate"><span class="pre">match!</span></code> directly. The targets are then
 written as a function of its <code class="docutils literal notranslate"><span class="pre">TwissExpr</span></code>. Keyword arguments for <code class="docutils literal notranslate"><span class="pre">twiss</span></code>, if any, are given with
 <code class="docutils literal notranslate"><span class="pre">twiss=(rf_on=false,)</span></code>:</p>
@@ -566,7 +566,7 @@ cavities use <code class="docutils literal notranslate"><span class="pre">TwissE
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met): 1 iterations, 2 evaluations (1 with derivatives), 0.0118 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 1 iterations, 2 evaluations (1 with derivatives), 0.012 s
  Target       value  goal    met
  q1[delta=1]  1.0    == 1.0  yes
  q2[delta=1]  1.0    == 1.0  yes
@@ -727,7 +727,7 @@ knob, use a <a class="reference internal" href="defexpr.html"><span class="std s
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met): 2 iterations, 3 evaluations (1 with derivatives), 0.0723 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 2 iterations, 3 evaluations (1 with derivatives), 0.0764 s
  Target  value         goal     met
  q1      0.2499999998  == 0.25  yes
  Knob  before  after        lower  upper
@@ -973,7 +973,7 @@ end:</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met): 9 iterations, 12 evaluations (3 with derivatives), 7.86 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 9 iterations, 12 evaluations (3 with derivatives), 7.97 s
  Target       value             goal     met
  beta1[end]   10.0              == 10.0  yes
  beta2[end]   10.0              == 10.0  yes
@@ -1008,7 +1008,7 @@ a waist with beta functions of 5 m:</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met): 13 iterations, 19 evaluations (5 with derivatives), 0.818 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Match converged (all targets met) with Gauss-Newton: 13 iterations, 19 evaluations (5 with derivatives), 0.809 s
  Target       value                   goal    met
  beta1[end]   5.000000002             == 5.0  yes
  beta2[end]   5.0                     == 5.0  yes
@@ -1050,8 +1050,8 @@ expression, also in targets. For more, see <a class="reference internal" href="p
 </section>
 <section id="using-other-optimizers">
 <h2>Using Other Optimizers<a class="headerlink" href="#using-other-optimizers" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">match!</span></code> takes Gauss-Newton steps, which find a nearby solution. With <code class="docutils literal notranslate"><span class="pre">solver=:levenberg_marquardt</span></code>
-it uses the Levenberg-Marquardt method of
+<p><code class="docutils literal notranslate"><span class="pre">match!</span></code> takes Gauss-Newton steps (<code class="docutils literal notranslate"><span class="pre">solver=:gn</span></code>, the default), which find a nearby solution.
+With <code class="docutils literal notranslate"><span class="pre">solver=:lm</span></code> it uses the Levenberg-Marquardt method of
 <a class="reference external" href="https://mattsignorelli.github.io/BatchSolve.jl/dev/guide/">BatchSolve</a> instead. Like every such
 method, it can stop at a point that small changes cannot improve, even though a solution exists
 elsewhere. A better starting point, bounds on the knobs, or a global optimizer then help.</p>
@@ -1195,15 +1195,15 @@ another optimizer, see <code class="docutils literal notranslate"><span class="p
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">maxiter</span></code>: Maximum number of iterations, default is <code class="docutils literal notranslate"><span class="pre">50</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">verbose</span></code>: If <code class="docutils literal notranslate"><span class="pre">true</span></code>, prints the progress of the solver at each iteration. Default is <code class="docutils literal notranslate"><span class="pre">false</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">solver</span></code>: <code class="docutils literal notranslate"><span class="pre">:gauss_newton</span></code> (default): Gauss-Newton steps from the singular value
+<li><p><code class="docutils literal notranslate"><span class="pre">solver</span></code>: <code class="docutils literal notranslate"><span class="pre">:gn</span></code> (default, or <code class="docutils literal notranslate"><span class="pre">:gauss_newton</span></code>): Gauss-Newton steps from the singular value
 decomposition of the Jacobian (their halves, quarters and eighths, then damped steps, where a
-step does not reduce the residuals), or <code class="docutils literal notranslate"><span class="pre">:levenberg_marquardt</span></code>: the Levenberg-Marquardt
-method of <code class="docutils literal notranslate"><span class="pre">BatchSolve</span></code> (<code class="docutils literal notranslate"><span class="pre">BatchSolve.levenberg_marquardt!</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rcond</span></code>: For <code class="docutils literal notranslate"><span class="pre">solver=:gauss_newton</span></code>, singular values of the Jacobian below <code class="docutils literal notranslate"><span class="pre">rcond</span></code> times the
+step does not reduce the residuals), or <code class="docutils literal notranslate"><span class="pre">:lm</span></code> (or <code class="docutils literal notranslate"><span class="pre">:levenberg_marquardt</span></code>): the
+Levenberg-Marquardt method of <code class="docutils literal notranslate"><span class="pre">BatchSolve</span></code> (<code class="docutils literal notranslate"><span class="pre">BatchSolve.levenberg_marquardt!</span></code>)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rcond</span></code>: For <code class="docutils literal notranslate"><span class="pre">solver=:gn</span></code>, singular values of the Jacobian below <code class="docutils literal notranslate"><span class="pre">rcond</span></code> times the
 largest are ignored (knob combinations the targets do not respond to). Default is <code class="docutils literal notranslate"><span class="pre">1e-10</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reuse_jacobian</span></code>: If <code class="docutils literal notranslate"><span class="pre">true</span></code> (default), the Jacobian (with its singular value decomposition)
 is kept for the next steps while they do about as well as it predicts (with
-<code class="docutils literal notranslate"><span class="pre">:levenberg_marquardt</span></code>, <code class="docutils literal notranslate"><span class="pre">reuse_jac</span></code> of <code class="docutils literal notranslate"><span class="pre">BatchSolve.levenberg_marquardt!</span></code>). If <code class="docutils literal notranslate"><span class="pre">false</span></code>, it is
+<code class="docutils literal notranslate"><span class="pre">:lm</span></code>, <code class="docutils literal notranslate"><span class="pre">reuse_jac</span></code> of <code class="docutils literal notranslate"><span class="pre">BatchSolve.levenberg_marquardt!</span></code>). If <code class="docutils literal notranslate"><span class="pre">false</span></code>, it is
 computed after every step. Every step counts as an iteration, so with <code class="docutils literal notranslate"><span class="pre">true</span></code> a match may
 take more iterations, but fewer Jacobians. <code class="docutils literal notranslate"><span class="pre">match!(prob)</span></code> and <code class="docutils literal notranslate"><span class="pre">match!(res)</span></code> also start from
 the last Jacobian of the same problem (e.g. when correcting the orbit after every step of a
@@ -1214,7 +1214,8 @@ kept Jacobian may end it too, which saves the last Jacobian; the result is
 then the minimum according to that Jacobian, off from the true one by about the change of
 the Jacobian since it was computed</p></li>
 </ul>
-<p>Returns a <code class="docutils literal notranslate"><span class="pre">MatchResult</span></code>. <code class="docutils literal notranslate"><span class="pre">match!(res)</span></code> continues the match from the current lattice.</p>
+<p>Returns a <code class="docutils literal notranslate"><span class="pre">MatchResult</span></code>. <code class="docutils literal notranslate"><span class="pre">match!(res)</span></code> continues the match from the current lattice,
+with the keyword arguments of the match that returned <code class="docutils literal notranslate"><span class="pre">res</span></code> (except <code class="docutils literal notranslate"><span class="pre">verbose</span></code>) unless given.</p>
 </div>
 <div class="julia-docstring docutils container">
 <p class="julia-docstring-header"><code class="julia-docstring-name docutils literal notranslate"><span class="pre">TwissExpr</span></code> — <em>Type</em>.</p>
