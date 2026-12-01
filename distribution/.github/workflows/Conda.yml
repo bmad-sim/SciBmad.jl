@@ -32,6 +32,11 @@ on:
         required: false
         default: ''
         type: string
+      keep_old_releases:
+        description: 'Keep earlier scibmad versions on anaconda.org (by default a publish deletes them first, to stay under the storage limit)'
+        required: false
+        default: false
+        type: boolean
   release:
     types: [created]
 
@@ -308,6 +313,47 @@ jobs:
 
       - name: Install rattler-build
         run: pixi global install rattler-build
+
+      # The channel's storage limit holds about one release (five platforms at
+      # 0.6-1.3 GB each), so every other version is deleted before uploading, as
+      # the README asks maintainers to do by hand. Done with the same org token as
+      # the upload, so it needs no maintainer login. The version being published is
+      # never deleted, so a republish with `artifacts_from_run` keeps the files that
+      # already made it. Deleting comes first because the upload would otherwise run
+      # out of space; if the upload then fails, the channel is left without a
+      # release until it is republished. Deleted files cannot be recovered, but the
+      # packages of any run are kept as workflow artifacts for five days.
+      - name: Remove older releases
+        if: github.event.inputs.keep_old_releases != 'true'
+        env:
+          TOKEN: ${{ secrets.ANACONDA_API_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::ANACONDA_API_TOKEN secret is not set; cannot publish."
+            exit 1
+          fi
+          # Files are named scibmad-<version>-<build>.conda, and neither the
+          # version nor the build string contains '-'.
+          new=$(find artifacts -name 'scibmad-*.conda' -exec basename {} \; \
+            | sed -E 's/^scibmad-(.*)-[^-]*\.conda$/\1/' | sort -u)
+          if [ "$(printf '%s\n' "$new" | grep -c .)" -ne 1 ]; then
+            echo "::error::Expected packages of exactly one scibmad version, found: ${new:-none}"
+            exit 1
+          fi
+          echo "Publishing $new"
+          # A 404 means the package is not on the channel yet: nothing to delete.
+          old=$(curl -sf https://api.anaconda.org/package/bmad-sim/scibmad \
+            | jq -r '.versions[]' | grep -vxF "$new" || true)
+          if [ -z "$old" ]; then
+            echo "No other versions on the channel"
+            exit 0
+          fi
+          while IFS= read -r v; do
+            echo "Deleting scibmad $v from anaconda.org"
+            enc=$(jq -rn --arg v "$v" '$v|@uri')
+            curl -sS --fail-with-body -X DELETE -H "Authorization: token $TOKEN" \
+              "https://api.anaconda.org/release/bmad-sim/scibmad/$enc"
+          done <<< "$old"
 
       # ANACONDA_API_TOKEN must be an org-scoped token for `bmad-sim` with
       # "Allow write access to the API site" enabled. Create it under the

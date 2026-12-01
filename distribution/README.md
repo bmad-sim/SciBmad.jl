@@ -251,11 +251,14 @@ whatever kernel it defaults to.
   records the Julia version the build dependencies were resolved against, and the
   release workflow installs exactly the versions it pins.
 
-- **Delete the previous release from anaconda.org before publishing a new one.** The channel's
-  storage quota is about 10 GiB and a release is about 5 GiB, so only two fit.
-  A push to Anaconda.org that that would lift the storage over the limit fails with
-  `402 Payment Required` after every platform has built,
-   and leaves a version on the channel with no files under it. See Issue #32.
+- **A conda publish deletes the previous release from anaconda.org.** The channel's
+  storage quota is about 10 GiB and a release is about 4-5 GiB, so only two fit, and a
+  push that would lift the storage over the limit fails with `402 Payment Required` after
+  every platform has built, leaving a version on the channel with no files under it (Issue
+  #32). So the `Remove older releases` step of the conda workflow deletes every other
+  `scibmad` version, using the workflow's organization token, before uploading. Tick
+  `keep_old_releases` when running the workflow to skip this. Deleted files cannot be
+  recovered; a run's packages stay available as workflow artifacts for five days.
 
 - In GitHub under the `Actions` menu, press `Build Release Assets` and then `Run workflow`. 
   To have the bundles attached to a release, put the tag of an existing release in the optional
@@ -359,7 +362,7 @@ Some things about this are not obvious from the files:
 
 - The upload deliberately does not pass `--force`, so republishing a version that is
   already on the channel fails rather than silently replacing what people have installed.
-  Bump the version instead, or remove the old files on anaconda.org first.
+  Bump the version instead, or remove the old files from anaconda.org first.
 
 - Publishing needs an `ANACONDA_API_TOKEN` repository secret holding a token created from
   inside the `bmad-sim` organization on anaconda.org, with "Allow write access to the API
