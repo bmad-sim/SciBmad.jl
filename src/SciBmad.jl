@@ -34,7 +34,7 @@ const BTBL = Base.get_extension(BeamTracking, :BeamTrackingBeamlinesExt)
 export  twiss, 
         find_closed_orbit,
         dynamic_aperture,
-        batched_dynamic_aperture,
+        batch_dynamic_aperture,
         track,
         track_spin,
         track_spin!,

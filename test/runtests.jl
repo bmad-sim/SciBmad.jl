@@ -2035,7 +2035,7 @@ using Test
                                                  deltas=[0.0])
   end
 
-  @testset "batched_dynamic_aperture" begin
+  @testset "batch_dynamic_aperture" begin
     # Versions of a ring (values of context variables) tracked as one bunch, coasting and 6D.
     # Versions with other sextupole strengths have the beam sizes of the ring as called: what
     # dynamic_aperture gives for each, to rounding (the beam sizes from twiss depend on the
@@ -2061,32 +2061,34 @@ using Test
     rs = range(0, 1, length=6)[2:end]
     for rf in (false, true)
       bl = ring(rf)
-      X = [30.0 40.0 55.0]
-      x, y = batched_dynamic_aperture(bl, [:ks], X; kw...)
-      @test size(x) == size(y) == (5, 2, 3) && any(isinf, x) && any(isfinite, x)
-      @test x[:, :, 1] != x[:, :, 3]
+      X = [30.0; 40.0; 55.0;;] # (rows: versions, columns: variables)
+      x, y = batch_dynamic_aperture(bl, [:ks], X; kw...)
+      @test size(x) == size(y) == (3, 5, 2) && any(isinf, x) && any(isfinite, x)
+      @test x[1, :, :] != x[3, :, :]
       for c in 1:3
         xs, ys = withvalues(bl.context; ks=X[c]) do
           dynamic_aperture(bl; kw...)
         end
-        @test xs ≈ x[:, :, c] && ys ≈ y[:, :, c]
+        @test xs ≈ x[c, :, :] && ys ≈ y[c, :, :]
       end
-      xr, yr = batched_dynamic_aperture(bl, [:ks], reverse(X; dims=2); kw...)
-      @test isequal(xr, reverse(x; dims=3)) && isequal(yr, reverse(y; dims=3))
+      xr, yr = batch_dynamic_aperture(bl, [:ks], reverse(X; dims=1); kw...)
+      @test isequal(xr, reverse(x; dims=1)) && isequal(yr, reverse(y; dims=1))
       @test bl.context.ks == 40.0
-      x32, y32 = batched_dynamic_aperture(bl, [:ks], X; kw..., coordinates_number_type=Float32)
+      x32, y32 = batch_dynamic_aperture(bl, [:ks], X; kw..., coordinates_number_type=Float32)
       @test x32 ≈ x && y32 ≈ y
 
-      X = [0.36 0.37 0.35 0.36;
-           0.0  2e-5 -1e-5 0.3] # (no closed orbit with a kick of 0.3)
-      x, y = batched_dynamic_aperture(bl, [:kf, :kick], X; kw...)
-      @test iszero(x[:, :, 4]) && iszero(y[:, :, 4])
+      X = [0.36  0.0;
+           0.37  2e-5;
+           0.35 -1e-5;
+           0.36  0.3] # (no closed orbit with a kick of 0.3)
+      x, y = batch_dynamic_aperture(bl, [:kf, :kick], X; kw...)
+      @test iszero(x[4, :, :]) && iszero(y[4, :, :])
       @test bl.context.kf == 0.36 && bl.context.kick == 0.0
       E = twiss(bl; at=[1], cols=["E1", "E2"], rf_on=rf)
       sx = sqrt(E.E1[1][1,1]*1e-9 + E.E2[1][1,1]*1e-10)
       sy = sqrt(E.E1[1][3,3]*1e-9 + E.E2[1][3,3]*1e-10)
       for c in 1:3
-        withvalues(bl.context; kf=X[1, c], kick=X[2, c]) do
+        withvalues(bl.context; kf=X[c, 1], kick=X[c, 2]) do
           v0 = [zeros(2, 5) kw.deltas]
           co = rf ? find_closed_orbit(bl).v0 .+ v0 :
                     find_closed_orbit(bl; v0, coasting_beam=true, rf_on=false).v0
@@ -2094,16 +2096,16 @@ using Test
             v = reduce(vcat, [co[i:i, :] .+ [1e3*r*cos(θ)*sx 0 1e3*r*sin(θ)*sy 0 0 0]
                               for r in rs])
             k = findfirst(!=(BeamTracking.STATE_ALIVE), track(bl; v0=v, n_turns=50).state[turn=50])
-            @test isnothing(k) ? (x[j, i, c] == y[j, i, c] == Inf) :
-                  (x[j, i, c] ≈ 1e3*rs[k]*cos(θ) && y[j, i, c] ≈ 1e3*rs[k]*sin(θ))
+            @test isnothing(k) ? (x[c, j, i] == y[c, j, i] == Inf) :
+                  (x[c, j, i] ≈ 1e3*rs[k]*cos(θ) && y[c, j, i] ≈ 1e3*rs[k]*sin(θ))
           end
         end
       end
     end
-    @test_throws ErrorException batched_dynamic_aperture(ring(false), [:ks, :kf], [40.0 30.0];
-                                                         kw...)
+    @test_throws "one column for each" batch_dynamic_aperture(ring(false), [:ks, :kf],
+                                                                [40.0; 30.0;;]; kw...)
     bl = ring(false)
     bl.context.kf = BatchParam([0.36, 0.37])
-    @test_throws ErrorException batched_dynamic_aperture(bl, [:ks], [40.0 30.0]; kw...)
+    @test_throws "other BatchParams" batch_dynamic_aperture(bl, [:ks], [40.0; 30.0;;]; kw...)
   end
 end

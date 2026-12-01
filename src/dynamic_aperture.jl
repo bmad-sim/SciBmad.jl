@@ -253,31 +253,41 @@ function dynamic_aperture(
 end
 
 """
-    batched_dynamic_aperture(ring::Beamline, names, X; kwargs...) -> NTuple{2,Array{Float64,3}}
+    batch_dynamic_aperture(ring::Beamline, names, X; kwargs...) -> NTuple{2,Array{Float64,3}}
 
-Computes the acceptance of `size(X, 2)` versions of the ring at once, as `dynamic_aperture` does
-for one. In version `c` the context variables `names` of the ring have the values `X[:, c]`. The
-grids of all versions are tracked together as one bunch: each variable is set to a `BatchParam`,
-so that each particle sees the values of its version. Returns a tuple of two arrays `x_norm_da`,
-`y_norm_da` of size `(n_theta, length(deltas), size(X, 2))`: `x_norm_da[:, :, c]` and
-`y_norm_da[:, :, c]` are what `dynamic_aperture` returns for version `c`, with two differences.
-The beam sizes `sig_x` and `sig_y` are those of the ring as it is when called, the same for all
-versions. And where the closed orbit of a version (or, with `delta_dependent_orbits`, of a
-version and δ) is not found, its columns are zero instead of an error. Afterwards the context
-variables have their previous values again. Other `BatchParam`s in the lattice are not supported
-(an error).
+Computes the dynamic aperture of the ring for many parameter settings at once, as
+`dynamic_aperture` does for one, in a single process (or on a single GPU). The parameters are the
+variables `names` of the ring's context, which the elements use through deferred expressions.
+Each row of `X` is one parameter setting, and column `j` holds the values of `names[j]`: in
+setting `c` the variables `names` have the values `X[c, :]`. Each variable is set to a
+`BatchParam`, so that the closed orbits of all settings are found by one batched
+`find_closed_orbit` and the grids of all settings are tracked together as one bunch. Afterwards
+the variables have their previous values again.
+
+Returns a tuple of two arrays `x_norm_da`, `y_norm_da` of size
+`(size(X, 1), n_theta, length(deltas))`, with the settings first, as in `X`: `x_norm_da[c, :, :]`
+and `y_norm_da[c, :, :]` are what `dynamic_aperture` returns for setting `c`, with two
+differences:
+- The beam sizes `sig_x` and `sig_y` are those of the ring as it is when called, before any of
+    the values in `X` are set, the same for all settings. If the linear optics change much
+    between settings, the beam sizes do not fit them (a batched `twiss` is planned).
+- Where the closed orbit of a setting (or, with `delta_dependent_orbits`, of a setting and δ)
+    is not found, its boundaries are zero instead of an error.
+
+Other `BatchParam`s in the lattice are not supported (an error).
 
 ## Required Keyword arguments
 - `n_r`, `n_theta`, `deltas`, `max_sig_x`, `max_sig_y`, `emit_1`, `emit_2`, `n_turns`: As in
     `dynamic_aperture`
 
 ## Optional Keyword Arguments
-- `backend`, `coordinates_number_type`, `delta_dependent_orbits`, `theta_lims`, `sig_pz`,
-    `emit_3`, `track_kwargs...`: As in `dynamic_aperture`. The closed orbits are found on the
-    CPU in `Float64`; for the tracking, the `BatchParam`s are put on the `backend` in the
-    `coordinates_number_type`
+- All keyword arguments of `dynamic_aperture` except `output_file`: `backend`,
+    `coordinates_number_type`, `delta_dependent_orbits`, `theta_lims`, `sig_pz`, `emit_3`,
+    `track_kwargs...`. On the CPU the closed orbits are found in `Float64`; on a GPU `backend`
+    (e.g. `MetalBackend()`) they are found there too, in `coordinates_number_type`, to the
+    round-off of that type
 """
-function batched_dynamic_aperture(
+function batch_dynamic_aperture(
     bl::Beamline,
     names,
     X::AbstractMatrix;
@@ -302,9 +312,9 @@ function batched_dynamic_aperture(
     track_kwargs... # Get passed to track
   )
   Base.require_one_based_indexing(deltas)
-  length(names) == size(X, 1) || error("X must have one row for each of the names")
+  length(names) == size(X, 2) || error("X must have one column for each of the names")
   !_has_batches(bl, coordinates_number_type) ||
-    error("batched_dynamic_aperture does not support other BatchParams in the lattice")
+    error("batch_dynamic_aperture does not support other BatchParams in the lattice")
   verbose = get(track_kwargs, :verbose, true)
   if delta_dependent_orbits && emit_3 != 0
     error("delta_dependent_orbits = true, but a nonzero emit_3 was provided. " *
@@ -316,7 +326,11 @@ function batched_dynamic_aperture(
 
   ctx = bl.context
   n_deltas = length(deltas)
-  n_versions = size(X, 2)
+  n_versions = size(X, 1)
+  # The closed orbits are found on the CPU in Float64, or on a GPU in coordinates_number_type
+  on_backend(A) = backend isa KA.CPU ? A :
+                  copyto!(KA.allocate(backend, coordinates_number_type, size(A)),
+                          coordinates_number_type.(A))
   # Row k = (c - 1)*n_deltas + i of co is the closed orbit of version c for deltas[i]
   co = zeros(n_versions*n_deltas, 6)
   co[:,6] .= repeat(deltas, n_versions)
@@ -339,11 +353,14 @@ function batched_dynamic_aperture(
     sig_y = sqrt(sig_y)
 
     # δ-dependent closed orbits (with RF off) of every version
-    batches = [s => BatchParam(repeat(X[j,:], inner=n_deltas)) for (j, s) in enumerate(names)]
+    batches = [s => BatchParam(on_backend(repeat(X[:,j], inner=n_deltas)))
+               for (j, s) in enumerate(names)]
     sol = withvalues(ctx; batches...) do
-      find_closed_orbit(bl; v0=co, batch=Val{true}(), coasting_beam=true, rf_on=false, warn=false)
+      find_closed_orbit(bl; v0=on_backend(co), batch=Val{true}(), coasting_beam=true, rf_on=false,
+                        warn=false)
     end
-    found = vec(sol.sol.retcode .== BatchSolve.RETCODE_SUCCESS)
+    found = vec(Array(sol.sol.retcode) .== BatchSolve.RETCODE_SUCCESS)
+    co .= Array(sol.v0)
   else
     tw = twiss(bl, at=[1], cols=["E1", "E2", "E3"])
     sig_x = tw.E1[1][1,1]*emit_1 + tw.E2[1][1,1]*emit_2 + tw.E3[1][1,1]*emit_3
@@ -352,14 +369,15 @@ function batched_dynamic_aperture(
     sig_y = sqrt(sig_y)
 
     # The closed orbit of every version
-    batches = [s => BatchParam(X[j,:]) for (j, s) in enumerate(names)]
+    batches = [s => BatchParam(on_backend(X[:,j])) for (j, s) in enumerate(names)]
     sol = withvalues(ctx; batches...) do
-      find_closed_orbit(bl; v0=zeros(n_versions, 6), batch=Val{true}(), warn=false)
+      find_closed_orbit(bl; v0=on_backend(zeros(n_versions, 6)), batch=Val{true}(), warn=false)
     end
-    found = repeat(vec(sol.sol.retcode .== BatchSolve.RETCODE_SUCCESS), inner=n_deltas)
+    found = repeat(vec(Array(sol.sol.retcode) .== BatchSolve.RETCODE_SUCCESS), inner=n_deltas)
+    v0_co = Array(sol.v0)
     for c in 1:n_versions, i in 1:n_deltas
       k = (c - 1)*n_deltas + i
-      co[k,:] = sol.v0[c,:]
+      co[k,:] = v0_co[c,:]
       co[k,6] += deltas[i]
     end
   end
@@ -372,7 +390,7 @@ function batched_dynamic_aperture(
   n_grid = 1 + length(thetas)*length(rs) # the particle on the closed orbit, then the grid
 
   n_particles = n_versions*n_deltas*n_grid
-  verbose && println("Initializing batched_dynamic_aperture with $n_particles particles")
+  verbose && println("Initializing batch_dynamic_aperture with $n_particles particles")
   # v0 relative to the closed orbit, v in the integration basis (as in dynamic_aperture)
   v0 = zeros(n_particles, 6)
   v = zeros(n_particles, 6)
@@ -406,7 +424,7 @@ function batched_dynamic_aperture(
   # Each particle sees the entry of its version in every BatchParam
   batches = map(enumerate(names)) do (j, s)
     x = KA.allocate(backend, coordinates_number_type, n_particles)
-    copy!(x, coordinates_number_type.(repeat(X[j,:], inner=n_deltas*n_grid)))
+    copy!(x, coordinates_number_type.(repeat(X[:,j], inner=n_deltas*n_grid)))
     s => BatchParam(x)
   end
   b0 = Bunch(vt; p_over_q_ref=bl.p_over_q_ref, species=bl.species_ref)
@@ -420,20 +438,20 @@ function batched_dynamic_aperture(
   state = reshape(Array(b0.coords.state), n_grid, n_deltas, n_versions)
 
   # Along each angle, the first particle lost
-  x_norm_da = zeros(length(thetas), n_deltas, n_versions)
-  y_norm_da = zeros(length(thetas), n_deltas, n_versions)
+  x_norm_da = zeros(n_versions, length(thetas), n_deltas)
+  y_norm_da = zeros(n_versions, length(thetas), n_deltas)
   for c in 1:n_versions, i in 1:n_deltas
     k = (c - 1)*n_deltas + i
     (found[k] && state[1,i,c] == 0x1) || continue
     for j in eachindex(thetas)
       l = findfirst(t -> t != 0x1, view(state, 1+(j-1)*length(rs)+1:1+j*length(rs), i, c))
       if isnothing(l)
-        x_norm_da[j,i,c] = Inf
-        y_norm_da[j,i,c] = Inf
+        x_norm_da[c,j,i] = Inf
+        y_norm_da[c,j,i] = Inf
       else
         idx_da = (k - 1)*n_grid + 1 + (j - 1)*length(rs) + l
-        x_norm_da[j,i,c] = v0[idx_da,1]/sig_x
-        y_norm_da[j,i,c] = v0[idx_da,3]/sig_y
+        x_norm_da[c,j,i] = v0[idx_da,1]/sig_x
+        y_norm_da[c,j,i] = v0[idx_da,3]/sig_y
       end
     end
   end

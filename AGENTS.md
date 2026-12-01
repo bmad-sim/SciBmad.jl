@@ -23,10 +23,11 @@ All are local clones in `~/.julia/dev` (local branches may be ahead of GitHub):
 - `BatchSolve` (batched Newton), `FundamentalFrequencies` (NAFF), `AtomicAndPhysicalConstants`.
 
 Versions are coupled: SciBmad 0.8.1 needs BeamTracking 0.10.4, Beamlines 0.14.1, AtomicAndPhysicalConstants
-0.12, NonlinearNormalForm 0.5.5, GTPSA 1.5.6, TPSAInterface 0.3.1, BatchSolve 0.1.9, FundamentalFrequencies
+0.12, NonlinearNormalForm 0.5.5, GTPSA 1.5.6, TPSAInterface 0.3.1, BatchSolve 0.1.10, FundamentalFrequencies
 0.1.2 (SciBmad 0.7: BeamTracking 0.9, Beamlines 0.12). BeamTracking 0.10.3 works with Beamlines 0.13 and 0.14
 (its batch, time and Exact tests pass with 0.13.0, Nov 22 2026). Release order (Nov 30 2026): BeamTracking
-0.10.4 (PR #405, merged, registration requested) and BatchSolve 0.1.9 (PR #41, merged), then SciBmad 0.8.1
+0.10.4 (PR #405, merged, registration requested) and BatchSolve 0.1.9 (PR #41, merged), BatchSolve 0.1.10
+(Metal extension, `stalltol`: PR mattsignorelli/BatchSolve.jl#42, open Dec 1), then SciBmad 0.8.1
 (PR #176, open; 0.8.0, BeamTracking 0.10.3, Beamlines 0.14.1 and BatchSolve 0.1.8 are registered).
 
 ## How to work here
@@ -1013,9 +1014,11 @@ Open items:
   with `batch_index` fails for batched lengths (it would need each length's `batch_index` entry
   for `s`) and for batched reference energies (`Cannot convert BatchParam to Float64`); batched
   element strengths work.
-  `batched_dynamic_aperture(ring, names, X; ...)` (Dec 1 2026, `src/dynamic_aperture.jl`, from
+  `batch_dynamic_aperture(ring, names, X; ...)` (Dec 1 2026, `src/dynamic_aperture.jl`, from
   the prototype in `~/Documents/ESR/v7.0.0/18GeV/cpu-errors/da-tools.jl`): versions of the ring
-  as the columns of `X`, values of the context variables `names`, set as `BatchParam`s (with
+  as the rows of `X` and the first index of the results (column `j` of `X`: the batch of
+  `names[j]`, as a Bunch's `v[particle, coord]`; maintainer, Dec 1 2026), values of the context
+  variables `names`, set as `BatchParam`s (with
   `withvalues`, so restored); one batched closed orbit (per version, or per version and δ with
   `delta_dependent_orbits`), one bunch (particles ordered version, δ, grid); the keywords of
   `dynamic_aperture` except `output_file`. Beam sizes are those of the ring as called; a version
@@ -1023,13 +1026,40 @@ Open items:
   to rounding: the beam sizes from `twiss` depend on sextupole strengths in the last bits even at
   an exactly zero closed orbit (β1 7.912967160251452/…388 for two settings of the docs ring,
   8e-15; not investigated), so the results differ by 1 ulp where a beam size does. Testset
-  "batched_dynamic_aperture" (82 checks: per version against `dynamic_aperture`, coasting and
+  "batch_dynamic_aperture" (82 checks: per version against `dynamic_aperture`, coasting and
   6D; other optics and orbits against `track` of the grid points; no closed orbit; reversal;
   Float32; restored context; errors); negative control (`outer` instead of `inner` for the
   versions of the tracking): 56 fail. Docs: `dynamic-aperture.md`, "Many versions of a ring".
+  Idea, not done (maintainer, Dec 1 2026: leave it for now): batches through `Knob`s (element
+  properties, vector entries) instead of context variables only. Element `BatchParam`s work
+  (batched closed orbit and tracking; a version bitwise equal to the unbatched lattice), but
+  setting the number back leaves the group `BatchParam`-typed (`BMultipoleParams{BatchParam}`,
+  `Kn1 = BatchParam(0.37)`), which `scalarize!` does not undo and `_has_batches` does not see;
+  it would need e.g. `Beamlines.scalarize(::BatchParam)` in BeamTracking, and a decision on
+  restoring `DefExpr` parameters (the knob rule replaces them).
   CPU, one thread, the docs example (3 versions): 3.38 s batched, 3.39 s as a loop of
   `dynamic_aperture` (no gain on the CPU; the point is large bunches on a GPU, not measured
   here). First call in a fresh process ~18 s (not in the precompile workload).
+  On a GPU `backend` (Dec 1 2026) the closed orbits are found there too, in
+  `coordinates_number_type` (CPU: Float64 as before, bitwise). Needed: BatchSolve's
+  `BatchSolveMetalExt` (Metal has no batched linear solver: `b` is copied to the CPU, solved
+  with the CPU solver, `x` copied back; the Jacobian of the batched AD already is a CPU
+  `SparseMatrixCSC`), and Float64 constants out of GPU code (BatchSolve's batched convergence
+  check, SciBmad's `_coast_check` tolerance: converted to the arrays' types). **Round-off floors
+  of the closed-orbit Newton** (ESR with one quadrupole offset, ‖y‖ of the batch): Float64
+  falls quadratically to 6e-16, then wanders 5e-14 to 3.3e-13 (so the default `abstol=1e-13`
+  sits inside the Float64 noise: it passed at 8.9e-14); Float32 on Metal reaches ~1e-6 and
+  wanders 6e-7 to 1.2e-6 (orbit 4e-7 m, δ 4e-6 off the Float64 one; negligible for a DA in
+  units of σ). Neither is a fixed multiple of eps(T) (1500 vs 10). So BatchSolve's `newton!`
+  got a round-off rule (`stalltol`, default eps(T)^(3/4): 1.8e-12, 6.3e-6): when ‖y‖ does not
+  decrease and the previous ‖y‖ was below `stalltol`, the previous iterate is returned as
+  converged. `abstol`/`reltol` keep their meaning (maintainer: some studies want a deliberately
+  unconverged orbit, given by a larger `abstol` or a small `maxiter`). The 11 closed-orbit
+  bitwise cases are unchanged; BatchSolve test "Convergence at round-off (stalltol)" (Float32
+  x^2 - c, batched and not; `stalltol=0`: maxiter). Metal and CPU Float32 batch DA bitwise
+  equal on the testset's ring (coasting and 6D, a setting without closed orbit), all entries
+  equal to Float64. Needs BatchSolve 0.1.10 (PR #42, not released); no Metal test on
+  CI. Speed against the CPU closed orbit not measured yet.
 - `twiss` without `order` and `chrom` takes the orders the columns need (`_twiss_auto_orders`,
   from `_col_order` as `TwissExpr`): driving terms raise `order`, the other columns `chrom`; with
   synchrotron motion both. Default columns: order 1 (bitwise unchanged). Summary values (e.g. the

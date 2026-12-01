@@ -166,7 +166,8 @@ function _coast_check(bl, v0t=zeros(1,6), autodiff=AutoForwardDiff(), rf_on::Boo
   set_kernel! = set_v!(KA.get_backend(v))
   sub_kernel! = sub_v!(KA.get_backend(v))
   DI.value_and_jacobian!(_co_res!, v, jac, autodiff, v0, DI.Constant(bl), DI.Constant(set_kernel!), DI.Constant(sub_kernel!), DI.Cache(v_cache), DI.Constant(rf_on), DI.Constant(batch_start), DI.Constant(ref))
-  return all(x-> abs(x) < tol, view(jac, 6, :)), v, jac
+  t = convert(eltype(jac), tol) # (a Float64 constant does not compile on Metal)
+  return all(x-> abs(x) < t, view(jac, 6, :)), v, jac
 end
 
 # v0 is the array of initial particles
