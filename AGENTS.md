@@ -26,8 +26,8 @@ Versions are coupled: SciBmad 0.8.1 needs BeamTracking 0.10.4, Beamlines 0.14.1,
 0.12, NonlinearNormalForm 0.5.5, GTPSA 1.5.6, TPSAInterface 0.3.1, BatchSolve 0.1.9, FundamentalFrequencies
 0.1.2 (SciBmad 0.7: BeamTracking 0.9, Beamlines 0.12). BeamTracking 0.10.3 works with Beamlines 0.13 and 0.14
 (its batch, time and Exact tests pass with 0.13.0, Nov 22 2026). Release order (Nov 30 2026): BeamTracking
-0.10.4 (PR #405) and BatchSolve 0.1.9 (PR #41), then SciBmad 0.8.1 (0.8.0, BeamTracking 0.10.3,
-Beamlines 0.14.1 and BatchSolve 0.1.8 are registered).
+0.10.4 (PR #405, merged, registration requested) and BatchSolve 0.1.9 (PR #41, merged), then SciBmad 0.8.1
+(PR #176, open; 0.8.0, BeamTracking 0.10.3, Beamlines 0.14.1 and BatchSolve 0.1.8 are registered).
 
 ## How to work here
 
@@ -230,6 +230,12 @@ plainly what was not verified and what could be wrong. Never present unverified 
   `MapParams` needs no hooks but runs at every preparation (3 per `twiss`, 4 per `chrom=2` or
   `value_and_jacobian`, 2 per `find_closed_orbit`), one `twiss` per trombone each, and cannot see
   the call's `rf_on`, `start`/`stop`, `initial`.
+  The map computes its angles as `2*(convert(float(eltype(p)), pi)*p)` (Nov 30 2026, uncommitted
+  on `match-reuse-jacobian`): `2*pi*p` is Float64 for a Float32 phase (`2*pi` is a Float64
+  constant in the map's code, which `num_lower` cannot reach; an `Int` default `phi3=0` is not
+  lowered either, so the defaults are `0.0`), and Metal cannot compile Float64. Equal to the old
+  code for Float64 (bitwise over 10^6 phases and through the ESR's trombones), SIMD `Vec`s, TPS,
+  `Dual`s; `2*(pi*p)` fails for a SIMD `Vec` (no `Irrational * Vec`). A test is still missing.
 - `const BTBL = Base.get_extension(BeamTracking, :BeamTrackingBeamlinesExt)`: SciBmad uses 
   `BTBL.resolve_reference!` to get the reference of a Beamline without tracking.
 
@@ -993,7 +999,11 @@ Open items:
   for `s`) and for batched reference energies (`Cannot convert BatchParam to Float64`); batched
   element strengths work.
   A batched `dynamic_aperture` will be a separate function (its particles are initialized on a grid 
-  and pushed differently).
+  and pushed differently). A prototype, `batched_dynamic_aperture(ring, names, X; ...)` (versions
+  of the ring as columns of context-variable values, set as `BatchParam`s, one batched closed
+  orbit and one bunch; equal to `dynamic_aperture` per version, bitwise but for the round-off of
+  the beam sizes, which are those of the ring as called), with a batched CMA-ES,
+  is in `~/Documents/ESR/v7.0.0/18GeV/cpu-errors/da-cmaes.jl` (`handoff-da-cmaes.md` there).
 - `twiss` without `order` and `chrom` takes the orders the columns need (`_twiss_auto_orders`,
   from `_col_order` as `TwissExpr`): driving terms raise `order`, the other columns `chrom`; with
   synchrotron motion both. Default columns: order 1 (bitwise unchanged). Summary values (e.g. the
