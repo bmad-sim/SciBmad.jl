@@ -303,7 +303,10 @@ On Windows it runs after symlinks are dereferenced, which can copy new files in.
   the CMake object-library directories (`objects-*`) that Qt leaves in its module
   directories, and static libraries (`*.a`, which includes Windows import libraries
   `*.dll.a`). Qt's private headers and CMake files are also the longest paths in the
-  payload, which matters on Windows.
+  payload, which matters on Windows. The static libraries in Julia's own `lib/` are
+  kept: Julia links every package image it compiles against them (`-lgcc`, and on
+  Windows `-lmingw32`, `-lmsvcrt-os` and others), so without them no package could be
+  compiled on the user's machine, even one the user adds.
 - In package sources (`share/julia/stdlib/v1.13/*/`): the directories named in
   `DEV_ONLY_PACKAGE_DIRS`.
 - `share/julia/clones/`: Pkg's git clones of the packages tracked by URL (SciBmad).
@@ -332,12 +335,6 @@ function prune_dev_files!(payload::String)
                     endswith(f, ".a") && push!(candidates, joinpath(dir, f))
                 end
             end
-        end
-    end
-    libdir = joinpath(payload, "lib")
-    if isdir(libdir)
-        for (dir, _, files) in walkdir(libdir), f in files
-            endswith(f, ".a") && push!(candidates, joinpath(dir, f))
         end
     end
 

@@ -344,7 +344,8 @@ Some things about this are not obvious from the files:
     update SciBmad in the bundled environment: 76 MB, already compressed.
   - Package `test/`, `docs/` and `benchmark(s)/` directories: 247 MB, 100 MB compressed.
   - In artifacts: `include/`, `lib/cmake/`, `lib/pkgconfig/`, `share/{doc,man,info,gtk-doc}/`,
-    Qt's `objects-*` directories, and static libraries (`*.a`, also in `lib/`): 130 MB,
+    Qt's `objects-*` directories, and static libraries (`*.a`, but not those in Julia's
+    own `lib/`, which Julia links package images against): about 130 MB,
     28 MB compressed.
   - Julia's stdlib caches built for `--check-bounds=yes`, when a cache built without it
     exists too: 54 packages, 160 MB, 28 MB compressed. Only a `--check-bounds=yes`
