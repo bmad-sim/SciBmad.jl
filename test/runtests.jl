@@ -1333,7 +1333,8 @@ using Test
     vring.context.c = zeros(40)
     prob = MatchProblem(vary=[@knob(vring.context.c)], targets=[tv.q1 == 0.07])
     r = SciBmad.MatchResult(prob, true, "all targets met", 0, 1, 1, 0.0, zeros(40), zeros(40),
-                            [0.07], [0.0])
+                            [0.07], [0.0], (solver=:gauss_newton, maxiter=50, rcond=1e-10,
+                                            reuse_jacobian=true, final_jacobian=true))
     full = sprint(print, r)
     short = sprint(show, MIME"text/plain"(), r; context=(:limit=>true, :displaysize=>(20, 80)))
     @test occursin("c[40]", full) && !occursin("more", full)
