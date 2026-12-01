@@ -579,7 +579,16 @@ values kept alive for the save). With it off the kernels' native code is identic
   fail, without the rule 2 fail). Levenberg-Marquardt has both since BatchSolve 0.1.9
   (`initial=(y0, jac0)` with `initial_fresh=false`, `final_jac`): on the 10-cell orbit case a new
   problem each step 32 Jacobians, the same problem 18, with `final_jacobian=false` 13 (f within
-  3.1e-10); without the cache bitwise unchanged (29 matches). Documented on `optimize.md` (orbit
+  3.1e-10); without the cache bitwise unchanged (29 matches).
+  Jacobian counts at the end of a converged match depend on rounding, so on the hardware (Dec 1
+  2026, orbit steps of the "match!" testset with `final_jacobian=false`): Gauss-Newton 3 of 13 on
+  arm64 and x86-64 under Rosetta, 6 of 12 on the Windows CI runner (and 6 on arm64 without the
+  cache); Levenberg-Marquardt 6 of 11 (arm64, with or without the cache: its saving there is
+  `final_jacobian=false`), 6 of 10 (Rosetta), 10 and 9 of 12 (Ubuntu, Windows CI). The final f
+  agrees to 1e-8 but differs by ~1e-10 relative between arm64 and x86-64, far above the 1e-13
+  thresholds of the end decisions. Maintainer: not worth solving; the count tests allow for it
+  (orbit: GN < 2/3, LM <= fresh), and the tune counts (robust on all runners) check the cache.
+  The savings measured above are from the M4. Documented on `optimize.md` (orbit
   correction with the sextupoles turned on in steps; "ramp" is reserved for a time dependent
   reference energy in the SciBmad docs).
 - Parametric derivatives at nearly equal tunes (found Nov 30 2026; root cause below): in
@@ -998,12 +1007,23 @@ Open items:
   with `batch_index` fails for batched lengths (it would need each length's `batch_index` entry
   for `s`) and for batched reference energies (`Cannot convert BatchParam to Float64`); batched
   element strengths work.
-  A batched `dynamic_aperture` will be a separate function (its particles are initialized on a grid 
-  and pushed differently). A prototype, `batched_dynamic_aperture(ring, names, X; ...)` (versions
-  of the ring as columns of context-variable values, set as `BatchParam`s, one batched closed
-  orbit and one bunch; equal to `dynamic_aperture` per version, bitwise but for the round-off of
-  the beam sizes, which are those of the ring as called), with a batched CMA-ES,
-  is in `~/Documents/ESR/v7.0.0/18GeV/cpu-errors/da-cmaes.jl` (`handoff-da-cmaes.md` there).
+  `batched_dynamic_aperture(ring, names, X; ...)` (Dec 1 2026, `src/dynamic_aperture.jl`, from
+  the prototype in `~/Documents/ESR/v7.0.0/18GeV/cpu-errors/da-tools.jl`): versions of the ring
+  as the columns of `X`, values of the context variables `names`, set as `BatchParam`s (with
+  `withvalues`, so restored); one batched closed orbit (per version, or per version and δ with
+  `delta_dependent_orbits`), one bunch (particles ordered version, δ, grid); the keywords of
+  `dynamic_aperture` except `output_file`. Beam sizes are those of the ring as called; a version
+  without a closed orbit gets zero columns (no error). Equal to `dynamic_aperture` per version
+  to rounding: the beam sizes from `twiss` depend on sextupole strengths in the last bits even at
+  an exactly zero closed orbit (β1 7.912967160251452/…388 for two settings of the docs ring,
+  8e-15; not investigated), so the results differ by 1 ulp where a beam size does. Testset
+  "batched_dynamic_aperture" (82 checks: per version against `dynamic_aperture`, coasting and
+  6D; other optics and orbits against `track` of the grid points; no closed orbit; reversal;
+  Float32; restored context; errors); negative control (`outer` instead of `inner` for the
+  versions of the tracking): 56 fail. Docs: `dynamic-aperture.md`, "Many versions of a ring".
+  CPU, one thread, the docs example (3 versions): 3.38 s batched, 3.39 s as a loop of
+  `dynamic_aperture` (no gain on the CPU; the point is large bunches on a GPU, not measured
+  here). First call in a fresh process ~18 s (not in the precompile workload).
 - `twiss` without `order` and `chrom` takes the orders the columns need (`_twiss_auto_orders`,
   from `_col_order` as `TwissExpr`): driving terms raise `order`, the other columns `chrom`; with
   synchrotron motion both. Default columns: order 1 (bitwise unchanged). Summary values (e.g. the
