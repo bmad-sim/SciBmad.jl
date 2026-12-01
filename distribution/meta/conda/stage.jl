@@ -373,10 +373,50 @@ function long_paths(root::String, limit::Int)
     return sort!(found; by = length, rev = true)
 end
 
-platform_for(os, arch) =
-    os == "macos"   ? MacOS(Symbol(arch)) :
-    os == "linux"   ? Linux(Symbol(arch)) :
-                      Windows(Symbol(arch))
+"""
+    platform_for(os, arch)
+
+The target platform, tagged with the LLVM version of the Julia that is bundled.
+
+Some JLLs build one artifact per LLVM version and pick theirs at load time by adding
+an `llvm_version` tag to the platform (their `.pkg/platform_augmentation.jl`).
+AppBundler selects the artifacts to copy into the payload without running that hook,
+so for such a JLL it copies an artifact for some other LLVM version, and the one Julia
+asks for is missing. LLVMExtra_jll is one: LLVM.jl, which it serves, comes in through
+KernelAbstractions -> Atomix -> UnsafeAtomics. Its `__init__` then fails with
+`Artifact "LLVMExtra" was not found`, so LLVM.jl and everything that depends on it,
+SciBmad included, is left without a precompile cache. Stating the tag here makes
+AppBundler select the artifact Julia will load. Artifacts that are not split by LLVM
+version have no such tag and are selected as before.
+
+The bundled Julia is the version of the Julia running this script, so its LLVM is
+this one. Release builds of Julia do not enable LLVM assertions, for which the JLLs
+would add `.asserts`.
+"""
+function platform_for(os, arch)
+    platform = os == "macos" ? MacOS(Symbol(arch)) :
+               os == "linux" ? Linux(Symbol(arch)) :
+                               Windows(Symbol(arch))
+    platform["llvm_version"] = string(Base.libllvm_version.major)
+    return platform
+end
+
+"""
+    missing_caches(payload, modules) -> Vector{Symbol}
+
+The modules in `modules` that have no precompile cache in the payload's depot.
+
+AppBundler reports that staging completed even when packages failed to precompile, so
+a failure would otherwise surface only in the package test, or on a user's machine as
+a long recompile.
+"""
+function missing_caches(payload::String, modules)
+    compiled = joinpath(payload, "share", "julia", "compiled",
+                        "v$(VERSION.major).$(VERSION.minor)")
+    has_cache(m) = (d = joinpath(compiled, String(m));
+                    isdir(d) && any(endswith(".ji"), readdir(d)))
+    return [m for m in modules if !has_cache(m)]
+end
 
 function main(args)
     cfg = parse_args(args)
@@ -453,6 +493,13 @@ function main(args)
           runtime_mode = "MIN",
           app_name,
           bundle_identifier)
+
+    if product.precompile
+        missing = missing_caches(payload, product.precompiled_modules)
+        isempty(missing) || error("Staging left $(length(missing)) of the project's " *
+            "packages without a precompile cache (see the precompile errors above): " *
+            join(missing, ", "))
+    end
 
     install(product.startup_file, joinpath(payload, "etc/julia/startup.jl");
             parameters, force = true)

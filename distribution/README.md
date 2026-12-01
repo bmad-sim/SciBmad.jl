@@ -356,6 +356,16 @@ Some things about this are not obvious from the files:
   would make Julia recompile that package. On Windows, pruning runs after symlinks are
   dereferenced, since that can copy in new files.
 
+- `stage.jl` tags the target platform with the bundled Julia's LLVM version
+  (`llvm_version`). JLLs that ship one artifact per LLVM version, such as LLVMExtra_jll
+  (through KernelAbstractions -> Atomix -> UnsafeAtomics -> LLVM.jl), choose theirs at
+  load time with that tag, but AppBundler selects the artifacts to copy without it. Without
+  the tag the payload got the wrong LLVMExtra artifact, LLVM.jl failed to load while
+  packages were precompiled, and SciBmad and about half the other packages were left
+  without a cache. AppBundler still reports success in that case, so `stage.jl` fails the
+  build if any of the project's packages has no precompile cache. `Release.yml` builds
+  through `AppBundler.main` and does not get this fix.
+
 - Every matrix entry names its conda subdir explicitly. rattler-build otherwise infers it
   from the machine it is running on, which is wrong for the macOS targets because both are
   cross-built on an arm64 runner -- an x86_64 payload would be published as `osx-arm64`,
