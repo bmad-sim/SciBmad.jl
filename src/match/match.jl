@@ -184,8 +184,9 @@ The result of [`match!`](@ref): `converged` (all targets met), `status`, `iterat
 number of `evaluations` of the targets and how many of them with the Jacobian (`jacobians`), the
 time taken (`elapsed`, in seconds), the knob values before and after (`x0`, `x`), the values of
 the target expressions (`values`), the sum of squared residuals after each iteration (`history`),
-and the `problem`. `undo!(res)` sets the knobs
-back to `x0`; `match!(res; kwargs...)` continues.
+the `problem`, and the `settings` of the match (`solver`, `maxiter`, `rcond`, `reuse_jacobian`,
+`final_jacobian`). `undo!(res)` sets the knobs back to `x0`; `match!(res; kwargs...)` continues
+with the same settings, except those given in `kwargs`.
 """
 struct MatchResult
   problem::MatchProblem
@@ -199,6 +200,7 @@ struct MatchResult
   x::Vector{Float64}
   values::Vector{Float64}
   history::Vector{Float64}
+  settings::NamedTuple
 end
 
 """
@@ -221,7 +223,9 @@ function Base.show(io::IO, ::MIME"text/plain", res::MatchResult)
 end
 function _show_result(io::IO, res::MatchResult, maxrows)
   prob = res.problem
-  println(io, res.converged ? "Match converged" : "Match NOT converged", " (", res.status, "): ",
+  solver = res.settings.solver == :gauss_newton ? "Gauss-Newton" : "Levenberg-Marquardt"
+  println(io, res.converged ? "Match converged" : "Match NOT converged", " (", res.status,
+          ") with ", solver, ": ",
           res.iterations, " iterations, ", res.evaluations, " evaluations (", res.jacobians,
           " with derivatives), ",
           round(res.elapsed; sigdigits=3), " s")
@@ -301,15 +305,15 @@ another optimizer, see [`MatchProblem`](@ref).
 ## Keyword arguments
 - `maxiter`: Maximum number of iterations, default is `50`
 - `verbose`: If `true`, prints the progress of the solver at each iteration. Default is `false`
-- `solver`: `:gauss_newton` (default): Gauss-Newton steps from the singular value
+- `solver`: `:gn` (default, or `:gauss_newton`): Gauss-Newton steps from the singular value
     decomposition of the Jacobian (their halves, quarters and eighths, then damped steps, where a
-    step does not reduce the residuals), or `:levenberg_marquardt`: the Levenberg-Marquardt
-    method of `BatchSolve` (`BatchSolve.levenberg_marquardt!`)
-- `rcond`: For `solver=:gauss_newton`, singular values of the Jacobian below `rcond` times the
+    step does not reduce the residuals), or `:lm` (or `:levenberg_marquardt`): the
+    Levenberg-Marquardt method of `BatchSolve` (`BatchSolve.levenberg_marquardt!`)
+- `rcond`: For `solver=:gn`, singular values of the Jacobian below `rcond` times the
     largest are ignored (knob combinations the targets do not respond to). Default is `1e-10`
 - `reuse_jacobian`: If `true` (default), the Jacobian (with its singular value decomposition)
     is kept for the next steps while they do about as well as it predicts (with
-    `:levenberg_marquardt`, `reuse_jac` of `BatchSolve.levenberg_marquardt!`). If `false`, it is
+    `:lm`, `reuse_jac` of `BatchSolve.levenberg_marquardt!`). If `false`, it is
     computed after every step. Every step counts as an iteration, so with `true` a match may
     take more iterations, but fewer Jacobians. `match!(prob)` and `match!(res)` also start from
     the last Jacobian of the same problem (e.g. when correcting the orbit after every step of a
@@ -320,15 +324,19 @@ another optimizer, see [`MatchProblem`](@ref).
     then the minimum according to that Jacobian, off from the true one by about the change of
     the Jacobian since it was computed
 
-Returns a [`MatchResult`](@ref). `match!(res)` continues the match from the current lattice.
+Returns a [`MatchResult`](@ref). `match!(res)` continues the match from the current lattice,
+with the keyword arguments of the match that returned `res` (except `verbose`) unless given.
 """
 function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
-                solver::Symbol=:gauss_newton, rcond::Real=1e-10, reuse_jacobian::Bool=true,
+                solver::Symbol=:gn, rcond::Real=1e-10, reuse_jacobian::Bool=true,
                 final_jacobian::Bool=true)
+  solver = get((gn=:gauss_newton, lm=:levenberg_marquardt), solver, solver)
+  settings = (; solver, maxiter, rcond, reuse_jacobian, final_jacobian)
   if solver == :levenberg_marquardt
-    return _match_levenberg_marquardt!(prob, maxiter, verbose, reuse_jacobian, final_jacobian)
+    return _match_levenberg_marquardt!(prob, maxiter, verbose, reuse_jacobian, final_jacobian,
+                                       settings)
   elseif solver != :gauss_newton
-    error("Unknown solver $(repr(solver)): use :levenberg_marquardt or :gauss_newton")
+    error("Unknown solver $(repr(solver)): use :gn (:gauss_newton) or :lm (:levenberg_marquardt)")
   end
   t_start = time()
   knobs = prob.knobs
@@ -511,7 +519,7 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
   converged = nt > 0 ? met(raw) : status == "no further improvement possible"
   getfield(prob, :jacobian)[] = J
   return MatchResult(prob, converged, status, iterations, evaluations, jacobians,
-                     time() - t_start, x0, x, raw, history)
+                     time() - t_start, x0, x, raw, history, settings)
 end
 
 # match! with the Levenberg-Marquardt method of BatchSolve. The residuals and their Jacobian come
@@ -520,7 +528,7 @@ end
 # the first one, as a kept one); an evaluation that fails (e.g. an unstable lattice) is a
 # non-finite residual, which rejects the step
 function _match_levenberg_marquardt!(prob::MatchProblem, maxiter, verbose, reuse_jacobian,
-                                     final_jacobian)
+                                     final_jacobian, settings)
   t_start = time()
   knobs = prob.knobs
   x0 = prob.x
@@ -593,7 +601,7 @@ function _match_levenberg_marquardt!(prob::MatchProblem, maxiter, verbose, reuse
   converged = nt > 0 ? met : sol.retcode == RETCODE_SUCCESS
   all(isfinite, sol.jac) && (getfield(prob, :jacobian)[] = copy(sol.jac))
   return MatchResult(prob, converged, status, sol.iters, evaluations[], jacobians[],
-                     time() - t_start, x0, x, raw, history)
+                     time() - t_start, x0, x, raw, history, settings)
 end
 
 function match!(; vary, targets=Target[], minimize=LatticeExpr[], minimize_weight=1,
@@ -608,4 +616,4 @@ function match!(bl::Beamline; vary, targets=Target[], minimize=LatticeExpr[],
   return match!(MatchProblem(; vary, targets, minimize, minimize_weight); kwargs...)
 end
 match!(targets::Function, bl::Beamline; kwargs...) = match!(bl; targets, kwargs...)
-match!(res::MatchResult; kwargs...) = match!(res.problem; kwargs...)
+match!(res::MatchResult; kwargs...) = match!(res.problem; merge(res.settings, values(kwargs))...)

@@ -952,6 +952,23 @@ using Test
     @test res.x ≈ x_tunes rtol=1e-7
     undo!(res)
     @test_throws ErrorException match!(vary=[kf], targets=[tw.q1 == 0.2], solver=:newton)
+      # match!(res) continues with the settings of res (also the solver), except those given
+      # (:lm and :gn are short for :levenberg_marquardt and :gauss_newton)
+    res = match!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15], solver=:lm, maxiter=2,
+                 reuse_jacobian=false)
+    @test !res.converged && res.settings.solver == :levenberg_marquardt
+    @test occursin("with Levenberg-Marquardt", sprint(show, res))
+    for (kw, ref) in (((;), (solver=:levenberg_marquardt,)),
+                      ((solver=:gn,), (solver=:gauss_newton,)))
+      setknobs!(res.problem, res.x)
+      a = match!(res; kw...)
+      setknobs!(res.problem, res.x)
+      b = match!(res.problem; ref..., maxiter=2, reuse_jacobian=false)
+      @test all(isequal(getfield(a, f), getfield(b, f))
+                for f in (:status, :iterations, :evaluations, :jacobians, :x, :values, :history))
+      @test a.settings == b.settings
+    end
+    undo!(res)
       # The Jacobian is kept while the steps do as well as it predicts (default): the same tunes
       # with fewer Jacobians, with both solvers. Without, one is computed after every step
     for solver in (:gauss_newton, :levenberg_marquardt)

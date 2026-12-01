@@ -70,7 +70,7 @@ twiss(fodo, at=[])
 ```
 
 `undo!(res)` would set the knobs back to where they were, and `match!(res)` continues a match
-that stopped early.
+that stopped early, with the same settings (e.g. the solver).
 
 If only one beamline is involved, it can also be given to `match!` directly. The targets are then
 written as a function of its `TwissExpr`. Keyword arguments for `twiss`, if any, are given with
@@ -405,8 +405,8 @@ expression, also in targets. For more, see [Parametric Normal Form](#pnf).
 
 ## Using Other Optimizers
 
-`match!` takes Gauss-Newton steps, which find a nearby solution. With `solver=:levenberg_marquardt`
-it uses the Levenberg-Marquardt method of
+`match!` takes Gauss-Newton steps (`solver=:gn`, the default), which find a nearby solution.
+With `solver=:lm` it uses the Levenberg-Marquardt method of
 [BatchSolve](https://mattsignorelli.github.io/BatchSolve.jl/dev/guide/) instead. Like every such
 method, it can stop at a point that small changes cannot improve, even though a solution exists
 elsewhere. A better starting point, bounds on the knobs, or a global optimizer then help.

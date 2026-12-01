@@ -500,6 +500,12 @@ values kept alive for the save). With it off the kernels' native code is identic
   ESR tunes 5 vs 4+5; a tune with max β <= 6: met vs not met; three problems neither solves. It
   evaluates the residual at the trial point and then residual and Jacobian again at the same
   point; it has no bounds and no step limits.
+- `solver` takes `:gn`/`:lm` as short for `:gauss_newton`/`:levenberg_marquardt` (maintainer,
+  Dec 1 2026; the docs use the short names). `MatchResult.settings` holds the settings of the
+  call (solver normalized to the long name, `maxiter`, `rcond`, `reuse_jacobian`,
+  `final_jacobian`; not `verbose`), and `match!(res; kw...)` continues with them, `kw`
+  overriding (before, it fell back to the defaults: an LM match continued with GN). The display
+  names the solver. Test in "match!" (old forwarding: 4 fail); the 29 matches bitwise unchanged.
 - `match!` defaults to the own method below (`solver=:gauss_newton`, maintainer's decision Nov
   23 2026); BatchSolve's `levenberg_marquardt!` is `solver=:levenberg_marquardt`. Evidence: on the
   11 problems of the "match!" test set plus ESR tunes and the four-quadrupole waist, Gauss-Newton

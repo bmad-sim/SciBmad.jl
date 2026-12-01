@@ -133,10 +133,9 @@ value([tw_f.beta1[end], tw_ssf.beta1[begin], tw_f.alpha2[end], tw_ssf.alpha2[beg
    optimization do?
 
 3. **Several solutions:** Start again with the unoptimized quadrupoles, and run the match with
-   the Levenberg-Marquardt method (`solver=:levenberg_marquardt`). Check that the solution is
-   different, and that it meets the targets. Compare the maximum beta functions in the matching
-   section for both solutions, for example with `value(maximum(tw_f.beta1["qff2:qdf3"]))`. Which
-   would you choose?
+   the Levenberg-Marquardt method (`solver=:lm`). Check that the solution is different, and that
+   it meets the targets. Compare the maximum beta functions in the matching section for both
+   solutions, for example with `value(maximum(tw_f.beta1["qff2:qdf3"]))`. Which would you choose?
 
 The solution of exercise 1 is in the lattice file of this chapter,
 [`lattices/03-match-to-straight.jl`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/03-match-to-straight.jl).
