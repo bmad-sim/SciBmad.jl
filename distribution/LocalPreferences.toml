@@ -4,6 +4,7 @@ windowed = false
 overwrite_target = true
 selfsign = true
 
-juliaimg_mainless = true
-juliaimg_incremental = true
-juliaimg_precompile = true
+[AppBundler.juliaimg]
+mainless = true
+incremental = true
+precompile = true

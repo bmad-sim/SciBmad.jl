@@ -196,10 +196,8 @@ jobs:
         run: |
           dist=$(julia --project=meta -e '
             import AppBundler
-            using AppBundler: Resources, get_bundle_parameters!
-            prefs = Resources.get_project_preferences(pwd())["AppBundler"]
-            p = get_bundle_parameters!(Dict{String,Any}(), "Project.toml"; preferences = prefs)
-            print(p["APP_VERSION"])')
+            prefs = AppBundler.load_preferences(pwd())["AppBundler"]
+            print(AppBundler.get_bundle_parameters(prefs)["APP_VERSION"])')
 
           # The payload's `index` is uuid/name/version/path, tab separated, and
           # covers every bundled package -- no guessing at the stdlib version

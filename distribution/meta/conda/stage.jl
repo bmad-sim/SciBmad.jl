@@ -20,7 +20,7 @@
 # Produces `$dest/payload/` and, with `--tarball`, `$dest/<name>-<version>-<os>-<arch>.tar.gz`.
 
 import AppBundler
-using AppBundler: JuliaImgBundle, Resources, install, preferences, get_bundle_parameters!
+using AppBundler: JuliaImgBundle, Resources, install, load_preferences, get_bundle_parameters
 using AppBundler.JuliaImg: stage
 using Pkg.BinaryPlatforms: Linux, Windows, MacOS
 
@@ -406,19 +406,19 @@ function main(args)
 
     # Same preference resolution `AppBundler.main_build` performs, so that a payload
     # staged here is configured identically to the one inside a released DMG.
-    project_preferences = Resources.get_project_preferences(SOURCES_DIR)
-    prefs = merge(project_preferences["AppBundler"], Dict{String,Any}())
+    # `load_preferences` validates `LocalPreferences.toml` against AppBundler's schema
+    # and fills in defaults (version from Project.toml, bundle identifier, ...).
+    project_preferences = load_preferences(SOURCES_DIR)
+    prefs = project_preferences["AppBundler"]
 
-    parameters = get_bundle_parameters!(Dict{String,Any}(),
-                                        joinpath(SOURCES_DIR, "Project.toml");
-                                        preferences = prefs)
+    parameters = get_bundle_parameters(prefs)
     app_name = parameters["APP_NAME"]
     bundle_identifier = parameters["BUNDLE_IDENTIFIER"]
     version = parameters["APP_VERSION"]
 
-    # `juliaimg_selective_assets` is off for this project, so sources are kept whole;
+    # `juliaimg.selective_assets` is off for this project, so sources are kept whole;
     # mirrored from `main_build` rather than assumed, in case that preference changes.
-    if get(prefs, "juliaimg_selective_assets", false)
+    if prefs["juliaimg"]["selective_assets"]
         remove_sources = true
         asset_spec = Resources.extract_asset_spec(SOURCES_DIR; project_preferences)
     else
@@ -427,9 +427,9 @@ function main(args)
     end
 
     product = JuliaImgBundle(SOURCES_DIR;
-                             precompile = prefs["juliaimg_precompile"],
-                             incremental = prefs["juliaimg_incremental"],
-                             sysimg_packages = prefs["juliaimg_sysimg"],
+                             precompile = prefs["juliaimg"]["precompile"],
+                             incremental = prefs["juliaimg"]["incremental"],
+                             sysimg_packages = prefs["juliaimg"]["sysimg"],
                              remove_sources,
                              asset_spec)
 
