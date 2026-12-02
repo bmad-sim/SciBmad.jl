@@ -22,7 +22,7 @@ ENV["LINES"] = 30
 The solvers of `optimize!` find a nearby solution (see [Solvers](#optimize.solvers)). For a global
 search, or any other method, an optimization problem can be given to the optimization packages of
 Julia. The examples use the FODO cell of [Matching and Optimization](optimize.md) and its
-`TwissExpr`:
+lazy twiss:
 
 ```{code-cell} julia
 using SciBmad
@@ -38,7 +38,7 @@ end
 
 fodo = Beamline([qf, sf, d, b, d, qd, sd, d, b, d],
         species_ref=Species("electron"), pc_ref=18e9)
-tw = TwissExpr(fodo)
+tw = lazy_twiss(fodo)
 ```
 
 For other optimizers, `SciBmad.OptimizeProblem` provides what the optimization packages of Julia
@@ -111,7 +111,7 @@ Such a global search can be finished with `optimize!(prob)`, which then starts f
 
 The knobs are made parameters of the truncated power series that `twiss` computes with (see
 [Parametric Normal Form](parametric-nf.md)), with the truncation orders that the quantities and
-their derivatives need. One `twiss` calculation per `TwissExpr` then gives the values and all
+their derivatives need. One `twiss` calculation per lazy twiss then gives the values and all
 derivatives, and the lattice is restored afterwards. While this runs, the lattice holds these
 parameters, so `optimize!`, `value` and `value_and_jacobian` must not be used from several threads
 at once on the same lattice.

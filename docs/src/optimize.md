@@ -49,10 +49,10 @@ fodo = Beamline([qf, sf, d, b, d, qd, sd, d, b, d],
         species_ref=Species("electron"), pc_ref=18e9)
 ```
 
-First we need a way to refer to what `twiss` computes for `fodo`: `TwissExpr` gives exactly that. It is a lazily-evaluated `twiss` call that can be read in the same way that `twiss` can, however nothing is actually computed until it is requested. Furthermore, it will automatically infer the  `at`, `cols`, `base_cols`, `as_taylor_series` and `GTPSA_descriptor` keyword arguments to `twiss` based on what you request. Other than those inputs, `TwissExpr` accepts all the same arguments as [`twiss`](twiss.md).
+First we need a way to refer to what `twiss` computes for `fodo`: `lazy_twiss` gives exactly that. It is a lazily-evaluated `twiss` call that can be read in the same way that `twiss` can, however nothing is actually computed until it is requested. Furthermore, it will automatically infer the  `at`, `cols`, `base_cols`, `as_taylor_series` and `GTPSA_descriptor` keyword arguments to `twiss` based on what you request. Other than those inputs, `lazy_twiss` accepts all the same arguments as [`twiss`](twiss.md).
 
 ```{code-cell} julia
-tw = TwissExpr(fodo)
+tw = lazy_twiss(fodo)
 ```
 
 The tunes of the cell are then `tw.q1` and `tw.q2`. A target is written with `==`, and a knob with
@@ -74,7 +74,7 @@ that stopped early, with the same solver and `maxiter`.
 
 Now let's make the chromaticities $+1$ in both planes with the sextupoles. The chromaticities are
 `tw.dq1` and `tw.dq2`. They are only defined without synchrotron motion, so for a beamline with RF
-cavities use `TwissExpr(ring; rf_on=false)`.
+cavities use `lazy_twiss(ring; rf_on=false)`.
 
 ```{code-cell} julia
 res = optimize!(vary    = [@knob(sf.Kn2), @knob(sd.Kn2)],
@@ -84,10 +84,10 @@ res = optimize!(vary    = [@knob(sf.Kn2), @knob(sd.Kn2)],
 ## Quantities and Locations
 
 Every summary value and every numeric column of [`twiss`](twiss.md) is available from a
-`TwissExpr`, written in the same way as for the result of `twiss`: `tw.q1`, `tw.dq1`,
+lazy twiss, written in the same way as for the result of `twiss`: `tw.q1`, `tw.dq1`,
 `tw.q1[J1=1]`, `tw.beta1[qd]`, `tw.beta1[qd, :exit]`, `tw.beta1[[b], :]`, `tw.beta1["q*"]`,
 `tw.dbeta1[qd]`, `tw.h3000[1]`, and so on. Unlike for `twiss`, you do not choose truncation
-orders or rows: `TwissExpr` will knows what you need based on what you ask for.
+orders or rows: `lazy_twiss` knows what you need based on what you ask for.
 
 You can form arbitrary expressions with the Twiss output to serve as targets/minimization goals using ordinary arithmetic and functions. For example, the square of the beta function at `qd` minus five times the average of the alpha function through the bends:
 
@@ -162,7 +162,7 @@ The next pages of this section cover:
 ```{docstring} OptimizeResult
 ```
 
-```{docstring} TwissExpr
+```{docstring} lazy_twiss
 ```
 
 ```{docstring} value

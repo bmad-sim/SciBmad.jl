@@ -21,7 +21,7 @@ ENV["LINES"] = 30
 
 This page describes the parts of an optimization in detail: the targets, the quantities to
 minimize, the knobs, and the solvers. The examples use the FODO cell of
-[Matching and Optimization](optimize.md) and its `TwissExpr`:
+[Matching and Optimization](optimize.md) and its lazy twiss:
 
 ```{code-cell} julia
 using SciBmad
@@ -37,7 +37,7 @@ end
 
 fodo = Beamline([qf, sf, d, b, d, qd, sd, d, b, d],
         species_ref=Species("electron"), pc_ref=18e9)
-tw = TwissExpr(fodo)
+tw = lazy_twiss(fodo)
 ```
 
 ## Targets
@@ -74,7 +74,7 @@ chromaticities are +1 (using `reim`, which returns a tuple of the real and imagi
 splatting those values with `...` into the vector):
 
 ```julia
-twc = TwissExpr(ring; rf_on=false)
+twc = lazy_twiss(ring; rf_on=false)
 optimize!(vary = [@knob(s1.Kn2), @knob(s2.Kn2), @knob(s3.Kn2), @knob(s4.Kn2)],
           targets = [Target(twc.dq1, 1; weight=100, tol=1e-4),
                      Target(twc.dq2, 1; weight=100, tol=1e-4)],

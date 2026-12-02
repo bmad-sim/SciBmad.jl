@@ -430,7 +430,43 @@ values kept alive for the save). With it off the kernels' native code is identic
   `~/scibmad-handoff-optimize.md`. **Phase A (the API) is done** (Dec 2 2026, branch
   `da-optimize`); bullets below that say `match!`, `MatchProblem` or `solver=:gauss_newton`
   describe the same solvers, now `optimize!` with `GN()`/`LM()` and `OptimizeProblem`.
-- User level: `tw = TwissExpr(bl; twiss kwargs...)`; `tw.beta1[ele]` etc. are `LatticeExpr`s
+- **Phase B (sources, Dec 2 2026, branch `optimize-sources` from `da-optimize`):**
+  - Engine: `_Group(src, leaves)` for any source. A source type has `_source(leaf)`,
+    `_source_inputs` (keyword arguments that are expressions), `_source_order`,
+    `_source_beamlines`, `_leaf_vector`, `_run_group!(st, src, leaves, D, dzero, pzero)`, and
+    optionally `_run_group_batch(src, leaves, knobs, X)` (all candidates from one run).
+    `_evaluate(...; known)` skips sources whose leaf values are given. A/B against phase A (ESR,
+    5 rows, two alternating fresh processes): `value` 68.9/68.6 ms, `value_and_jacobian` 2/10/40
+    knobs 164.5/166.2, 241.8/243.4, 517.3/516.9 ms, first calls equal: within the 1.5% spread;
+    results bitwise.
+  - `lazy_twiss(bl; ...)` replaces the constructor `TwissExpr(bl; ...)`; `TwissExpr` (the type)
+    is not exported. In prose: "a lazy twiss".
+  - `dynamic_aperture` returns a `DynamicAperture` (`x`, `y`, `r`, `area`, `reach`,
+    `resolution`, `lost[k, θ, δ]`, `orbit_lost`, `grid_x`/`grid_y`, `thetas`, `deltas`,
+    `min_area`), with the definitions of the ESR's `da-pareto.jl`: r = min(√((x/max_sig_x)² +
+    (y/max_sig_y)²), 1), area = mean of r² over the angles, reach = the δ where area first falls
+    below `min_area`, interpolated (default `min_area = resolution = 1/((n_r - 1) n_theta)`,
+    maintainer). `batch_dynamic_aperture` returns a `Vector{DynamicAperture}` sharing one grid
+    (maintainer, after weighing array of structures against structure of arrays). x and y
+    bitwise as before (11 cases). `plot(da; delta=i)` with Makie or Plots (both checked by
+    rendering; Makie's `axislegend` does not see labels inside a recipe): survivors green, lost
+    red, the boundary; the data comes from `_da_plot_points`.
+  - `lazy_dynamic_aperture(ring; kw...)` (`DAExpr`, `_DALeaf`): indexed by position with Julia's
+    own rules (the linear indexes of an array of the same shape are indexed), values only (a
+    Jacobian, `deriv`, GN or LM: an error before any knob is set). Batched `value(prob, X)`
+    (`_evaluate_batch`): a DA source runs `batch_dynamic_aperture` once when every knob is a
+    variable of its ring's context, else one `dynamic_aperture` per candidate; a failing
+    candidate is `Inf`; the knobs are set back. The batched path is exactly
+    `batch_dynamic_aperture` (maintainer: the same code, so that its beam sizes, those of the
+    ring as called, change in one place when `batch_twiss` exists). Measured: the 34 ESR DA knobs
+    change β1, β2, η at the start by ~2e-12 relative over their ranges (round-off: zero orbit there,
+    and trombones keep the lattice functions outside themselves).
+  - Verified against the ESR archive (`da-cmaes-state.jld2`, Metal Float32): `da-pareto.jl`'s F
+    and G written as expressions of two lazy dynamic apertures (rings sharing one Context),
+    `value(prob, X)` bitwise equal in all 7 columns for generation 40 (300 turns) and 160 (100
+    turns), 96 candidates each. The ESR scripts use the 0.8 API (`TwissExpr`, `match!`): the
+    check script shims them.
+- User level: `tw = lazy_twiss(bl; twiss kwargs...)`; `tw.beta1[ele]` etc. are `LatticeExpr`s
   (nothing is computed), arithmetic builds trees, `==`/`<=`/`>=` make `Target`s;
   `optimize!(vary=[@knob(qf.Kn1), ...], targets=[...], minimize=..., solver=GN(), maxiter=50)`,
   `optimize!(prob)`, `optimize!(res)` (continues with `res.solver`, `res.maxiter`);

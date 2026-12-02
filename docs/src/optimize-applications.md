@@ -49,7 +49,7 @@ ring = Beamline(elements; species_ref=Species("electron"), pc_ref=18e9);
 ring.context.kicks = zeros(ncell);
 ring.context.dk = zeros(ncell);
 
-twr = TwissExpr(ring)
+twr = lazy_twiss(ring)
 orbit = [twr.x[bpm] for bpm in bpms]
 maximum(abs, value(orbit)) # 5.8e-4 m at the BPMs
 ```
@@ -87,7 +87,7 @@ sring = Beamline(selements; species_ref=Species("electron"), pc_ref=18e9);
 sring.context.kicks = zeros(ncell);
 sring.context.ks = 0.0;
 
-tws = TwissExpr(sring)
+tws = lazy_twiss(sring)
 sorbit = [tws.x[b] for b in sbpms]
 ```
 
@@ -151,7 +151,7 @@ orbit in the matrix) and the calibrations of the BPMs and correctors.
 
 For a transfer line, a linac, or a section of a ring by itself, give the lattice functions at its
 start with `initial` or `a_initial` (see [Open lines](#twiss.open)). `a_initial` can be the `a` of
-another `TwissExpr`, so that the line continues from another beamline. Here a line of four
+another lazy twiss, so that the line continues from another beamline. Here a line of four
 quadrupoles follows the FODO cell of [Matching and Optimization](optimize.md), with its tunes
 matched to 0.25, and is matched to a waist with beta functions of 10 m at its end:
 
@@ -169,7 +169,7 @@ end
 
 fodo = Beamline([qf, sf, d, b, d, qd, sd, d, b, d],
         species_ref=Species("electron"), pc_ref=18e9)
-tw = TwissExpr(fodo)
+tw = lazy_twiss(fodo)
 optimize!(vary = [@knob(qf.Kn1), @knob(qd.Kn1)], targets = [tw.q1 == 0.25, tw.q2 == 0.25]);
 ```
 
@@ -185,7 +185,7 @@ end
 line = Beamline([m1, dm, m2, dm, m3, dm, m4, dm],
         species_ref=Species("electron"), pc_ref=18e9)
 
-tl = TwissExpr(line; a_initial=tw.a[end]) # starts with the periodic lattice functions of the cell
+tl = lazy_twiss(line; a_initial=tw.a[end]) # starts with the periodic lattice functions of the cell
 
 res = optimize!(vary    = [@knob(m1.Kn1), @knob(m2.Kn1), @knob(m3.Kn1), @knob(m4.Kn1)],
                 targets = [tl.beta1[end] == 10, tl.beta2[end] == 10,
@@ -204,7 +204,7 @@ a waist with beta functions of 5 m:
 
 ```{code-cell} julia
 ini = Context(beta1=10.0, alpha1=0.0, beta2=10.0, alpha2=0.0)
-ti = TwissExpr(line; initial=ini)
+ti = lazy_twiss(line; initial=ini)
 res = optimize!(vary    = [@knob(ini.beta1), @knob(ini.alpha1),
                              @knob(ini.beta2), @knob(ini.alpha2)],
                 targets = [ti.beta1[end] == 5, ti.beta2[end] == 5,

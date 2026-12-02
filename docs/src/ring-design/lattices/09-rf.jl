@@ -21,7 +21,7 @@ sextant11 = [repeat(fodorf, 2); repeat(fodossr, 2); ss_to_arcr; repeat(fodoar, 2
 ring = Beamline([sextant1; sextant3; sextant5; sextant7; sextant9; sextant11],
                 species_ref=electron, pc_ref=pc_ref)
 
-tw_ring = TwissExpr(ring)
+tw_ring = lazy_twiss(ring)
 
 # Above transition, the synchrotron tune q3 is negative
 optimize!(vary=[@knob(rf0.voltage)], targets=[tw_ring.q3 == -0.05])

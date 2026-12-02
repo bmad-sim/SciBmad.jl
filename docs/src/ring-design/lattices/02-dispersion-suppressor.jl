@@ -20,8 +20,8 @@ dispsupr = [qf, d2, bh, d1, qd, d2, bh, d1, qfr1, d2, bh, d1, qdr1, d2, bh, d1]
 ds_f = Beamline(dispsupf, species_ref=electron, pc_ref=pc_ref)
 ds_r = Beamline(dispsupr, species_ref=electron, pc_ref=pc_ref)
 
-tw_dsf = TwissExpr(ds_f, a_initial=tw_af.a[end])
-tw_dsr = TwissExpr(ds_r, a_initial=tw_ar.a[end])
+tw_dsf = lazy_twiss(ds_f, a_initial=tw_af.a[end])
+tw_dsr = lazy_twiss(ds_r, a_initial=tw_ar.a[end])
 
 optimize!(vary=[@knob(qff1.Kn1), @knob(qdf1.Kn1)],
           targets=[tw_dsf.dx[end] == 0, tw_dsf.dpx[end] == 0])

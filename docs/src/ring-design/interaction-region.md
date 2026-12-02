@@ -105,8 +105,8 @@ ir_r = Beamline(ipr, species_ref=electron, pc_ref=pc_ref)
    forward straight section cell. IPR starts with the lattice functions at the end of IPF:
 
 ```{code-cell} julia
-tw_ipf = TwissExpr(ir_f, a_initial=tw_ssf.a[end])
-tw_ipr = TwissExpr(ir_r, a_initial=tw_ipf.a[end])
+tw_ipf = lazy_twiss(ir_f, a_initial=tw_ssf.a[end])
+tw_ipr = lazy_twiss(ir_r, a_initial=tw_ipf.a[end])
 ```
 
    With the straight section strengths, the beta functions at the IP are far from the goal:

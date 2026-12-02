@@ -73,6 +73,7 @@ fma
 optimize
 optimize-setup
 optimize-applications
+optimize-dynamic-aperture
 optimize-external
 ```
 

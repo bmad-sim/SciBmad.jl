@@ -34,6 +34,7 @@ const BTBL = Base.get_extension(BeamTracking, :BeamTrackingBeamlinesExt)
 export  twiss, 
         find_closed_orbit,
         dynamic_aperture,
+        DynamicAperture,
         batch_dynamic_aperture,
         track,
         track_spin,
@@ -50,7 +51,8 @@ export  twiss,
         val,
         jac,
         phase_trombone!,
-        TwissExpr,
+        lazy_twiss,
+        lazy_dynamic_aperture,
         Knob,
         @knob,
         Target,
@@ -89,6 +91,7 @@ include("trombone.jl")
 include("match/expressions.jl")
 include("match/engine.jl")
 include("match/match.jl")
+include("match/da_source.jl")
 
 # Only precompile when not processing code coverage, and not during General registry
 # AutoMerge checks (the workload exceeds the memory of the AutoMerge CI runners).
@@ -214,7 +217,7 @@ if Base.JLOptions().code_coverage == 0 && get(ENV, "JULIA_REGISTRYCI_AUTOMERGE",
     # Matching: tunes and a beta function with the quadrupoles, chromaticities with the sextupoles
     scalarize!(fodo)
     t0 = twiss(fodo, at=[])
-    tw = TwissExpr(fodo)
+    tw = lazy_twiss(fodo)
     optimize!(vary=[@knob(fodo.context.kqf), @knob(fodo.context.kqd)],
               targets=[tw.q1 == t0.q1 + 0.01, tw.q2 == t0.q2 - 0.01, tw.beta1[qd] <= 100])
     optimize!(vary=[@knob(fodo.context.ksf), @knob(fodo.context.ksd)],

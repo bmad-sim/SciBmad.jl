@@ -557,7 +557,7 @@ using Test
     q1 = Quadrupole(Kn1=0.3, L=0.4); q2 = Quadrupole(Kn1=-0.35, L=0.4); dl = Drift(L=1.0)
     line = Beamline([dl, q1, dl, SBend(L=1.0, g_ref=0.04, angle=0.04), Quadrupole(Ks1=0.04, L=0.2),
                      q2, dl, q1, dl], E_ref=5e9, species_ref=Species("electron"))
-    te = TwissExpr(line; initial=ctx)
+    te = lazy_twiss(line; initial=ctx)
     exprs = [te.beta1[end], te.alpha1[end], te.c12[end], te.y[end]]
     cs = ["beta1", "alpha1", "c12", "y"]
     vals(t) = [t.beta1[end], t.alpha1[end], t.c12[end], t.y[end]]
@@ -678,7 +678,7 @@ using Test
                     E_ref=18e9)
     knobs = [@knob(qf.Kn1), Knob(qd, :Kn1), Knob(hk => :Kn0L), @knob(d.L)]
     for rf_on in (true, false)
-      tw = TwissExpr(ring; rf_on)
+      tw = lazy_twiss(ring; rf_on)
       e = [tw.q1, tw.q2, tw.beta1[qd], tw.beta2[end], tw.x[5],
            tw.dx[[b], :exit]..., mean(tw.beta1[3, :]), maximum(tw.beta2[:]),
            tw.phi1[7] - tw.phi1[2],
@@ -703,7 +703,7 @@ using Test
       # A single expression gives its gradient. With the kicked closed orbit, twiss with the
       # variables at order 1 agrees (it did not before the fixed point was refined, see "Chromatic
       # and parametric functions with a parameter dependent closed orbit")
-    tw = TwissExpr(ring)
+    tw = lazy_twiss(ring)
     D1 = Descriptor([1, 1, 1, 1, 1, 1], 2, [1], 1)
     qf.Kn1 = 0.36 + params(D1)[1]
     t1 = twiss(ring; GTPSA_descriptor=D1, at=[])
@@ -715,7 +715,7 @@ using Test
     @test grad(t1.q1)[1] ≈ gfd rtol=1e-7
 
       # Chromatic and amplitude-dependent terms (the orders are chosen from the quantities)
-    tc = TwissExpr(ring; rf_on=false)
+    tc = lazy_twiss(ring; rf_on=false)
     e = [tc.dq1, tc.dq2, tc.q1[delta=2], tc.dbeta1[qd], tc.dx_2[1], tc.q1[J1=1]]
     ks = [@knob(sf.Kn2), @knob(sd.Kn2), @knob(qf.Kn1)]
     v, J = value_and_jacobian(e, ks)
@@ -751,7 +751,7 @@ using Test
     @test abs(J[1,2]) > 1 # (the derivative in the quadrupole was wrong, not small)
     v, J = value_and_jacobian(e, [Knob(hk, :Kn0L)])
     @test all(abs.(J .- fdjac(e, [Knob(hk, :Kn0L)]; h=3e-7)) .<= 1e-5 .* abs.(J))
-    t6 = TwissExpr(ring)
+    t6 = lazy_twiss(ring)
     e = [real(t6.h300000[1]), imag(t6.h210000[5]), real(t6.h200010[1])]
     v, J = value_and_jacobian(e, ks)
     @test all(abs.(J .- fdjac(e, ks; h=1e-5)) .<= 1e-5 .* (abs.(J) .+ 1e-3))
@@ -791,8 +791,8 @@ using Test
     cell = Beamline([qf, d, b, qd, d, b]; species_ref=Species("electron"), pc_ref=18e9)
     q3 = Quadrupole(Kn1=0.2, L=0.5)
     line = Beamline([q3, d, qd, d]; species_ref=Species("electron"), pc_ref=18e9)
-    tcell = TwissExpr(cell)
-    tl = TwissExpr(line; a_initial=tcell.a[1])
+    tcell = lazy_twiss(cell)
+    tl = lazy_twiss(line; a_initial=tcell.a[1])
     e = [tl.beta1[end], tl.alpha1[end], tl.beta2[3], tl.dx[end], tl.phi1[end], tcell.q1]
     ks = [@knob(qf.Kn1), @knob(qd.Kn1), @knob(q3.Kn1)]
     v, J = value_and_jacobian(e, ks)
@@ -800,7 +800,7 @@ using Test
     t = twiss(line, a_initial=a)
     @test v[1:5] ≈ [t.df.beta1[end], t.df.alpha1[end], t.df.beta2[3], t.df.dx[end], t.df.phi1[end]] rtol=1e-11
     @test close_to(J, fdjac(e, ks))
-    tf = TwissExpr(line; a_initial=a)
+    tf = lazy_twiss(line; a_initial=a)
     e = [tf.beta1[end], tf.alpha2[end]]
     v, J = value_and_jacobian(e, [@knob(q3.Kn1), @knob(qd.Kn1)])
     @test v ≈ [t.beta1[end], t.alpha2[end]] rtol=1e-11
@@ -812,7 +812,7 @@ using Test
     cells = Beamline(repeat([qf6, d, b, qd6, d, b], 6); species_ref=Species("electron"),
                      pc_ref=18e9)
     t = twiss(cells)
-    t6 = TwissExpr(cells)
+    t6 = lazy_twiss(cells)
     e = [t6.q1, t6.q2, t6.phi1[30] - t6.phi1[3]]
     ref = [t.q1, t.q2, t.df.phi1[findfirst(==(30), t.df.index)] -
            t.df.phi1[findfirst(==(3), t.df.index)]]
@@ -844,7 +844,7 @@ using Test
                       pc_ref=17.846262612447e9)
     tss = twiss(sscell)
     @test abs(tss.q1 - tss.q2) < 1e-15
-    _, J = value_and_jacobian([TwissExpr(sscell).beta1[1]], [@knob(qfs.Kn1), @knob(qds.Kn1)])
+    _, J = value_and_jacobian([lazy_twiss(sscell).beta1[1]], [@knob(qfs.Kn1), @knob(qds.Kn1)])
     b1(kf, kd) = (qfs.Kn1 = kf; qds.Kn1 = kd; β = twiss(sscell; at=[1]).beta1[1];
                   qfs.Kn1 = 0.35195746274130874; qds.Kn1 = -0.35195746274130874; β)
     h = 1e-7
@@ -861,7 +861,7 @@ using Test
     end
     zcell = Beamline([qfz, dz, qz, bz, dz, qdz, qzs, dz, bz, dz]; species_ref=Species("electron"),
                      pc_ref=18e9)
-    tz = TwissExpr(zcell)
+    tz = lazy_twiss(zcell)
     for (ele, prop) in ((qz, :Kn1), (qzs, :Ks1))
       _, J = value_and_jacobian([tz.q1, tz.beta1[1], tz.c12[1]], [Knob(ele, prop)])
       function f(x)
@@ -886,7 +886,7 @@ using Test
       sd = Sextupole(Kn2=-1.2, L=0.2)
     end
     cell = Beamline([qf, sf, b, d, qd, sd, b, d]; species_ref=Species("electron"), pc_ref=18e9)
-    tw = TwissExpr(cell)
+    tw = lazy_twiss(cell)
     kf, kd = @knob(qf.Kn1), @knob(qd.Kn1)
       # Tunes, checked with an ordinary twiss; undo!
     res = optimize!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
@@ -905,7 +905,7 @@ using Test
     @test res.converged && res.x == x_tunes
     undo!(res)
       # Chromaticities (coasting), checked with twiss at order 2
-    tc = TwissExpr(cell; rf_on=false)
+    tc = lazy_twiss(cell; rf_on=false)
     res = optimize!(vary=[@knob(sf.Kn2), @knob(sd.Kn2)], targets=[tc.dq1 == 1, tc.dq2 == 1])
     t = twiss(cell; order=2, at=[])
     @test res.converged
@@ -1021,7 +1021,7 @@ using Test
     rring.context.kicks = zeros(10)
     rring.context.kf = 0.36
     rring.context.kd = -0.36
-    tr = TwissExpr(rring)
+    tr = lazy_twiss(rring)
     ks_steps = 0.2:0.2:1.0
     mktunes() = SciBmad.OptimizeProblem(vary=[@knob(rring.context.kf), @knob(rring.context.kd)],
                                         targets=[tr.q1 == 2.31, tr.q2 == 2.27])
@@ -1222,7 +1222,7 @@ using Test
     kick.Kn0L = 1e-5
     dx = [t[[0, 0, 0, 0, 0, 0, 1]] for t in tw.x]
     @test dx ≈ (xp .- xm) ./ (2h) rtol=1e-6
-    te = TwissExpr(ring)
+    te = lazy_twiss(ring)
     v, J = SciBmad.value_and_jacobian([te.x[qd]], [@knob(kick.Kn0L)])
     @test v[1] ≈ tw0.x[qd] atol=1e-15
     @test J[1, 1] ≈ dx[ring[qd].beamline_index] rtol=1e-10
@@ -1289,7 +1289,7 @@ using Test
     fd = (r12(0.36 + h) - r12(0.36 - h))/2h
     qf.Kn1 = 0.36
     @test dr12 ≈ fd rtol=1e-7
-    te = TwissExpr(ring)
+    te = lazy_twiss(ring)
     @test value_and_jacobian([te.r12[6]], [@knob(qf.Kn1)])[2][1] ≈ fd rtol=1e-7
       # The dependence on δ of a coasting beam (also with the variables at lower order)
     for kw in ((chrom=2,), (order=2,)), c in ("r11", "r12", "r16", "r56")
@@ -1361,8 +1361,8 @@ using Test
     sring = Beamline([qf2, d, b, qd2, d, b]; species_ref=Species("electron"), pc_ref=18e9)
     sring.context.kf = 0.36
     sring.context.kd = -0.36
-    tv = TwissExpr(vring)
-    ts = TwissExpr(sring)
+    tv = lazy_twiss(vring)
+    ts = lazy_twiss(sring)
     k = vring.context.k
     kv = @knob vring.context.k
     @test [x.name for x in SciBmad._knobs([kv])] == ["k[1]", "k[2]"]
@@ -1405,7 +1405,7 @@ using Test
     end
     fring = Beamline([qa, d, qc, d, qb, d, qc, d]; species_ref=Species("electron"), pc_ref=18e9)
     fam = Knob(() -> qa.Kn1, v -> (qa.Kn1 = v; qb.Kn1 = v); name="qa and qb")
-    v, J = value_and_jacobian([TwissExpr(fring).q1], [fam])
+    v, J = value_and_jacobian([lazy_twiss(fring).q1], [fam])
     @test qa.Kn1 isa Float64 && qb.Kn1 isa Float64
     @test twiss(fring).q1 ≈ v[1] rtol=1e-13 # (plain twiss runs: it aborted Julia before)
   end
@@ -1494,7 +1494,7 @@ using Test
     end
     cell = Beamline([qf, sf, b, d, qd, b, d]; species_ref=Species("electron"), pc_ref=18e9)
     tw = twiss(cell)
-    te = TwissExpr(cell)
+    te = lazy_twiss(cell)
     df = tw.df
     rows_of(i) = findall(==(i), df.index) # the rows of element i, in the order of its steps
     first_row(i) = first(rows_of(i))
@@ -1648,7 +1648,7 @@ using Test
       # Indexing gives a derivative (the coefficient of getterm times the factorials), in tables
       # and in TwissExpr alike; dq1_n is q1[delta=n]
     t5 = twiss(fodo; order=5, at=[])
-    te = TwissExpr(fodo)
+    te = lazy_twiss(fodo)
     @test t5.q1[delta=2] == 2*getterm(t5.q1; delta=2) && t5.q2[delta=3] == 6*getterm(t5.q2; delta=3)
     @test t5.q1[J1=2] == 2*getterm(t5.q1; J1=2) && t5.q1[J1=1, J2=1] == getterm(t5.q1; J1=1, J2=1)
     @test t5.dq1 == t5.dq1_1 == t5.q1[delta=1] && t5.dq1_2 == t5.q1[delta=2]
@@ -1658,7 +1658,7 @@ using Test
            t5.q1[delta=1, J1=1]] rtol=1e-8
     @test_throws ErrorException te.dq1[J1=1] # (it was q1[J1=1], without the δ)
       # TwissExpr takes the order a term needs, for the spin tune one less than for the tunes
-    tes = TwissExpr(fodo; spin=true)
+    tes = lazy_twiss(fodo; spin=true)
     t6s = twiss(fodo; order=6, at=[], spin=true)
     @test SciBmad._leaf_order(tes.qspin[delta=1, J1=1]) == 3 &&
           SciBmad._leaf_order(tes.q1[delta=1, J1=1]) == 4 &&
@@ -1759,7 +1759,7 @@ using Test
     @test_throws ErrorException tp.beta1[end, :exit] # (the exit of `stop`, outside the part)
     @test twiss(ring; start=n+1, stop=2n+1, at=[qd, 1, "sf", (0.0, 0.6)]).df.index == [n+2, n+5]
     @test twiss(ring; start=n+1, stop=2n+1, at=[qf]).df.index == [n+1, 2n+1]
-    tep = TwissExpr(ring; start=n+1, stop=2n+1)
+    tep = lazy_twiss(ring; start=n+1, stop=2n+1)
     @test value(tep.beta1[:]) ≈ tp.df.beta1 rtol=1e-13
     @test value(tep.beta1[qd]) ≈ tp.beta1[qd] rtol=1e-13
     @test value(tep.beta1[[qf]]) ≈ tp.beta1[[qf]] rtol=1e-13
@@ -1790,7 +1790,7 @@ using Test
     @test_throws ErrorException twiss(ring; start=5, stop=3)
     @test_throws ErrorException twiss(ring; start=qf) # placed several times
       # As expressions: [end] and [begin] are those of the part
-    tw = TwissExpr(ring; a_initial=full.a[i1], start=i1, stop=i2)
+    tw = lazy_twiss(ring; a_initial=full.a[i1], start=i1, stop=i2)
     e = [tw.beta1[end], tw.alpha1[end], tw.beta2[q4], tw.phi1[end] - tw.phi1[begin]]
     v, J = value_and_jacobian(e, [@knob(q3.Kn1), @knob(q4.Kn1)])
     @test v[1:2] ≈ [to.beta1[end], to.alpha1[end]] rtol=1e-12
@@ -2062,7 +2062,9 @@ using Test
     kw = (; n_turns=50, emit_1=1e-9, emit_2=1e-10, n_r=5, max_sig_x=1e3, max_sig_y=1e3,
           verbose=false)
     bl = ring(40.0)
-    x, y = dynamic_aperture(bl; kw..., n_theta=5, deltas=[0.0])
+    da = dynamic_aperture(bl; kw..., n_theta=5, deltas=[0.0])
+    x, y = da.x, da.y
+    @test da isa DynamicAperture
     @test size(x) == size(y) == (5, 1) && any(isinf, x) && any(isfinite, x)
     E = twiss(bl; at=[1], cols=["E1", "E2"], rf_on=false)
     sx = sqrt(E.E1[1][1,1]*1e-9 + E.E2[1][1,1]*1e-10)
@@ -2071,14 +2073,28 @@ using Test
     rs = range(0, 1, length=5)[2:end]
     for (j, θ) in enumerate(range(0, pi, length=5))
       v0 = reduce(vcat, [co .+ [1e3*r*cos(θ)*sx 0 1e3*r*sin(θ)*sy 0 0 0] for r in rs])
-      k = findfirst(!=(BeamTracking.STATE_ALIVE), track(bl; v0, n_turns=50).state[turn=50])
+      state = track(bl; v0, n_turns=50).state[turn=50]
+      k = findfirst(!=(BeamTracking.STATE_ALIVE), state)
       @test isnothing(k) ? (x[j] == y[j] == Inf) :
             (x[j] ≈ 1e3*rs[k]*cos(θ) && y[j] ≈ 1e3*rs[k]*sin(θ))
+        # (every particle of the grid, also beyond the first one lost)
+      @test da.lost[:, j, 1] == (state .!= BeamTracking.STATE_ALIVE)
+      @test da.grid_x[:, j] ≈ 1e3 .* rs .* cos(θ) && da.grid_y[:, j] ≈ 1e3 .* rs .* sin(θ)
     end
-    xf, yf = dynamic_aperture(bl; kw..., n_theta=9, deltas=[0.0], theta_lims=(0, 2pi))
+    @test da.orbit_lost == [false] && da.deltas == [0.0] && da.thetas ≈ range(0, pi, length=5)
+      # (what the plot recipes draw: every particle once, the closed orbit as a survivor, and the
+      # boundary through the first particle lost along each angle)
+    q = SciBmad._da_plot_points(da, 1)
+    @test length(q.alive[1]) + length(q.lost[1]) == length(da.grid_x) + 1
+    @test length(q.lost[1]) == count(da.lost) && (0.0, 0.0) in zip(q.alive...)
+    @test q.boundary[1] ≈ [isinf(x[j]) ? 1e3*cos(θ) : x[j] for (j, θ) in enumerate(da.thetas)]
+    @test da.resolution == 1/(4*5) && da.min_area == da.resolution
+    @test dynamic_aperture(bl; kw..., n_theta=5, deltas=[0.0], min_area=0.3).min_area == 0.3
+    daf = dynamic_aperture(bl; kw..., n_theta=9, deltas=[0.0], theta_lims=(0, 2pi))
+    xf, yf = daf.x, daf.y
     @test xf[1:5] ≈ x && yf[1:5] ≈ y && xf[9] ≈ xf[1]
-    x32, y32 = dynamic_aperture(bl; kw..., n_theta=5, deltas=[0.0], coordinates_number_type=Float32)
-    @test x32 ≈ x && y32 ≈ y
+    da32 = dynamic_aperture(bl; kw..., n_theta=5, deltas=[0.0], coordinates_number_type=Float32)
+    @test da32.x ≈ x && da32.y ≈ y && da32.lost == da.lost
     out = mktemp() do path, io
       redirect_stdout(io) do
         dynamic_aperture(bl; kw..., n_theta=3, deltas=[0.0])
@@ -2089,6 +2105,21 @@ using Test
     @test isempty(out)
     @test_throws ErrorException dynamic_aperture(ring(BatchParam([40.0, 0.0])); kw..., n_theta=3,
                                                  deltas=[0.0])
+      # r, area and reach of a boundary at the fractions ρ[i] of the grid radius along every
+      # angle (r = ρ, area = ρ^2), Inf (r = 1) and 0 (r = 0); reach where the area falls below
+      # min_area, interpolated in δ
+    θs = range(0, pi, length=4)
+    ρ = [0.9, 0.5, 0.2, 0.0]
+    g = SciBmad._da_grid(range(0, 1, length=5)[2:end], θs, [0.0, 1e-3, 2e-3, 3e-3], 20, 30, 0.01)
+    xs = [20*ρi*cos(θ) for θ in θs, ρi in ρ]
+    ys = [30*ρi*sin(θ) for θ in θs, ρi in ρ]
+    syn = SciBmad._dynamic_aperture(xs, ys, fill(0x1, 1 + 4*4, 4), g)
+    @test syn.r ≈ repeat(ρ', 4) atol=1e-15
+    @test syn.area ≈ ρ.^2 atol=1e-15
+    @test syn.reach ≈ 2e-3 + 1e-3*(0.04 - 0.01)/0.04
+    syn = SciBmad._dynamic_aperture(fill(Inf, 4, 4), fill(Inf, 4, 4), fill(0x1, 1 + 4*4, 4), g)
+    @test syn.r == ones(4, 4) && syn.area == ones(4) && syn.reach == 3e-3
+    @test occursin("reach", sprint(show, MIME"text/plain"(), syn))
   end
 
   @testset "batch_dynamic_aperture" begin
@@ -2118,27 +2149,33 @@ using Test
     for rf in (false, true)
       bl = ring(rf)
       X = [30.0; 40.0; 55.0;;] # (rows: versions, columns: variables)
-      x, y = batch_dynamic_aperture(bl, [:ks], X; kw...)
-      @test size(x) == size(y) == (3, 5, 2) && any(isinf, x) && any(isfinite, x)
-      @test x[1, :, :] != x[3, :, :]
+      das = batch_dynamic_aperture(bl, [:ks], X; kw...)
+      @test das isa Vector{DynamicAperture} && length(das) == 3
+      @test all(size(d.x) == size(d.y) == (5, 2) for d in das)
+      @test any(d -> any(isinf, d.x) && any(isfinite, d.x), das)
+      @test das[1].x != das[3].x
+      @test das[1].grid_x === das[3].grid_x # (one grid for all settings)
       for c in 1:3
-        xs, ys = withvalues(bl.context; ks=X[c]) do
+        ds = withvalues(bl.context; ks=X[c]) do
           dynamic_aperture(bl; kw...)
         end
-        @test xs ≈ x[c, :, :] && ys ≈ y[c, :, :]
+        @test ds.x ≈ das[c].x && ds.y ≈ das[c].y && ds.lost == das[c].lost
       end
-      xr, yr = batch_dynamic_aperture(bl, [:ks], reverse(X; dims=1); kw...)
-      @test isequal(xr, reverse(x; dims=1)) && isequal(yr, reverse(y; dims=1))
+      dr = batch_dynamic_aperture(bl, [:ks], reverse(X; dims=1); kw...)
+      @test all(isequal(a.x, b.x) && isequal(a.y, b.y) && a.lost == b.lost
+                for (a, b) in zip(dr, reverse(das)))
       @test bl.context.ks == 40.0
-      x32, y32 = batch_dynamic_aperture(bl, [:ks], X; kw..., coordinates_number_type=Float32)
-      @test x32 ≈ x && y32 ≈ y
+      d32 = batch_dynamic_aperture(bl, [:ks], X; kw..., coordinates_number_type=Float32)
+      @test all(a.x ≈ b.x && a.y ≈ b.y for (a, b) in zip(d32, das))
 
       X = [0.36  0.0;
            0.37  2e-5;
            0.35 -1e-5;
            0.36  0.3] # (no closed orbit with a kick of 0.3)
-      x, y = batch_dynamic_aperture(bl, [:kf, :kick], X; kw...)
-      @test iszero(x[4, :, :]) && iszero(y[4, :, :])
+      das = batch_dynamic_aperture(bl, [:kf, :kick], X; kw...)
+      @test iszero(das[4].x) && iszero(das[4].y)
+      @test all(das[4].orbit_lost) && all(das[4].lost) && das[4].area == zeros(2)
+      @test !any(das[1].orbit_lost)
       @test bl.context.kf == 0.36 && bl.context.kick == 0.0
       E = twiss(bl; at=[1], cols=["E1", "E2"], rf_on=rf)
       sx = sqrt(E.E1[1][1,1]*1e-9 + E.E2[1][1,1]*1e-10)
@@ -2151,9 +2188,11 @@ using Test
           for i in 1:2, (j, θ) in enumerate(range(0, pi, length=5))
             v = reduce(vcat, [co[i:i, :] .+ [1e3*r*cos(θ)*sx 0 1e3*r*sin(θ)*sy 0 0 0]
                               for r in rs])
-            k = findfirst(!=(BeamTracking.STATE_ALIVE), track(bl; v0=v, n_turns=50).state[turn=50])
-            @test isnothing(k) ? (x[c, j, i] == y[c, j, i] == Inf) :
-                  (x[c, j, i] ≈ 1e3*rs[k]*cos(θ) && y[c, j, i] ≈ 1e3*rs[k]*sin(θ))
+            state = track(bl; v0=v, n_turns=50).state[turn=50]
+            k = findfirst(!=(BeamTracking.STATE_ALIVE), state)
+            @test isnothing(k) ? (das[c].x[j, i] == das[c].y[j, i] == Inf) :
+                  (das[c].x[j, i] ≈ 1e3*rs[k]*cos(θ) && das[c].y[j, i] ≈ 1e3*rs[k]*sin(θ))
+            @test das[c].lost[:, j, i] == (state .!= BeamTracking.STATE_ALIVE)
           end
         end
       end
@@ -2163,5 +2202,82 @@ using Test
     bl = ring(false)
     bl.context.kf = BatchParam([0.36, 0.37])
     @test_throws "other BatchParams" batch_dynamic_aperture(bl, [:ks], [40.0; 30.0;;]; kw...)
+  end
+
+  @testset "lazy_dynamic_aperture and batched values" begin
+      # The quantities of a lazy dynamic aperture are read by position exactly as the arrays of
+      # a DynamicAperture (Julia's indexing of an array of the same shape), and their values are
+      # those of dynamic_aperture; mixed with a lazy twiss; no derivatives (an error before any
+      # knob is changed)
+    function ring()
+      els = [Quadrupole(Kn1=DefExpr(c -> c.kf), L=0.5), Sextupole(Kn2=DefExpr(c -> c.ks), L=0.2),
+             SBend(L=1.2, angle=pi/132), Drift(L=0.1), Quadrupole(Kn1=-0.36, L=0.5),
+             Sextupole(Kn2=DefExpr(c -> -c.ks), L=0.2), SBend(L=1.2, angle=pi/132), Drift(L=0.1)]
+      bl = Beamline(els; species_ref=Species("electron"), pc_ref=18e9)
+      bl.context.kf = 0.36
+      bl.context.ks = 40.0
+      return bl
+    end
+    bl = ring()
+    kw = (; n_turns=50, emit_1=1e-9, emit_2=1e-10, n_r=6, n_theta=5, max_sig_x=1e3,
+          max_sig_y=1e3, deltas=[0.0, 1e-3, 2e-3])
+    d = dynamic_aperture(bl; kw..., verbose=false)
+    ld = lazy_dynamic_aperture(bl; kw...)
+    for (name, idxs) in ((:x, [(1, 1), (5, 3), (2, :), (:, 1), (:, :), (CartesianIndex(2, 2),),
+                               (7,), (2:3, [1, 3])]),
+                         (:r, [(3, 2), (:, 2), (1:2, 3)]),
+                         (:area, [(1,), (:,), (2:3,), ([1, 3],), ([true, false, true],)]))
+      for idx in idxs
+        @test isequal(value(getproperty(ld, name)[idx...]), getproperty(d, name)[idx...])
+      end
+    end
+    @test value(ld.area[end]) == d.area[end] && value(ld.x[end, end]) == d.x[end, end]
+    @test value(ld.x[end]) == d.x[end] && value(ld.r[2, end]) == d.r[2, end]
+    @test value(ld.reach) == d.reach
+    @test ld.resolution == d.resolution && ld.min_area == d.min_area && ld.deltas == d.deltas
+    @test ld.thetas == d.thetas
+    @test_throws BoundsError ld.area[4]
+    @test_throws "needs `n_turns`" lazy_dynamic_aperture(bl; kw[(:emit_1, :emit_2, :n_r, :n_theta,
+                                                         :max_sig_x, :max_sig_y, :deltas)]...)
+    tw = lazy_twiss(bl)
+    @test value([ld.area[1] - ld.area[end], tw.q1, maximum(ld.area[:])]) ==
+          [d.area[1] - d.area[end], value(tw.q1), maximum(d.area)]
+    @test_throws "no derivatives" SciBmad.value_and_jacobian([ld.area[1]], [@knob(bl.context.ks)])
+    @test_throws "no derivatives" optimize!(vary=[@knob(bl.context.ks)],
+                                            targets=[ld.area[1] >= 0.9])
+    @test bl.context.ks == 40.0
+      # value(prob, x) and value(prob, X): with knobs that are variables of the ring's context,
+      # the dynamic aperture of all candidates comes from one batch_dynamic_aperture (bitwise),
+      # and agrees with value(prob, x) of each candidate (the beam sizes from twiss differ in the
+      # last bits); the knobs are set back afterwards
+    prob = SciBmad.OptimizeProblem(vary=[@knob(bl.context.ks)],
+                                   targets=[ld.reach >= 2e-3, tw.q1 <= 0.2],
+                                   minimize=[-ld.area[1], -ld.area[end]])
+    X = [30.0; 40.0; 55.0;;]
+    F, G = value(prob, X)
+    @test bl.context.ks == 40.0
+    das = batch_dynamic_aperture(bl, [:ks], X; kw..., verbose=false)
+    @test F == [-[a.area[1] for a in das] -[a.area[end] for a in das]]
+    for c in 1:3
+      f, g = value(prob, X[c, :])
+      @test f ≈ F[c, :] && g ≈ G[c, :]
+    end
+    d30 = withvalues(bl.context; ks=30.0) do; dynamic_aperture(bl; kw..., verbose=false) end
+    f, g = value(prob, [30.0])
+    @test f == [-d30.area[1], -d30.area[end]] && g[1] == 2e-3 - d30.reach - 1e-8
+    bl.context.ks = 40.0
+      # A candidate without a closed orbit (unstable): Inf in its rows, the others as alone
+    prob2 = SciBmad.OptimizeProblem(vary=[@knob(bl.context.kf)], targets=[tw.q1 <= 0.2],
+                                    minimize=[-ld.area[1]])
+    F2, G2 = value(prob2, [0.36; 5.0; 0.37;;])
+    @test all(isinf, F2[2, :]) && all(isinf, G2[2, :]) && all(isfinite, F2[[1, 3], :])
+    @test bl.context.kf == 0.36
+      # Knobs that are not context variables: one dynamic_aperture per candidate, bitwise as alone
+    prob3 = SciBmad.OptimizeProblem(vary=[Knob(bl.line[5], :Kn1)], minimize=[-ld.area[1], tw.q1])
+    X3 = [-0.36; -0.37;;]
+    F3, _ = value(prob3, X3)
+    @test bl.line[5].Kn1 == -0.36
+    @test F3 == reduce(vcat, (value(prob3, X3[c, :])[1]' for c in 1:2))
+    @test_throws "a column for each" value(prob3, [1.0 2.0])
   end
 end

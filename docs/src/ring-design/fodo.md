@@ -175,11 +175,11 @@ not 90°. In order to determine which strengths produce the desired phase advanc
 of SciBmad, `optimize!`, can be used. It needs to know the targets (what should be achieved) and the
 knobs (what may be changed).
 
-The targets are written with the quantities of `twiss`. A `TwissExpr` gives access to all of them
+The targets are written with the quantities of `twiss`. `lazy_twiss` gives access to all of them
 in the same way as the result of `twiss` does, but computes nothing until it is needed:
 
 ```{code-cell} julia
-tw_af = TwissExpr(cell_af)
+tw_af = lazy_twiss(cell_af)
 ```
 
 `tw_af.q1` is the horizontal phase advance through the cell (in units of 2π), and a target is

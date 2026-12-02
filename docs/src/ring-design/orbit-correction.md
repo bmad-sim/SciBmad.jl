@@ -146,7 +146,7 @@ fig
    field `Kn0L` (a kick of `-Kn0L`).
 
 ```{code-cell} julia
-tw_orbit = TwissExpr(ring)
+tw_orbit = lazy_twiss(ring)
 res = optimize!(vary=[Knob(kicker, :Kn0L) for kicker in hkickers],
                 minimize=sum(abs2, tw_orbit.x[[bpm]]))
 res.converged, res.iterations
@@ -188,7 +188,7 @@ for q in ring_err["Quadrupole::*"]
   end
   q.x_offset = dx
 end
-tw_err = TwissExpr(ring_err)
+tw_err = lazy_twiss(ring_err)
 maximum(abs, value(tw_err.x["bpm"])) # The largest BPM reading [m]
 ```
 
@@ -203,7 +203,7 @@ maximum(abs, value(tw_err.x["bpm"]))
 4. If the misalignments are large, the closed orbit can become unstable, and then there is no closed
    orbit to correct. Try larger misalignments, with $\sigma = 100$ µm. One approach to avoid unstable
    orbits is to correct the orbit of an open line first: the trajectory of one turn through the ring,
-   starting on the design orbit. A `TwissExpr` of the ring with `initial` (the lattice functions at
+   starting on the design orbit. A lazy twiss of the ring with `initial` (the lattice functions at
    the start, e.g. a row of the periodic `twiss` table of the design) treats the ring as an open
    line. After the trajectory is corrected, the orbit excursions are much smaller, the periodic orbit
    is far away from the unstable region, and the closed orbit can be corrected.

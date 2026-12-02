@@ -89,7 +89,7 @@ ring = Beamline([sextant1; sextant3; sextant5; sextant7; sextant9; sextant11],
                 species_ref=electron, pc_ref=pc_ref)
 ```
 
-4. The targets need three `TwissExpr`s: of the new straight section cell (its periodic Twiss
+4. The targets need three lazy twisses: of the new straight section cell (its periodic Twiss
    parameters), of the line from the arc into the new straight section (the first half of the tune
    cell), and of the ring (its tunes):
 
@@ -97,9 +97,9 @@ ring = Beamline([sextant1; sextant3; sextant5; sextant7; sextant9; sextant11],
 cell_ss2 = Beamline(fodossf_2, species_ref=electron, pc_ref=pc_ref)
 line_2 = Beamline(arc_to_ssf_2, species_ref=electron, pc_ref=pc_ref)
 
-tw_ss2 = TwissExpr(cell_ss2)
-tw_2 = TwissExpr(line_2, a_initial=tw_af.a[end])
-tw_ring = TwissExpr(ring)
+tw_ss2 = lazy_twiss(cell_ss2)
+tw_2 = lazy_twiss(line_2, a_initial=tw_af.a[end])
+tw_ring = lazy_twiss(ring)
 ```
 
    All three depend on the knobs, and `optimize!` computes each of them once per evaluation.

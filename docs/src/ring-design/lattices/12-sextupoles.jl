@@ -59,7 +59,7 @@ ring.context.xf = zeros(6)
 ring.context.xd = zeros(6)
 
 # Chromaticities of +1, without synchrotron motion
-tw_chrom = TwissExpr(ring, rf_on=false)
+tw_chrom = lazy_twiss(ring, rf_on=false)
 optimize!(vary=[@knob(ring.context.k2f), @knob(ring.context.k2d)],
           targets=[tw_chrom.dq1 == 1, tw_chrom.dq2 == 1])
 

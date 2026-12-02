@@ -145,7 +145,7 @@ way in the $z$-$p_z$ plane than below transition (see [Twiss](#twiss.rf)).
    placements of `rf0`, so one knob varies them all:
 
 ```{code-cell} julia
-tw_ring = TwissExpr(ring)
+tw_ring = lazy_twiss(ring)
 optimize!(vary=[@knob(rf0.voltage)], targets=[tw_ring.q3 == -0.05])
 ```
 

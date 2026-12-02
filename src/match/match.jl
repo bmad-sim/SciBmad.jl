@@ -215,6 +215,31 @@ function value(prob::OptimizeProblem, x)
 end
 
 """
+    value(prob::OptimizeProblem, X::AbstractMatrix) -> (F, G)
+
+`value(prob, x)` for each row `x = X[c, :]` (a candidate): `F[c, :]` and `G[c, :]`. Sources
+that can compute all candidates at once do so (e.g. a lazy dynamic aperture whose knobs are all
+variables of its ring's context, with [`batch_dynamic_aperture`](@ref)); the others are computed
+once per candidate. A candidate whose values cannot be computed has `Inf` in its rows. Afterwards
+the knobs have their values from before the call.
+"""
+function value(prob::OptimizeProblem, X::AbstractMatrix)
+  nt = length(prob.targets)
+  vals, ok = _evaluate_batch(Any[(t.expr for t in prob.targets)..., prob.minimize...], prob.knobs,
+                             X)
+  F = fill(Inf, size(X, 1), length(prob.minimize))
+  G = fill(Inf, size(X, 1), nt)
+  for c in axes(X, 1)
+    ok[c] || continue
+    F[c, :] .= view(vals, c, nt+1:size(vals, 2))
+    for (i, t) in enumerate(prob.targets)
+      G[c, i] = t.weight*(abs(vals[c, i] - clamp(vals[c, i], t.lower, t.upper)) - t.tol)
+    end
+  end
+  return F, G
+end
+
+"""
     SciBmad.residuals(prob::OptimizeProblem, x)
 
 The residual vector of the least-squares problem `prob` at the knob values `x` (see
@@ -412,10 +437,10 @@ const _REUSE_RATIO = 0.9
 Varies the [`Knob`](@ref)s `vary` (also `obj => :property` pairs) until the [`Target`](@ref)s
 `targets` are met and the objectives `minimize` are as small as possible, and leaves the lattice
 there. Targets and objectives are written with expressions ([`LatticeExpr`](@ref)) of the
-quantities of a [`TwissExpr`](@ref):
+quantities of a [`lazy_twiss`](@ref):
 
 ```julia
-tw = TwissExpr(cell)
+tw = lazy_twiss(cell)
 optimize!(vary=[@knob(qf.Kn1), @knob(qd.Kn1)], targets=[tw.q1 == 0.25, tw.q2 == 0.25])
 ```
 

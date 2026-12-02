@@ -10,18 +10,19 @@
 # parameter dependent closed orbit turns into a term of lower order in x (e.g. x^2), and twiss
 # tracks only once (see `_check_cachable`).
 
+# The leaves of one source (e.g. a TwissExpr), all computed by one _run_group!
 struct _Group
-  tw::TwissExpr
-  leaves::Vector{_TwissLeaf}
+  src::Any
+  leaves::AbstractVector # (of the leaf type of the source: _leaf_vector)
 end
 
 struct _Collection
   groups::Vector{_Group} # in dependency order
-  groupof::IdDict{TwissExpr,Int}
+  groupof::IdDict{Any,Int}
   getters::Vector{_Getter}
   seen::IdDict{Any,Nothing}
 end
-_Collection() = _Collection(_Group[], IdDict{TwissExpr,Int}(), _Getter[], IdDict{Any,Nothing}())
+_Collection() = _Collection(_Group[], IdDict{Any,Int}(), _Getter[], IdDict{Any,Nothing}())
 
 _collect!(c::_Collection, e) = nothing # numbers, knobs
 function _collect!(c::_Collection, e::_Call)
@@ -42,18 +43,19 @@ function _collect!(c::_Collection, e::_Getter)
   push!(c.getters, e)
   return
 end
-function _collect!(c::_Collection, e::_TwissLeaf)
+function _collect!(c::_Collection, e::_Leaf)
   haskey(c.seen, e) && return
   c.seen[e] = nothing
-  if !haskey(c.groupof, e.tw)
-    # The TwissExprs this one takes inputs from (e.g. a_initial) come first
-    for v in values(getfield(e.tw, :kwargs))
+  src = _source(e)
+  if !haskey(c.groupof, src)
+    # The sources this one takes inputs from (e.g. a_initial of a TwissExpr) come first
+    for v in _source_inputs(src)
       v isa LatticeExpr && _collect!(c, v)
     end
-    push!(c.groups, _Group(e.tw, _TwissLeaf[]))
-    c.groupof[e.tw] = length(c.groups)
+    push!(c.groups, _Group(src, _leaf_vector(src)))
+    c.groupof[src] = length(c.groups)
   end
-  push!(c.groups[c.groupof[e.tw]].leaves, e)
+  push!(c.groups[c.groupof[src]].leaves, e)
   return
 end
 
@@ -87,18 +89,19 @@ function _deriv_orders(e, memo)
       end
     end
     return memo[e] = (orders, total)
-  elseif e isa _TwissLeaf
-    # Derivatives taken in the inputs of its TwissExpr (e.g. a_initial)
-    haskey(memo, e.tw) && return memo[e.tw]
+  elseif e isa _Leaf
+    # Derivatives taken in the inputs of its source (e.g. a_initial of a TwissExpr)
+    src = _source(e)
+    haskey(memo, src) && return memo[src]
     orders = Pair{Knob,Int}[]
     total = 0
-    for v in values(getfield(e.tw, :kwargs))
+    for v in _source_inputs(src)
       v isa LatticeExpr || continue
       oa, ta = _deriv_orders(v, memo)
       total = max(total, ta)
       append!(orders, oa)
     end
-    return memo[e.tw] = (orders, total)
+    return memo[src] = (orders, total)
   end
   return (Pair{Knob,Int}[], 0)
 end
@@ -212,8 +215,8 @@ function _kwarg_value(v, st, dzero)
   elseif v isa _Getter
     return v.f()
   elseif v isa LatticeExpr
-    error("As a keyword argument of a TwissExpr, an expression must be a map of another " *
-          "TwissExpr (e.g. `tw.a[end]`) or `lazy(f)`")
+    error("As a keyword argument of a lazy twiss, an expression must be a map of another " *
+          "lazy twiss (e.g. `tw.a[end]`) or `lazy(f)`")
   elseif v isa DAMap
     return _redescribe(v, dzero)
   end
@@ -252,19 +255,18 @@ function _check_open_line(bl, v0::Matrix, kw)
 end
 
 # One twiss call for all quantities used of a TwissExpr
-function _run_group!(st::_EvalState, g::_Group, D, dzero, pzero)
-  tw = g.tw
+function _run_group!(st::_EvalState, tw::TwissExpr, leaves, D, dzero, pzero)
   bl = getfield(tw, :bl)
-  cols = unique!(String[l.col for l in g.leaves if l.index != 0 && l.col != "s"])
-  needmaps = any(l -> l.index != 0 && l.col in _MAP_COLS, g.leaves)
-  for l in g.leaves
+  cols = unique!(String[l.col for l in leaves if l.index != 0 && l.col != "s"])
+  needmaps = any(l -> l.index != 0 && l.col in _MAP_COLS, leaves)
+  for l in leaves
     if l.step > 0
       l.step < _nsteps(bl, l.index) || error("$(l): the number of integration steps of the " *
                                              "element changed since the expression was written")
     end
   end
   # (the rows: exactly the locations of the expressions)
-  at = _Locations([(l.index, l.step) for l in g.leaves if l.index != 0])
+  at = _Locations([(l.index, l.step) for l in leaves if l.index != 0])
   kw = Dict{Symbol,Any}(k => _kwarg_value(v, st, dzero) for (k, v) in getfield(tw, :kwargs))
   get(kw, :a_initial, nothing) isa DAMap && _check_open_line(bl, kw[:a_initial], kw)
   if !isnothing(get(kw, :initial, nothing)) # (the orbit of initial, its values as numbers)
@@ -273,7 +275,7 @@ function _run_group!(st::_EvalState, g::_Group, D, dzero, pzero)
   t = twiss(bl; at=at, cols=cols, base_cols=["index", "s"], GTPSA_descriptor=D,
             as_taylor_series=(!isnothing(pzero) || needmaps), kw...)
   df = t.df
-  for l in g.leaves
+  for l in leaves
     if l.index == 0
       haskey(t.summ.sdict, Symbol(l.col)) || error("twiss did not compute `$(l.col)` here " *
         "(e.g. `q3` needs RF, `qspin` needs `spin=true`)")
@@ -295,8 +297,8 @@ function _peval(k::Knob, st)
   i = _seed_index(st, k)
   return isnothing(i) || isnothing(st.pvars) ? _knob_value(k) : st.x0[i] + st.pvars[i]
 end
-_peval(e::Union{_TwissLeaf,_Getter}, st) = haskey(st.vals, e) ? st.vals[e] :
-  error("$(e) is a map: it can only be used as an input of another TwissExpr")
+_peval(e::Union{_Leaf,_Getter}, st) = haskey(st.vals, e) ? st.vals[e] :
+  error("$(e) is a map: it can only be used as an input of another lazy twiss")
 function _peval(e::_Call, st)
   haskey(st.vals, e) && return st.vals[e]
   if e.f === _esum || e.f === _emax || e.f === _emin # (no splatting of long argument lists)
@@ -339,8 +341,10 @@ function _knobs(ks)
   return knobs
 end
 
-# Values of the expressions and, if jac, their derivatives in the knobs vary
-function _evaluate(exprs::Vector{Any}, vary::Vector{Knob}, jac::Bool; complex_ok::Bool=false)
+# Values of the expressions and, if jac, their derivatives in the knobs vary. known: values of
+# leaves computed already (of whole sources, by a batched run), whose sources are not run
+function _evaluate(exprs::Vector{Any}, vary::Vector{Knob}, jac::Bool; complex_ok::Bool=false,
+                   known=nothing)
   for e in exprs
     e isa Union{LatticeExpr,Real} || error("Expected expressions (LatticeExpr), got a " *
       "$(typeof(e)). (A vector of expressions compared with `==` to a plain vector of " *
@@ -376,10 +380,10 @@ function _evaluate(exprs::Vector{Any}, vary::Vector{Knob}, jac::Bool; complex_ok
     end
   end
   n = isempty(seeds) ? 0 : (jac && !isempty(vary) ? 1 : 0) + nd
-  V = n + maximum(max(getfield(g.tw, :order), maximum(_leaf_order, g.leaves)) for g in c.groups;
-                  init=1)
+  V = n + maximum(_source_order(g.src, g.leaves) for g in c.groups; init=1)
   x0 = Float64[_knob_value(k) for k in seeds]
   st = _EvalState(seeds, x0, nothing, IdDict{Any,Any}(), IdDict{Any,Any}())
+  isnothing(known) || merge!(st.vals, known)
   desc_old = GTPSA.desc_current
   pzero = nothing
   try
@@ -407,7 +411,8 @@ function _evaluate(exprs::Vector{Any}, vary::Vector{Knob}, jac::Bool; complex_ok
         _setknob!(k, x0[i] + dk[i])
       end
       for g in c.groups
-        _run_group!(st, g, D, dzero, pzero)
+        !isnothing(known) && haskey(known, first(g.leaves)) && continue
+        _run_group!(st, g.src, g.leaves, D, dzero, pzero)
       end
       for g in c.getters
         st.vals[g] = _to_p(g.f(), (0, 0, 0, 0, 0, 0), pzero)
@@ -423,7 +428,7 @@ function _evaluate(exprs::Vector{Any}, vary::Vector{Knob}, jac::Bool; complex_ok
       end
       # A function knob may have set parameters of any element (which then hold Taylor series)
       if any(k -> isnothing(k.prop), seeds)
-        for g in c.groups, ele in getfield(g.tw, :bl).line
+        for g in c.groups, bl in _source_beamlines(g.src), ele in bl.line
           scalarize!(ele)
         end
       end
@@ -448,12 +453,58 @@ function _evaluate(exprs::Vector{Any}, vary::Vector{Knob}, jac::Bool; complex_ok
   return vals, J
 end
 
+# The values of the expressions for each candidate X[c, :] of the knobs (rows of vals), and
+# whether they could be computed (ok[c]). Sources that batch (_run_group_batch) are run once for
+# all candidates, the others once per candidate. The knobs are set back afterwards
+function _evaluate_batch(exprs::Vector{Any}, knobs::Vector{Knob}, X::AbstractMatrix)
+  size(X, 2) == length(knobs) || error("X must have a column for each of the $(length(knobs)) knobs")
+  c = _Collection()
+  for e in exprs
+    e isa Union{LatticeExpr,Real} || error("Expected expressions (LatticeExpr), got a $(typeof(e))")
+    _collect!(c, e)
+  end
+  n = size(X, 1)
+  known = [IdDict{Any,Any}() for _ in 1:n]
+  x0 = Float64[_knob_value(k) for k in knobs]
+  vals = fill(NaN, n, length(exprs))
+  ok = fill(true, n)
+  try
+    for g in c.groups
+      b = _run_group_batch(g.src, g.leaves, knobs, X)
+      isnothing(b) && continue
+      for k in 1:n
+        merge!(known[k], b[k])
+      end
+    end
+    for k in 1:n
+      v = try
+        setknobs!(knobs, view(X, k, :))
+        _evaluate(exprs, Knob[], false; complex_ok=true, known=known[k])[1]
+      catch err
+        err isa InterruptException && rethrow()
+        ok[k] = false
+        continue
+      end
+      eltype(v) <: Real || error("An expression is complex (e.g. an h term): it needs `abs`, " *
+                                 "`real` or `imag` of it")
+      vals[k, :] .= v
+    end
+  finally
+    setknobs!(knobs, x0)
+  end
+  return vals, ok
+end
+
+# A source that batches: the values of its leaves for each candidate X[c, :] of the knobs, from
+# one run; nothing for the others
+_run_group_batch(src, leaves, knobs, X) = nothing
+
 """
     value(expr)
     value(exprs::AbstractArray)
 
 The current value of the expression ([`LatticeExpr`](@ref)) `expr`, or of each expression of an
-array (complex for an `h` term). Each [`TwissExpr`](@ref) used is computed with one `twiss`
+array (complex for an `h` term). Each [`lazy_twiss`](@ref) used is computed with one `twiss`
 call, only at the locations and with the columns the expressions use.
 """
 value(e::Union{LatticeExpr,Real}) = _evaluate(Any[e], Knob[], false; complex_ok=true)[1][1]
@@ -473,7 +524,7 @@ in the `knobs` ([`Knob`](@ref)s, or `obj => :property` pairs): `jacobian[i, j]` 
 gradient are returned. With `x`, the knobs are first set to the values `x` (and stay there).
 
 The derivatives are computed by automatic differentiation: the knobs are made parameters of the
-truncated power series (GTPSA) of one `twiss` call per [`TwissExpr`](@ref), with the truncation
+truncated power series (GTPSA) of one `twiss` call per [`lazy_twiss`](@ref), with the truncation
 orders the expressions need, and the knobs are set back to their values afterwards.
 """
 function value_and_jacobian(e::Union{LatticeExpr,Real}, knobs)

@@ -48,10 +48,10 @@ fodo = Beamline([qf, sf, b, d, qd, sd, b, d],
         species_ref=Species("electron"), pc_ref=18e9)
 ```
 
-We first construct a `TwissExpr`, which is basically a lazily-evaluated `twiss` call. It takes the same arguments as `twiss`, except  `at`, `cols`, `base_cols`, `as_taylor_series` and `GTPSA_descriptor`, which are determined automatically given what you request. `TwissExpr` quantities are read identically as the summary values and columns of a `twiss` result are read(see [Twiss](twiss.md)), but nothing is computed yet. The parameters are given as knobs, e.g. `@knob(qf.Kn1)` for the strength of `qf`:
+We first construct a lazy twiss with `lazy_twiss`, which is basically a lazily-evaluated `twiss` call. It takes the same arguments as `twiss`, except  `at`, `cols`, `base_cols`, `as_taylor_series` and `GTPSA_descriptor`, which are determined automatically given what you request. Its quantities are read identically as the summary values and columns of a `twiss` result are read(see [Twiss](twiss.md)), but nothing is computed yet. The parameters are given as knobs, e.g. `@knob(qf.Kn1)` for the strength of `qf`:
 
 ```{code-cell} julia
-tw = TwissExpr(fodo)
+tw = lazy_twiss(fodo)
 kf = @knob(qf.Kn1)
 kd = @knob(qd.Kn1)
 ```

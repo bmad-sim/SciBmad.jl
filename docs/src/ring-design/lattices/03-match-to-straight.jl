@@ -27,8 +27,8 @@ arc_to_ssr = [dispsupr; mssr]
 line_f = Beamline(arc_to_ssf, species_ref=electron, pc_ref=pc_ref)
 line_r = Beamline(arc_to_ssr, species_ref=electron, pc_ref=pc_ref)
 
-tw_f = TwissExpr(line_f, a_initial=tw_af.a[end])
-tw_r = TwissExpr(line_r, a_initial=tw_ar.a[end])
+tw_f = lazy_twiss(line_f, a_initial=tw_af.a[end])
+tw_r = lazy_twiss(line_r, a_initial=tw_ar.a[end])
 
 optimize!(vary=[@knob(qff2.Kn1), @knob(qdf2.Kn1), @knob(qff3.Kn1), @knob(qdf3.Kn1)],
           targets=[tw_f.beta1[end] == tw_ssf.beta1[begin],

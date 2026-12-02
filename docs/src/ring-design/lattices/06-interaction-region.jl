@@ -31,8 +31,8 @@ ipr = [der3, qer4, der2, qer3, der1, qer2, d2, db, d1, qer1, d2, db, d1]
 ir_f = Beamline(ipf, species_ref=electron, pc_ref=pc_ref)
 ir_r = Beamline(ipr, species_ref=electron, pc_ref=pc_ref)
 
-tw_ipf = TwissExpr(ir_f, a_initial=tw_ssf.a[end])
-tw_ipr = TwissExpr(ir_r, a_initial=tw_ipf.a[end])
+tw_ipf = lazy_twiss(ir_f, a_initial=tw_ssf.a[end])
+tw_ipr = lazy_twiss(ir_r, a_initial=tw_ipf.a[end])
 
 # β ranges from 0.06 m to 700 m here: matching log(β) weighs relative errors equally
 optimize!(vary=[@knob(qef1.Kn1), @knob(qef2.Kn1), @knob(qef3.Kn1), @knob(qef4.Kn1)],

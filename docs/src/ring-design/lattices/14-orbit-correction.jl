@@ -57,7 +57,7 @@ for ele in ring.line
   ele.rad_damping = true
 end
 
-tw_orbit = TwissExpr(ring)
+tw_orbit = lazy_twiss(ring)
 optimize!(vary=[Knob(kicker, :Kn0L) for kicker in hkickers],
           minimize=sum(abs2, tw_orbit.x[[bpm]]))
 
