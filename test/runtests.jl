@@ -573,8 +573,8 @@ using Test
       SciBmad._setknob!(kn, x0)
       @test J[:, k] ≈ (vp .- vm)/2h atol=2e-8
     end
-    res = match!(vary=[@knob(ctx.beta1), @knob(ctx.alpha1)],
-                 targets=[te.beta1[end] == 12.0, te.alpha1[end] == 0.0])
+    res = optimize!(vary=[@knob(ctx.beta1), @knob(ctx.alpha1)],
+                    targets=[te.beta1[end] == 12.0, te.alpha1[end] == 0.0])
     t1 = twiss(line; initial=nt(), cols=cs)
     @test t1.beta1[end] ≈ 12.0 atol=1e-8
     @test t1.alpha1[end] ≈ 0.0 atol=1e-8
@@ -734,7 +734,13 @@ using Test
     vr, Jr = value_and_jacobian([real(tc.h3000[1]), imag(tc.h3000[1])],
                                 [@knob(sf.Kn2), @knob(qf.Kn1)])
     @test v ≈ vr[1] + im*vr[2] && J ≈ Jr[1, :] .+ im .* Jr[2, :] && abs(imag(v)) > 1e-3
-    @test_throws ErrorException match!(vary=[@knob(sf.Kn2)], targets=[tc.h3000[1] == 0])
+    @test_throws ErrorException optimize!(vary=[@knob(sf.Kn2)], targets=[tc.h3000[1] == 0])
+    @test_throws ErrorException optimize!(vary=[@knob(sf.Kn2)], minimize=sum(abs2, [tc.h3000[1]]))
+    hprob = SciBmad.OptimizeProblem(vary=[@knob(sf.Kn2)], minimize=[tc.h3000[1]])
+    @test_throws ErrorException value(hprob, [sf.Kn2]) # (an error, not Inf)
+      # (abs2 of an h term is real: a sum of squares of complex terms is a value, not residuals)
+    hprob = SciBmad.OptimizeProblem(vary=[@knob(sf.Kn2)], minimize=abs2(tc.h3000[1]))
+    @test value(hprob, [sf.Kn2])[1] ≈ [abs2(th.df.h3000[1])] rtol=1e-10
       # Their derivatives, also in knobs that change the linear optics (the quadrupole) and the
       # closed orbit (the kicker): the Courant-Snyder map of h depends on the parameters
     e = [real(tc.h3000[1]), imag(tc.h2100[5]), abs(tc.h2200[1]), real(tc.dh2000[1])]
@@ -815,7 +821,7 @@ using Test
     v, J = value_and_jacobian(e, [@knob(qf6.Kn1), @knob(qd6.Kn1)])
     @test v ≈ ref rtol=1e-11
     @test close_to(J, fdjac(e, [@knob(qf6.Kn1), @knob(qd6.Kn1)]))
-    res = match!(vary=[@knob(qf6.Kn1), @knob(qd6.Kn1)], targets=[t6.q1 == 1.6, t6.q2 == 1.3])
+    res = optimize!(vary=[@knob(qf6.Kn1), @knob(qd6.Kn1)], targets=[t6.q1 == 1.6, t6.q2 == 1.3])
     t = twiss(cells)
     @test res.converged
     @test t.q1 ≈ 1.6 atol=1e-8
@@ -870,7 +876,7 @@ using Test
     end
   end
 
-  @testset "match!" begin
+  @testset "optimize!" begin
     @elements begin
       qf = Quadrupole(Kn1=0.36, L=0.5)
       sf = Sextupole(Kn2=1.2, L=0.2)
@@ -883,44 +889,40 @@ using Test
     tw = TwissExpr(cell)
     kf, kd = @knob(qf.Kn1), @knob(qd.Kn1)
       # Tunes, checked with an ordinary twiss; undo!
-    res = match!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
+    res = optimize!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
     @test res.converged && res.status == "all targets met"
     t = twiss(cell; at=[])
     @test t.q1 ≈ 0.2 atol=1e-8
     @test t.q2 ≈ 0.15 atol=1e-8
     @test res.x == [qf.Kn1, qd.Kn1]
-    @test occursin("Match converged", sprint(show, res))
+    @test res.solver == GN() && res.maxiter == 50
+    @test occursin("Converged (all targets met) with Gauss-Newton", sprint(show, res))
     x_tunes = res.x
     undo!(res)
     @test [qf.Kn1, qd.Kn1] == [0.36, -0.36]
-      # The same given the Beamline and a function of its TwissExpr, and as a do block
-    res = match!(cell; vary=[qf => :Kn1, qd => :Kn1], targets = tw -> [tw.q1 == 0.2, tw.q2 == 0.15])
-    @test res.converged && res.x ≈ x_tunes
-    undo!(res)
-    res = match!(cell; vary=[kf, kd]) do tw
-      [tw.q1 == 0.2, tw.q2 == 0.15]
-    end
-    @test res.converged && res.x ≈ x_tunes
+      # The same with knobs given as pairs
+    res = optimize!(vary=[qf => :Kn1, qd => :Kn1], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
+    @test res.converged && res.x == x_tunes
     undo!(res)
       # Chromaticities (coasting), checked with twiss at order 2
     tc = TwissExpr(cell; rf_on=false)
-    res = match!(vary=[@knob(sf.Kn2), @knob(sd.Kn2)], targets=[tc.dq1 == 1, tc.dq2 == 1])
+    res = optimize!(vary=[@knob(sf.Kn2), @knob(sd.Kn2)], targets=[tc.dq1 == 1, tc.dq2 == 1])
     t = twiss(cell; order=2, at=[])
     @test res.converged
     @test t.q1[delta=1] ≈ 1 atol=1e-8
     @test t.q2[delta=1] ≈ 1 atol=1e-8
     undo!(res)
-      # A bound stops the match with the knob on it
-    res = match!(vary=[Knob(qf, :Kn1; upper=0.5), kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
+      # A bound stops the optimization with the knob on it
+    res = optimize!(vary=[Knob(qf, :Kn1; upper=0.5), kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
     @test !res.converged && qf.Kn1 == 0.5 && x_tunes[1] > 0.5
     undo!(res)
       # An inequality that holds moves nothing; one that does not is brought to its limit
-    res = match!(vary=[kf, kd], targets=[tw.beta1[1] <= 20])
+    res = optimize!(vary=[kf, kd], targets=[tw.beta1[1] <= 20])
     @test res.converged && res.iterations == 0
       # (the weight makes the residual of the beta function comparable with that of the tune)
-    for solver in (:levenberg_marquardt, :gauss_newton)
-      res = match!(vary=[kf, kd]; solver, targets=[tw.q1 == 0.2,
-                   Target(maximum(tw.beta1[:]); upper=6, weight=0.02)])
+    for solver in (LM(), GN())
+      res = optimize!(vary=[kf, kd]; solver, targets=[tw.q1 == 0.2,
+                      Target(maximum(tw.beta1[:]); upper=6, weight=0.02)])
       t = twiss(cell)
       @test res.converged
       @test t.q1 ≈ 0.2 atol=1e-8
@@ -929,53 +931,53 @@ using Test
     end
       # More knobs than targets, and more targets than knobs (least squares: the gradient of the
       # squared residuals vanishes there, and not at the start)
-    res = match!(vary=[kf, kd, @knob(d.L)], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
+    res = optimize!(vary=[kf, kd, @knob(d.L)], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
     @test res.converged && d.L != 0.1
     undo!(res)
-    res = match!(vary=[kf], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
+    res = optimize!(vary=[kf], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
     @test !res.converged && res.status == "no further improvement possible"
-    r, J = value_and_jacobian(res.problem, res.x)
-    r0, J0 = value_and_jacobian(res.problem, res.x0)
+    r, J = SciBmad.residuals_and_jacobian(res.problem, res.x)
+    r0, J0 = SciBmad.residuals_and_jacobian(res.problem, res.x0)
     @test sqrt(sum(abs2, J'*r)) < 1e-5*sqrt(sum(abs2, J)*sum(abs2, r))
     @test sqrt(sum(abs2, J0'*r0)) > 0.1*sqrt(sum(abs2, J0)*sum(abs2, r0))
     undo!(res)
       # A step into an unstable lattice is rejected and a shorter one taken (the first step for
       # tunes of 0.49 overshoots: more evaluations than improvements), with both solvers
-    for solver in (:levenberg_marquardt, :gauss_newton)
-      res = match!(vary=[kf, kd]; solver, targets=[tw.q1 == 0.49, tw.q2 == 0.49])
+    for solver in (LM(), GN())
+      res = optimize!(vary=[kf, kd]; solver, targets=[tw.q1 == 0.49, tw.q2 == 0.49])
       @test res.converged && length(res.history) < res.evaluations
       undo!(res)
     end
       # The Levenberg-Marquardt method of BatchSolve gives the same tunes
-    res = match!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15], solver=:levenberg_marquardt)
+    res = optimize!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15], solver=LM())
     @test res.converged
     @test res.x ≈ x_tunes rtol=1e-7
     undo!(res)
-    @test_throws ErrorException match!(vary=[kf], targets=[tw.q1 == 0.2], solver=:newton)
-      # match!(res) continues with the settings of res (also the solver), except those given
-      # (:lm and :gn are short for :levenberg_marquardt and :gauss_newton)
-    res = match!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15], solver=:lm, maxiter=2,
-                 reuse_jacobian=false)
-    @test !res.converged && res.settings.solver == :levenberg_marquardt
+      # Solvers are GN() or LM() (the symbols of match! are errors)
+    @test_throws ErrorException optimize!(vary=[kf], targets=[tw.q1 == 0.2], solver=:gn)
+      # optimize!(res) continues with the solver and maxiter of res, except those given
+    res = optimize!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15],
+                    solver=LM(reuse_jacobian=false), maxiter=2)
+    @test !res.converged && res.solver == LM(reuse_jacobian=false) && res.maxiter == 2
     @test occursin("with Levenberg-Marquardt", sprint(show, res))
-    for (kw, ref) in (((;), (solver=:levenberg_marquardt,)),
-                      ((solver=:gn,), (solver=:gauss_newton,)))
+    for (kw, ref) in (((;), (solver=LM(reuse_jacobian=false),)),
+                      ((solver=GN(reuse_jacobian=false),), (solver=GN(reuse_jacobian=false),)))
       setknobs!(res.problem, res.x)
-      a = match!(res; kw...)
+      a = optimize!(res; kw...)
       setknobs!(res.problem, res.x)
-      b = match!(res.problem; ref..., maxiter=2, reuse_jacobian=false)
+      b = optimize!(res.problem; ref..., maxiter=2)
       @test all(isequal(getfield(a, f), getfield(b, f))
                 for f in (:status, :iterations, :evaluations, :jacobians, :x, :values, :history))
-      @test a.settings == b.settings
+      @test a.solver == b.solver && a.maxiter == b.maxiter == 2
     end
     undo!(res)
       # The Jacobian is kept while the steps do as well as it predicts (default): the same tunes
       # with fewer Jacobians, with both solvers. Without, one is computed after every step
-    for solver in (:gauss_newton, :levenberg_marquardt)
-      res = match!(vary=[kf, kd]; solver, targets=[tw.q1 == 0.2, tw.q2 == 0.15])
+    for solver in (GN, LM)
+      res = optimize!(vary=[kf, kd]; solver=solver(), targets=[tw.q1 == 0.2, tw.q2 == 0.15])
       undo!(res)
-      full = match!(vary=[kf, kd]; solver, targets=[tw.q1 == 0.2, tw.q2 == 0.15],
-                    reuse_jacobian=false)
+      full = optimize!(vary=[kf, kd]; solver=solver(reuse_jacobian=false),
+                       targets=[tw.q1 == 0.2, tw.q2 == 0.15])
       undo!(full)
       @test res.converged && full.converged
       @test res.x ≈ x_tunes rtol=1e-7
@@ -986,19 +988,21 @@ using Test
       @test occursin("evaluations ($(res.jacobians) with derivatives)", sprint(show, res))
     end
       # At a least-squares minimum the trials could only find the rounding of the residuals:
-      # continuing a converged match ends after the Jacobian, without trials
-    lsq = MatchProblem(vary=[kf, kd], minimize=[tw.beta1[1] - 8, tw.beta2[1] - 12,
-                                                tw.alpha1[1] - 0.5])
-    res = match!(lsq)
+      # continuing a converged optimization ends after the Jacobian, without trials
+    lsq = SciBmad.OptimizeProblem(vary=[kf, kd], minimize=sum(abs2, [tw.beta1[1] - 8,
+                                  tw.beta2[1] - 12, tw.alpha1[1] - 0.5]))
+    res = optimize!(lsq)
     @test res.status == "no further improvement possible"
-    again = match!(lsq; reuse_jacobian=false)
+    @test res.values[1] ≈ value(lsq.minimize[1]) rtol=1e-10 # (the objective, not 0)
+    @test res.values[1] > 1e-3
+    again = optimize!(lsq; solver=GN(reuse_jacobian=false))
     @test again.evaluations == 1 && again.iterations == 0 && again.x == res.x
     undo!(res)
-      # Matching the same problem again and again while the lattice changes slowly (here the
-      # sextupoles turned on in steps in a ring with misaligned quadrupoles): match!(prob) starts from the
-      # last Jacobian of prob. With targets that are met, no new Jacobian is needed; a minimum
-      # (the orbit at the BPMs, more BPMs than correctors) ends with a new one, unless
-      # final_jacobian=false (then it is the minimum according to the kept Jacobian)
+      # Optimizing the same problem again and again while the lattice changes slowly (here the
+      # sextupoles turned on in steps in a ring with misaligned quadrupoles): optimize!(prob)
+      # starts from the last Jacobian of prob. With targets that are met, no new Jacobian is
+      # needed; a minimum (the orbit at the BPMs, more BPMs than correctors) ends with a new one,
+      # unless final_jacobian=false (then it is the minimum according to the kept Jacobian)
     rels = LatElement[]
     rbpms = LatElement[]
     roff = 1e-4 .* [0.8, -1.2, 0.3, 1.5, -0.6, 0.9, -1.1, 0.2, 1.3, -0.4]
@@ -1019,15 +1023,16 @@ using Test
     rring.context.kd = -0.36
     tr = TwissExpr(rring)
     ks_steps = 0.2:0.2:1.0
-    mktunes() = MatchProblem(vary=[@knob(rring.context.kf), @knob(rring.context.kd)],
-                             targets=[tr.q1 == 2.31, tr.q2 == 2.27])
-    mkorbit() = MatchProblem(vary=[@knob(rring.context.kicks)], minimize=[tr.x[b] for b in rbpms])
+    mktunes() = SciBmad.OptimizeProblem(vary=[@knob(rring.context.kf), @knob(rring.context.kd)],
+                                        targets=[tr.q1 == 2.31, tr.q2 == 2.27])
+    mkorbit() = SciBmad.OptimizeProblem(vary=[@knob(rring.context.kicks)],
+                                        minimize=sum(abs2, [tr.x[b] for b in rbpms]))
     function run_steps(mk, same; kw...)
       rring.context.kicks = zeros(10)
       rring.context.kf = 0.36
       rring.context.kd = -0.36
       prob = mk()
-      results = [(rring.context.ks = s; match!(same ? prob : mk(); kw...)) for s in ks_steps]
+      results = [(rring.context.ks = s; optimize!(same ? prob : mk(); kw...)) for s in ks_steps]
       return sum(r.jacobians for r in results), results
     end
     nfresh, fresh = run_steps(mktunes, false)
@@ -1036,40 +1041,92 @@ using Test
     @test nsame < nfresh/3
     nfresh, fresh = run_steps(mkorbit, false)
     nsame, same = run_steps(mkorbit, true)
-    nloose, loose = run_steps(mkorbit, true; final_jacobian=false)
+    nloose, loose = run_steps(mkorbit, true; solver=GN(final_jacobian=false))
     @test all(r.status == "no further improvement possible" for r in [fresh; same; loose])
     @test all(isapprox(a.history[end], b.history[end]; rtol=1e-8) for (a, b) in zip(fresh, same))
     @test all(isapprox(a.history[end], b.history[end]; rtol=1e-8) for (a, b) in zip(fresh, loose))
-      # (the counts at the end of a converged match depend on rounding, and so on the hardware:
-      # 3 of 13 on arm64 and x86-64 under Rosetta, 6 of 12 on the Windows CI runner; without the
-      # cache arm64 needs 6, so the cache itself is checked with the tunes above)
+      # (the counts at the end of a converged optimization depend on rounding, and so on the
+      # hardware: 3 of 13 on arm64 and x86-64 under Rosetta, 6 of 12 on the Windows CI runner;
+      # without the cache arm64 needs 6, so the cache itself is checked with the tunes above)
     @test nloose < 2nfresh/3
       # (Levenberg-Marquardt: the same, with BatchSolve's initial Jacobian and final_jac)
-    nfresh, fresh = run_steps(mkorbit, false; solver=:levenberg_marquardt)
-    nloose, loose = run_steps(mkorbit, true; solver=:levenberg_marquardt, final_jacobian=false)
+    nfresh, fresh = run_steps(mkorbit, false; solver=LM())
+    nloose, loose = run_steps(mkorbit, true; solver=LM(final_jacobian=false))
     @test all(isapprox(a.history[end], b.history[end]; rtol=1e-8) for (a, b) in zip(fresh, loose))
     @test nloose <= nfresh # (6 of 11 on arm64, 9 and 10 of 12 on the x86-64 CI runners)
     rring.context.ks = 0.0
-      # minimize
-    res = match!(vary=[kf, kd], minimize=[tw.beta1[1] - 8, tw.beta2[1] - 12])
+      # A sum of squares as the objective; its value is the last entry of values
+    res = optimize!(vary=[kf, kd], minimize=sum(abs2, [tw.beta1[1] - 8, tw.beta2[1] - 12]))
     t = twiss(cell; at=[1])
     @test t.beta1[1] ≈ 8 atol=1e-6
     @test t.beta2[1] ≈ 12 atol=1e-6
+    @test res.converged && length(res.values) == 1
+    @test occursin("sum(abs2, [beta1[qf#1] - 8, beta2[qf#1] - 12])", sprint(show, res))
     undo!(res)
-      # The functions for other optimizers
-    prob = MatchProblem(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
-    x0 = prob.x
-    @test x0 == [0.36, -0.36] && prob.lower == [-Inf, -Inf] && prob.upper == [Inf, Inf]
-    @test penalty(prob, x0) ≈ sum(abs2, value(prob, x0))
-    @test penalty(prob, [50.0, 50.0]) == Inf # unstable
-    @test penalty(prob, x_tunes) < 1e-15
+      # c*sum(abs2, e) (also abs2(e), and e/c) has the residuals √c e: the same steps, with the
+      # sum of squares c times as large
+    e = [tw.beta1[1] - 8, tw.beta2[1] - 12]
+    x0 = [qf.Kn1, qd.Kn1]
+    scaled = [(4*sum(abs2, e), sum(abs2, e), 2.0), (sum(abs2, e)*4, sum(abs2, e), 2.0),
+              (sum(abs2, e)/4, sum(abs2, e), 0.5), (2*(2*sum(abs2, e)), sum(abs2, e), 2.0),
+              (3*abs2(e[1]), abs2(e[1]), sqrt(3))]
+    for (obj, obj1, w) in scaled
+      p = SciBmad.OptimizeProblem(vary=[kf, kd], minimize=obj)
+      p1 = SciBmad.OptimizeProblem(vary=[kf, kd], minimize=obj1)
+      @test SciBmad.residuals(p, x0) == w .* SciBmad.residuals(p1, x0)
+      @test SciBmad.penalty(p, x0) ≈ w^2*SciBmad.penalty(p1, x0) rtol=1e-14
+      @test only(value(p, x0)[1]) ≈ w^2*only(value(p1, x0)[1]) rtol=1e-14
+    end
+    @test optimize!(vary=[kf, kd], minimize=4*sum(abs2, e), maxiter=0).values[1] ≈
+          4*value(sum(abs2, e)) rtol=1e-14
+    res4 = optimize!(vary=[kf, kd], minimize=4*sum(abs2, e))
+    undo!(res4)
+    res1 = optimize!(vary=[kf, kd], minimize=sum(abs2, e))
+    undo!(res1)
+    @test res4.x ≈ res1.x rtol=1e-12
+      # GN and LM minimize one sum of squares: several objectives, or one that is not a sum of
+      # squares, are errors (before anything is changed)
+    for solver in (GN(), LM()), minimize in (e, [sum(abs2, e), abs2(e[1])], tw.beta1[1],
+                                              -sum(abs2, e), sum(abs2, e) + 1, sum(abs, e),
+                                              0*sum(abs2, e), sum(abs2, e)*Inf)
+      @test_throws ErrorException optimize!(vary=[kf, kd]; minimize, solver)
+      @test [qf.Kn1, qd.Kn1] == x0
+    end
+    @test_throws ErrorException SciBmad.penalty(SciBmad.OptimizeProblem(vary=[kf], minimize=e),
+                                                [0.36])
+    @test_throws ErrorException SciBmad.OptimizeProblem(vary=[kf])
+    @test_throws ErrorException SciBmad.OptimizeProblem(vary=[kf], minimize=[1.0])
+      # The functions for other optimizers. value: the objectives and g = weight*(distance -
+      # tol) per target (met where g <= 0), Inf where the lattice is unstable
+    prob = SciBmad.OptimizeProblem(vary=[kf, kd], targets=[tw.q1 == 0.2,
+                                   Target(tw.q2; lower=0.15, tol=1e-6, weight=2)])
+    @test x0 == prob.x && prob.lower == [-Inf, -Inf] && prob.upper == [Inf, Inf]
+    q = value([tw.q1, tw.q2])
+    f, g = value(prob, x0)
+    @test isempty(f) && g == [abs(q[1] - 0.2) - 1e-8, 2*(0.15 - q[2] - 1e-6)]
+    @test all(>(0), g)
+    @test all(<=(0), value(prob, x_tunes)[2])
+    @test SciBmad.penalty(prob, x0) ≈ sum(abs2, SciBmad.residuals(prob, x0))
+    @test SciBmad.residuals(prob, x0) == [q[1] - 0.2, 2*(q[2] - 0.15)]
+    @test SciBmad.penalty(prob, [50.0, 50.0]) == Inf # unstable
+    @test value(prob, [50.0, 50.0]) == (Float64[], [Inf, Inf])
+    @test SciBmad.penalty(prob, x_tunes) < 1e-15
     setknobs!(prob, x0)
     @test [qf.Kn1, qd.Kn1] == x0
+      # Several objectives are values of their own
+    mprob = SciBmad.OptimizeProblem(vary=[kf, kd], targets=[tw.q1 == 0.2],
+                                    minimize=[tw.beta1[1], -tw.beta2[1]])
+    f, g = value(mprob, x0)
+    @test f ≈ [1, -1] .* value([tw.beta1[1], tw.beta2[1]]) rtol=1e-14
+    @test g[1] ≈ value(prob, x0)[2][1] rtol=1e-14
+    @test occursin("2 objectives", sprint(show, mprob))
+    @test value(mprob, [50.0, 50.0]) == ([Inf, Inf], [Inf])
+    setknobs!(prob, x0)
       # Vectors of targets
     @test (tw.beta1["q*"] <= 30) isa Vector{Target}
     @test length(tw.dx[[1, 5]] == [1.0, 2.0]) == 2
-    @test_throws ErrorException match!(vary=[kf], targets=[[tw.q1, tw.q2] == [0.2, 0.1]])
-    @test_throws ErrorException match!(vary=[kf, Knob(qf, :Kn1)], targets=[tw.q1 == 0.2])
+    @test_throws ErrorException optimize!(vary=[kf], targets=[[tw.q1, tw.q2] == [0.2, 0.1]])
+    @test_throws ErrorException optimize!(vary=[kf, Knob(qf, :Kn1)], targets=[tw.q1 == 0.2])
   end
 
   @testset "Orbit-only twiss" begin
@@ -1321,9 +1378,9 @@ using Test
     @test value_and_jacobian([tv.q1, tv.beta1[4]], [kv]) == (v, J)
     @test vring.context.k === ka && all(x -> x isa Float64, ka)
     vring.context.k = k
-    res = match!(vary=[kv], targets=[tv.q1 == 0.07, tv.q2 == 0.06])
-    ress = match!(vary=[@knob(sring.context.kf), @knob(sring.context.kd)],
-                  targets=[ts.q1 == 0.07, ts.q2 == 0.06])
+    res = optimize!(vary=[kv], targets=[tv.q1 == 0.07, tv.q2 == 0.06])
+    ress = optimize!(vary=[@knob(sring.context.kf), @knob(sring.context.kd)],
+                     targets=[ts.q1 == 0.07, ts.q2 == 0.06])
     @test res.converged && res.x == ress.x
     @test vring.context.k === k && k == ress.x
     @test occursin("k[2]", sprint(show, res))
@@ -1331,10 +1388,9 @@ using Test
 
       # The display in the REPL shows as many knobs as fit, print shows all of them
     vring.context.c = zeros(40)
-    prob = MatchProblem(vary=[@knob(vring.context.c)], targets=[tv.q1 == 0.07])
-    r = SciBmad.MatchResult(prob, true, "all targets met", 0, 1, 1, 0.0, zeros(40), zeros(40),
-                            [0.07], [0.0], (solver=:gauss_newton, maxiter=50, rcond=1e-10,
-                                            reuse_jacobian=true, final_jacobian=true))
+    prob = SciBmad.OptimizeProblem(vary=[@knob(vring.context.c)], targets=[tv.q1 == 0.07])
+    r = OptimizeResult(prob, true, "all targets met", 0, 1, 1, 0.0, zeros(40), zeros(40), [0.07],
+                       [0.0], GN(), 50)
     full = sprint(print, r)
     short = sprint(show, MIME"text/plain"(), r; context=(:limit=>true, :displaysize=>(20, 80)))
     @test occursin("c[40]", full) && !occursin("more", full)

@@ -140,13 +140,15 @@ fig
 ```
 
 2. Correct the orbit with the horizontal correctors: make the orbit at the BPMs as small as possible
-   (in the least-squares sense), with `minimize` (see [Orbit Correction](../optimize.md)). There
-   are more BPM readings than correctors, so the orbit cannot be zero at all of them. Each corrector
-   is a knob, and its strength is its normal dipole field `Kn0L` (a kick of `-Kn0L`).
+   (in the least-squares sense), with `minimize=sum(abs2, ...)` (see
+   [Orbit Correction](../optimize-applications.md)). There are more BPM readings than correctors, so the orbit
+   cannot be zero at all of them. Each corrector is a knob, and its strength is its normal dipole
+   field `Kn0L` (a kick of `-Kn0L`).
 
 ```{code-cell} julia
 tw_orbit = TwissExpr(ring)
-res = match!(vary=[Knob(kicker, :Kn0L) for kicker in hkickers], minimize=tw_orbit.x[[bpm]])
+res = optimize!(vary=[Knob(kicker, :Kn0L) for kicker in hkickers],
+                minimize=sum(abs2, tw_orbit.x[[bpm]]))
 res.converged, res.iterations
 ```
 
@@ -193,8 +195,8 @@ maximum(abs, value(tw_err.x["bpm"])) # The largest BPM reading [m]
 3. Correct the orbit with the same process:
 
 ```{code-cell} julia
-res = match!(vary=[Knob(kicker, :Kn0L) for kicker in ring_err["HKicker::*"]],
-             minimize=tw_err.x["bpm"])
+res = optimize!(vary=[Knob(kicker, :Kn0L) for kicker in ring_err["HKicker::*"]],
+                minimize=sum(abs2, tw_err.x["bpm"]))
 maximum(abs, value(tw_err.x["bpm"]))
 ```
 

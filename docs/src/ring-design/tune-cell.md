@@ -102,18 +102,18 @@ tw_2 = TwissExpr(line_2, a_initial=tw_af.a[end])
 tw_ring = TwissExpr(ring)
 ```
 
-   All three depend on the knobs, and `match!` computes each of them once per evaluation.
+   All three depend on the knobs, and `optimize!` computes each of them once per evaluation.
 
 5. Run the match:
 
 ```{code-cell} julia
-match!(vary=[@knob(qfss_2.Kn1), @knob(qdss_2.Kn1), @knob(qff2_2.Kn1), @knob(qdf2_2.Kn1),
-             @knob(qff3_2.Kn1), @knob(qdf3_2.Kn1)],
-       targets=[tw_2.beta1[end] == tw_ss2.beta1[begin],
-                tw_2.alpha1[end] == tw_ss2.alpha1[begin],
-                tw_2.beta2[end] == tw_ss2.beta2[begin],
-                tw_2.alpha2[end] == tw_ss2.alpha2[begin],
-                tw_ring.q1 == 54.08, tw_ring.q2 == 54.14])
+optimize!(vary=[@knob(qfss_2.Kn1), @knob(qdss_2.Kn1), @knob(qff2_2.Kn1), @knob(qdf2_2.Kn1),
+                @knob(qff3_2.Kn1), @knob(qdf3_2.Kn1)],
+          targets=[tw_2.beta1[end] == tw_ss2.beta1[begin],
+                   tw_2.alpha1[end] == tw_ss2.alpha1[begin],
+                   tw_2.beta2[end] == tw_ss2.beta2[begin],
+                   tw_2.alpha2[end] == tw_ss2.alpha2[begin],
+                   tw_ring.q1 == 54.08, tw_ring.q2 == 54.14])
 ```
 
    The tunes of the ring are now 54.08 and 54.14, and the beta functions are only changed in the

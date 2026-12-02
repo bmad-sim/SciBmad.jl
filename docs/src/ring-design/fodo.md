@@ -172,7 +172,7 @@ follow the optics inside the elements.
 
 Given our arbitrary choice of quadrupole strengths, the phase advance through our FODO cell is
 not 90°. In order to determine which strengths produce the desired phase advance, the optimizer
-of SciBmad, `match!`, can be used. It needs to know the targets (what should be achieved) and the
+of SciBmad, `optimize!`, can be used. It needs to know the targets (what should be achieved) and the
 knobs (what may be changed).
 
 The targets are written with the quantities of `twiss`. A `TwissExpr` gives access to all of them
@@ -196,7 +196,7 @@ The knobs are the parameters to vary, given with `@knob`. Here they are the stre
 vary = [@knob(qf.Kn1), @knob(qd.Kn1)]
 ```
 
-Optimization involves the minimization of a merit function, which `match!` evaluates as
+Optimization involves the minimization of a merit function, which `optimize!` evaluates as
 
 $$
 \mathcal{M} = \sum_i \left( w_i \, \delta D_i \right)^2
@@ -213,10 +213,10 @@ the optimization converging well or not?
 Now the match is run:
 
 ```{code-cell} julia
-match!(vary=vary, targets=targets)
+optimize!(vary=vary, targets=targets)
 ```
 
-`match!` reports whether the match converged, the value of each target and its goal, and the
+`optimize!` reports whether the match converged, the value of each target and its goal, and the
 values of the knobs before and after. The knobs are now set to their new values:
 
 ```{code-cell} julia
@@ -234,14 +234,14 @@ Most optimizers need the derivatives of the targets with respect to the knobs. O
 as Tao, compute them with finite differences, which are approximate, need a step size, and need
 one more calculation for each knob. SciBmad computes the exact derivatives with respect to all
 knobs at once, with automatic differentiation (see
-[Matching and Optimization](../optimize.md)). `match!` takes Gauss-Newton steps (the smallest
+[Matching and Optimization](../optimize.md)). `optimize!` takes Gauss-Newton steps (the smallest
 change of the knobs that meets the targets to first order), and shorter or damped steps where those
 do not improve the match. It finds a nearby solution, and converges to a local optimum. For a global search, see
-[Using Other Optimizers](../optimize.md).
+[Using Other Optimizers](../optimize-external.md).
 
 There is no need to save the optimized lattice to a file: the strengths of `qf` and `qd` have
 been changed, and every beamline in which they are placed now has them. In your lattice file,
-keep the `match!` call after the definitions. It runs each time the file is included, so the file
+keep the `optimize!` call after the definitions. It runs each time the file is included, so the file
 records how the strengths were found.
 
 ## Exercises
@@ -291,8 +291,8 @@ records how the strengths were found.
 
 9. **Fewer targets:** Run the match with only the target `tw_af.q1 == 0.25`, starting from
    `qf.Kn1 = 0.4` and `qd.Kn1 = -0.4` again. Is the match successful? What is the vertical phase
-   advance afterwards? With more knobs than targets, many solutions exist, and `match!` returns one
-   near the starting point.
+   advance afterwards? With more knobs than targets, many solutions exist, and `optimize!` returns
+   one near the starting point.
 
 The solutions of exercises 1 to 3 are in the lattice file of this chapter,
 [`lattices/01-fodo.jl`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/01-fodo.jl).

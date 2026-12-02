@@ -162,8 +162,8 @@ the RF cavities off:
 
 ```{code-cell} julia
 tw_chrom = TwissExpr(ring, rf_on=false)
-match!(vary=[@knob(ring.context.k2f), @knob(ring.context.k2d)],
-       targets=[tw_chrom.dq1 == 1, tw_chrom.dq2 == 1])
+optimize!(vary=[@knob(ring.context.k2f), @knob(ring.context.k2d)],
+          targets=[tw_chrom.dq1 == 1, tw_chrom.dq2 == 1])
 ```
 
 The DA now:
@@ -287,14 +287,14 @@ phase_trombone!(ring[tr_m]; phi1=DefExpr(c -> -c.x1 - c.x2), phi2=DefExpr(c -> -
    targets: 8 targets, and 8 knobs.
 
 ```{code-cell} julia
-match!(vary=[@knob(ring.context.xf[3]), @knob(ring.context.xd[3]),
-             @knob(ring.context.xf[4]), @knob(ring.context.xd[4]),
-             @knob(ring.context.x1), @knob(ring.context.x2),
-             @knob(ring.context.y1), @knob(ring.context.y2)],
-       targets=[tw_chrom.w1a[ip6] == 0, tw_chrom.w1b[ip6] == 0,
-                tw_chrom.w2a[ip6] == 0, tw_chrom.w2b[ip6] == 0,
-                tw_chrom.w1a[end_7] == 0, tw_chrom.w1b[end_7] == 0,
-                tw_chrom.w2a[end_7] == 0, tw_chrom.w2b[end_7] == 0])
+optimize!(vary=[@knob(ring.context.xf[3]), @knob(ring.context.xd[3]),
+                @knob(ring.context.xf[4]), @knob(ring.context.xd[4]),
+                @knob(ring.context.x1), @knob(ring.context.x2),
+                @knob(ring.context.y1), @knob(ring.context.y2)],
+          targets=[tw_chrom.w1a[ip6] == 0, tw_chrom.w1b[ip6] == 0,
+                   tw_chrom.w2a[ip6] == 0, tw_chrom.w2b[ip6] == 0,
+                   tw_chrom.w1a[end_7] == 0, tw_chrom.w1b[end_7] == 0,
+                   tw_chrom.w2a[end_7] == 0, tw_chrom.w2b[end_7] == 0])
 ```
 
 The W function is now corrected in the IR and over one arc:
@@ -341,7 +341,7 @@ fig
 3. **Resonance driving terms:** The harmonic sextupoles `sfss` and `sdss` in the straight sections
    are off. Use them, with deferred expressions for their strengths, to make $|h_{3000}|$ and
    $|h_{2100}|$ at the IP smaller, while keeping the chromaticities: e.g. with `minimize` (see
-   [Matching and Optimization](../optimize.md)).
+   [Targets, Knobs and Solvers](../optimize-setup.md)).
 
 4. **Radiation:** Turn on radiation damping in all elements (`ele.rad_damping = true` for every
    `ele` in `ring.line`), and compute the DA again. How does it change? Why must radiation damping

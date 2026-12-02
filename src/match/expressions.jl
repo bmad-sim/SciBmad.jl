@@ -6,7 +6,7 @@
 
 An expression of lattice quantities: a quantity of a [`TwissExpr`](@ref) (`tw.beta1[ele]`), a
 [`Knob`](@ref), or arithmetic and functions of them (`tw.beta1[ele]^2 - 5*mean(tw.alpha1[ele, :])`).
-It is computed by [`value`](@ref), [`SciBmad.value_and_jacobian`](@ref) or [`match!`](@ref).
+It is computed by [`value`](@ref), [`SciBmad.value_and_jacobian`](@ref) or [`optimize!`](@ref).
 """
 abstract type LatticeExpr end
 
@@ -23,12 +23,12 @@ Base.isequal(a::LatticeExpr, b::LatticeExpr) = a === b
 
 Something that can be varied: the `property` of `obj` (a `LatElement`, a `Context`, a
 `Controller`, or anything else with `obj.property` to get and set a number), or a pair of
-functions `get()` and `set(value)`. `lower` and `upper` are the bounds used by `match!` and
+functions `get()` and `set(value)`. `lower` and `upper` are the bounds used by `optimize!` and
 `step` the largest change per iteration.
 
 If the property is a vector of numbers (e.g. a variable of a `Context` holding the strengths of
 several correctors), the knob stands for one knob per entry, named `property[1]`,
-`property[2]`, ..., with the same bounds: `match!`, `value_and_jacobian` and `setknobs!` vary
+`property[2]`, ..., with the same bounds: `optimize!`, `value_and_jacobian` and `setknobs!` vary
 each entry. `index` (or `@knob obj.property[index]`) is one entry alone.
 
 A `Knob` is also a [`LatticeExpr`](@ref), so it can be used in expressions and targets.
@@ -146,7 +146,7 @@ end
     TwissExpr(bl::Beamline; kwargs...)
 
 The quantities of `twiss(bl; kwargs...)` as expressions ([`LatticeExpr`](@ref)), computed only
-when they are needed (by [`value`](@ref), [`SciBmad.value_and_jacobian`](@ref) or [`match!`](@ref)), and
+when they are needed (by [`value`](@ref), [`SciBmad.value_and_jacobian`](@ref) or [`optimize!`](@ref)), and
 then only at the locations used. `kwargs` are those of `twiss` (`rf_on`, `a_initial`, `spin`,
 `delta0`, ...) except `at`, `cols`, `base_cols`, `as_taylor_series` and `GTPSA_descriptor`, which
 are set from the expressions. The truncation orders are chosen from the quantities used; `order`
@@ -413,6 +413,8 @@ function _nonempty(a)
   return Any[a...]
 end
 Base.sum(a::AbstractArray{<:LatticeExpr}) = _Call(_esum, _nonempty(a))
+# (so that sum(abs2, exprs) is a sum of squares that optimize! can read, see _sum_of_squares)
+Base.sum(f, a::AbstractArray{<:LatticeExpr}) = sum(map(f, a))
 Base.maximum(a::AbstractArray{<:LatticeExpr}) = _Call(_emax, _nonempty(a))
 Base.minimum(a::AbstractArray{<:LatticeExpr}) = _Call(_emin, _nonempty(a))
 Statistics.mean(a::AbstractArray{<:LatticeExpr}) = sum(a)/length(a)
@@ -440,6 +442,12 @@ function Base.show(io::IO, c::_Call)
     _show_arg(io, c.args[1])
     print(io, c.f === (^) ? "^" : " $(c.f) ")
     _show_arg(io, c.args[2])
+  elseif c.f === _esum && all(a -> a isa _Call && a.f === _eabs2, c.args)
+    # (a sum of squares, as it is written)
+    print(io, "sum(abs2, [")
+    terms = [a.args[1] for a in c.args]
+    length(terms) > 4 ? print(io, terms[1], ", …, ", terms[end]) : join(io, terms, ", ")
+    print(io, "])")
   elseif length(c.args) > 4
     print(io, _fname(c.f), "(", c.args[1], ", …, ", c.args[end], ")")
   else

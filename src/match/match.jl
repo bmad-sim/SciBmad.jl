@@ -3,7 +3,7 @@
     Target(expr; lower=-Inf, upper=Inf, tol=1e-8, weight=1, name)
     expr == value,  expr <= value,  expr >= value
 
-A goal for [`match!`](@ref): the expression ([`LatticeExpr`](@ref)) `expr` should equal `value`,
+A goal for [`optimize!`](@ref): the expression ([`LatticeExpr`](@ref)) `expr` should equal `value`,
 or lie between `lower` and `upper`. The target is met when it is within `tol`. `weight` multiplies
 its residual, to make it count more or less than the other targets while they are not all met.
 """
@@ -73,50 +73,87 @@ function _flatten_targets!(out, t)
 end
 
 """
-    MatchProblem(; vary, targets=[], minimize=[], minimize_weight=1)
+    SciBmad.OptimizeProblem(; vary, targets=[], minimize=[])
 
-A matching/optimization problem: the [`Knob`](@ref)s `vary` (or `obj => :property` pairs), the
-[`Target`](@ref)s to meet, and expressions `minimize` whose sum of squares should be as small as
-possible. [`match!`](@ref) solves it with its built-in solver. To use any other optimizer:
+An optimization problem: the [`Knob`](@ref)s `vary` (or `obj => :property` pairs), the
+[`Target`](@ref)s to meet, and the objectives `minimize`, expressions ([`LatticeExpr`](@ref))
+whose values should be as small as possible: one expression, or a vector of them, each an
+objective of its own. [`optimize!`](@ref) solves it. To use any other optimizer (the type and
+these functions are not exported: write them with `SciBmad.`):
 
 - `prob.x`, `prob.lower`, `prob.upper`: the current values and the bounds of the knobs
-- `value(prob, x)`: the residual vector at the knob values `x`: for each target its weight times
-  its distance from its goal (zero where it is met), then `minimize_weight` times each
-  expression to minimize
-- `SciBmad.value_and_jacobian(prob, x)`: the residuals and their exact Jacobian in the knobs
-- `penalty(prob, x)`: the sum of the squared residuals, `Inf` where the lattice has no solution
-  (for optimizers that take a scalar and no derivatives, e.g. genetic algorithms)
+- `value(prob, x) -> (f, g)`: at the knob values `x`, the values of the objectives `f`, and for
+  each target `g` = its weight times (its distance from its goal minus its `tol`), so that the
+  target is met where `g <= 0`. Where the lattice has no solution (e.g. it is unstable), all of
+  them are `Inf`
+- `SciBmad.residuals(prob, x)`: the residual vector of a least-squares problem (see below)
+- `SciBmad.residuals_and_jacobian(prob, x)`: the residuals and their exact Jacobian in the knobs
+- `SciBmad.penalty(prob, x)`: the sum of the squared residuals, `Inf` where the lattice has no
+  solution (for optimizers that take a scalar and no derivatives)
 - `setknobs!(prob, x)`: sets the knobs
 
 These functions leave the knobs at `x`.
 
-The sum of the squared residuals is what is minimized, so targets and expressions to minimize
-are balanced against each other when they cannot all vanish. Larger target weights (or a smaller
-`minimize_weight`) hold the targets more tightly.
+A least-squares problem has targets and at most one objective, which is a sum of squares
+`c*sum(abs2, exprs)` (or `c*abs2(expr)`) with a positive number `c` (or none). Its residuals are,
+for each target, its weight times its distance from its goal (zero where it is met), and then √c
+times each expression of `exprs`.
 
-A `MatchProblem` keeps the last Jacobian that `match!` computed for it, so that the next
-`match!(prob)` (with its default `reuse_jacobian=true`) starts from it.
+A `SciBmad.OptimizeProblem` keeps the last Jacobian that `optimize!` computed for it with
+[`GN`](@ref) or [`LM`](@ref), so that the next `optimize!(prob)` (with their default
+`reuse_jacobian=true`) starts from it.
 """
-struct MatchProblem
+struct OptimizeProblem
   knobs::Vector{Knob}
   targets::Vector{Target}
-  minimize::Vector{Any}
-  minimize_weight::Float64
-  exprs::Vector{Any} # of the targets, then minimize
-  # The last Jacobian of the residuals match! computed, the first one of the next match! of this
-  # problem with reuse_jacobian
+  minimize::Vector{LatticeExpr} # the objectives
+  # The last Jacobian of the residuals GN or LM computed, the first one of the next optimize! of
+  # this problem with reuse_jacobian
   jacobian::Base.RefValue{Union{Nothing,Matrix{Float64}}}
 end
-function MatchProblem(; vary, targets=Target[], minimize=LatticeExpr[], minimize_weight=1)
+function OptimizeProblem(; vary, targets=Target[], minimize=LatticeExpr[])
   ts = _flatten_targets!(Target[], targets)
-  mins = _flatten_exprs(minimize)
-  isempty(ts) && isempty(mins) && error("Nothing to match: give `targets` and/or `minimize`")
-  return MatchProblem(_knobs(vary), ts, mins, minimize_weight,
-                      Any[(t.expr for t in ts)..., mins...],
-                      Ref{Union{Nothing,Matrix{Float64}}}(nothing))
+  objs = _flatten_exprs(minimize)
+  for e in objs
+    e isa LatticeExpr || error("Expected expressions (LatticeExpr) to minimize, got a " *
+                               "$(typeof(e))")
+  end
+  isempty(ts) && isempty(objs) && error("Nothing to optimize: give `targets` and/or `minimize`")
+  return OptimizeProblem(_knobs(vary), ts, LatticeExpr[objs...],
+                        Ref{Union{Nothing,Matrix{Float64}}}(nothing))
 end
 
-function Base.getproperty(prob::MatchProblem, key::Symbol)
+# The terms e and the factor c of an objective c*sum(abs2, e) (also c*abs2(e), c > 0), or nothing
+_sum_of_squares(e) = nothing
+function _sum_of_squares(e::_Call)
+  if e.f === _eabs2
+    return (LatticeExpr[e.args[1]], 1.0)
+  elseif e.f === _esum
+    all(a -> a isa _Call && a.f === _eabs2, e.args) || return nothing
+    return (LatticeExpr[a.args[1] for a in e.args], 1.0)
+  elseif (e.f === (*) || e.f === (/)) && length(e.args) == 2
+    c, s = e.f === (*) && e.args[1] isa Real ? (e.args[1], e.args[2]) : (e.args[2], e.args[1])
+    (c isa Real && isfinite(c) && c > 0) || return nothing
+    t = _sum_of_squares(s)
+    isnothing(t) && return nothing
+    return (t[1], e.f === (/) ? t[2]/c : t[2]*c)
+  end
+  return nothing
+end
+
+# The expressions whose values give the residuals of a least-squares problem (those of the
+# targets, then the terms of the objective c*sum(abs2, terms), if any) and √c
+function _least_squares(prob)
+  exprs = Any[t.expr for t in prob.targets]
+  isempty(prob.minimize) && return exprs, 1.0
+  t = length(prob.minimize) == 1 ? _sum_of_squares(prob.minimize[1]) : nothing
+  isnothing(t) && error("Gauss-Newton and Levenberg-Marquardt minimize a sum of squares: give " *
+    "one objective `minimize=sum(abs2, exprs)` (or `abs2(expr)`, either times a positive " *
+    "number). A vector `minimize=exprs` is an objective for each expression.")
+  return append!(exprs, t[1]), sqrt(t[2])
+end
+
+function Base.getproperty(prob::OptimizeProblem, key::Symbol)
   if key == :x
     return Float64[_knob_value(k) for k in getfield(prob, :knobs)]
   elseif key == :lower
@@ -126,19 +163,18 @@ function Base.getproperty(prob::MatchProblem, key::Symbol)
   end
   return getfield(prob, key)
 end
-Base.propertynames(::MatchProblem) = (:x, :lower, :upper, :knobs, :targets, :minimize,
-                                      :minimize_weight)
+Base.propertynames(::OptimizeProblem) = (:x, :lower, :upper, :knobs, :targets, :minimize)
 
-Base.show(io::IO, prob::MatchProblem) = print(io, "MatchProblem with ", length(prob.knobs),
-  " knobs, ", length(prob.targets), " targets", isempty(prob.minimize) ? "" :
-  " and $(length(prob.minimize)) expressions to minimize")
+Base.show(io::IO, prob::OptimizeProblem) = print(io, "OptimizeProblem with ",
+  length(prob.knobs), " knobs, ", length(prob.targets), " targets", isempty(prob.minimize) ? "" :
+  " and $(length(prob.minimize)) objective" * (length(prob.minimize) == 1 ? "" : "s"))
 
-setknobs!(prob::MatchProblem, x) = (setknobs!(prob.knobs, x); prob)
+setknobs!(prob::OptimizeProblem, x) = (setknobs!(prob.knobs, x); prob)
 
-# Residuals from the values of the expressions: the weighted distance of each target from its
-# goal (zero inside an interval), then the expressions to minimize. A row of the Jacobian of a
-# target that is met inside its interval is zero
-function _residuals!(prob::MatchProblem, vals, J)
+# Residuals from the values of the expressions of _least_squares: the weighted distance of each
+# target from its goal (zero inside an interval), then w = √c times the terms of the sum of
+# squares. A row of the Jacobian of a target that is met inside its interval is zero
+function _residuals!(prob::OptimizeProblem, vals, J, w)
   for (i, t) in enumerate(prob.targets)
     d = vals[i] - clamp(vals[i], t.lower, t.upper)
     vals[i] = t.weight*d
@@ -147,30 +183,72 @@ function _residuals!(prob::MatchProblem, vals, J)
     end
   end
   for i in length(prob.targets)+1:length(vals)
-    vals[i] *= prob.minimize_weight
-    isnothing(J) || (J[i, :] .*= prob.minimize_weight)
+    vals[i] *= w
+    isnothing(J) || (J[i, :] .*= w)
   end
   return vals, J
 end
 
-function value(prob::MatchProblem, x)
+"""
+    value(prob::OptimizeProblem, x) -> (f, g)
+
+At the knob values `x`, the values `f` of the objectives of `prob`, and for each target `g` = its
+weight times (its distance from its goal minus its `tol`): the target is met where `g <= 0`.
+Where the lattice has no solution (e.g. it is unstable), `f` and `g` are `Inf`. The knobs are
+left at `x`.
+"""
+function value(prob::OptimizeProblem, x)
   setknobs!(prob, x)
-  return _residuals!(prob, _evaluate(prob.exprs, prob.knobs, false)[1], nothing)[1]
-end
-function value_and_jacobian(prob::MatchProblem, x)
-  setknobs!(prob, x)
-  return _residuals!(prob, _evaluate(prob.exprs, prob.knobs, true)...)
+  nt = length(prob.targets)
+  vals = try
+    _evaluate(Any[(t.expr for t in prob.targets)..., prob.minimize...], prob.knobs, false;
+              complex_ok=true)[1]
+  catch err
+    err isa InterruptException && rethrow()
+    return fill(Inf, length(prob.minimize)), fill(Inf, nt)
+  end
+  eltype(vals) <: Real || error("A target or objective is complex (e.g. an h term): it needs " *
+                                "`abs`, `real` or `imag` of it")
+  g = Float64[t.weight*(abs(vals[i] - clamp(vals[i], t.lower, t.upper)) - t.tol)
+              for (i, t) in enumerate(prob.targets)]
+  return vals[nt+1:end], g
 end
 
 """
-    penalty(prob::MatchProblem, x)
+    SciBmad.residuals(prob::OptimizeProblem, x)
 
-The sum of the squared residuals of `prob` at the knob values `x`, or `Inf` if the lattice has no
-solution there (e.g. it is unstable).
+The residual vector of the least-squares problem `prob` at the knob values `x` (see
+[`SciBmad.OptimizeProblem`](@ref)). The knobs are left at `x`.
 """
-function penalty(prob::MatchProblem, x)
+function residuals(prob::OptimizeProblem, x)
+  exprs, w = _least_squares(prob)
+  setknobs!(prob, x)
+  return _residuals!(prob, _evaluate(exprs, prob.knobs, false)[1], nothing, w)[1]
+end
+
+"""
+    SciBmad.residuals_and_jacobian(prob::OptimizeProblem, x) -> (r, J)
+
+The residual vector of the least-squares problem `prob` at the knob values `x` (see
+[`SciBmad.OptimizeProblem`](@ref)) and its exact Jacobian in the knobs. The knobs are left at
+`x`.
+"""
+function residuals_and_jacobian(prob::OptimizeProblem, x)
+  exprs, w = _least_squares(prob)
+  setknobs!(prob, x)
+  return _residuals!(prob, _evaluate(exprs, prob.knobs, true)..., w)
+end
+
+"""
+    SciBmad.penalty(prob::OptimizeProblem, x)
+
+The sum of the squared residuals of the least-squares problem `prob` at the knob values `x`, or
+`Inf` if the lattice has no solution there (e.g. it is unstable). The knobs are left at `x`.
+"""
+function penalty(prob::OptimizeProblem, x)
+  _least_squares(prob) # (an error for other problems)
   try
-    return sum(abs2, value(prob, x))
+    return sum(abs2, residuals(prob, x))
   catch err
     err isa InterruptException && rethrow()
     return Inf
@@ -178,18 +256,65 @@ function penalty(prob::MatchProblem, x)
 end
 
 """
-    MatchResult
+    GN(; rcond=1e-10, reuse_jacobian=true, final_jacobian=true)
 
-The result of [`match!`](@ref): `converged` (all targets met), `status`, `iterations`, the
-number of `evaluations` of the targets and how many of them with the Jacobian (`jacobians`), the
-time taken (`elapsed`, in seconds), the knob values before and after (`x0`, `x`), the values of
-the target expressions (`values`), the sum of squared residuals after each iteration (`history`),
-the `problem`, and the `settings` of the match (`solver`, `maxiter`, `rcond`, `reuse_jacobian`,
-`final_jacobian`). `undo!(res)` sets the knobs back to `x0`; `match!(res; kwargs...)` continues
-with the same settings, except those given in `kwargs`.
+The Gauss-Newton solver of [`optimize!`](@ref), for targets and at most one objective that is a
+sum of squares (`minimize=sum(abs2, exprs)`). Each step is the Gauss-Newton step from the
+singular value decomposition of the Jacobian of the residuals; where it does not reduce them, its
+half, quarter and eighth are tried, then damped (Levenberg-Marquardt) steps.
+
+- `rcond`: singular values of the Jacobian below `rcond` times the largest are ignored (knob
+  combinations the targets do not respond to)
+- `reuse_jacobian`: if `true`, the Jacobian (with its singular value decomposition) is kept for
+  the next steps while they do about as well as it predicts. If `false`, it is computed after
+  every step. Every step counts as an iteration, so with `true` an optimization may take more
+  iterations, but fewer Jacobians. `optimize!(prob)` and `optimize!(res)` also start from the last
+  Jacobian of the same problem (e.g. when correcting the orbit after every step of a slow change
+  of the lattice)
+- `final_jacobian`: if `true`, only a newly computed Jacobian ends the optimization with "no
+  further improvement possible": the result is a minimum of the sum of squares. If `false`, a
+  kept Jacobian may end it too, which saves the last Jacobian; the result is then the minimum
+  according to that Jacobian, off from the true one by about the change of the Jacobian since it
+  was computed
 """
-struct MatchResult
-  problem::MatchProblem
+struct GN
+  rcond::Float64
+  reuse_jacobian::Bool
+  final_jacobian::Bool
+end
+GN(; rcond::Real=1e-10, reuse_jacobian::Bool=true, final_jacobian::Bool=true) =
+  GN(rcond, reuse_jacobian, final_jacobian)
+
+"""
+    LM(; reuse_jacobian=true, final_jacobian=true)
+
+The Levenberg-Marquardt solver of [`optimize!`](@ref) (`BatchSolve.levenberg_marquardt!`), for
+targets and at most one objective that is a sum of squares (`minimize=sum(abs2, exprs)`).
+`reuse_jacobian` and `final_jacobian` are as for [`GN`](@ref) (`reuse_jac` and `final_jac` of
+`BatchSolve.levenberg_marquardt!`).
+"""
+struct LM
+  reuse_jacobian::Bool
+  final_jacobian::Bool
+end
+LM(; reuse_jacobian::Bool=true, final_jacobian::Bool=true) = LM(reuse_jacobian, final_jacobian)
+
+_solver_name(::GN) = "Gauss-Newton"
+_solver_name(::LM) = "Levenberg-Marquardt"
+
+"""
+    OptimizeResult
+
+The result of [`optimize!`](@ref): `converged` (all targets met; with an objective and no
+targets: a minimum was found), `status`, `iterations`, the number of `evaluations` of the targets
+and objectives and how many of them with the Jacobian (`jacobians`), the time taken (`elapsed`, in
+seconds), the knob values before and after (`x0`, `x`), the `values` of the target expressions
+and then of the objectives, the sum of squared residuals after each iteration (`history`), the
+`problem`, the `solver` and `maxiter`. `undo!(res)` sets the knobs back to `x0`;
+`optimize!(res)` continues with the same solver and `maxiter`, unless others are given.
+"""
+struct OptimizeResult
+  problem::OptimizeProblem
   converged::Bool
   status::String
   iterations::Int
@@ -200,20 +325,37 @@ struct MatchResult
   x::Vector{Float64}
   values::Vector{Float64}
   history::Vector{Float64}
-  settings::NamedTuple
+  solver::Any
+  maxiter::Int
+end
+
+# The values of the target expressions and of the objective from the values raw of the
+# expressions of _least_squares: the objective c*sum(abs2, terms) is c times the sum of the
+# squared terms
+function _result_values(prob::OptimizeProblem, raw)
+  nt = length(prob.targets)
+  vals = raw[1:nt]
+  if !isempty(prob.minimize)
+    s = _eabs2(raw[nt+1])
+    for k in nt+2:length(raw)
+      s += _eabs2(raw[k])
+    end
+    push!(vals, _sum_of_squares(prob.minimize[1])[2]*s)
+  end
+  return vals
 end
 
 """
-    undo!(res::MatchResult)
+    undo!(res::OptimizeResult)
 
-Sets the knobs back to their values before the `match!` that returned `res`.
+Sets the knobs back to their values before the `optimize!` that returned `res`.
 """
-undo!(res::MatchResult) = (setknobs!(res.problem, res.x0); res)
+undo!(res::OptimizeResult) = (setknobs!(res.problem, res.x0); res)
 
 _num(x) = string(round(x; sigdigits=10))
 # print shows every row; the display in the REPL (limited) fits the tables into the terminal
-Base.show(io::IO, res::MatchResult) = _show_result(io, res, typemax(Int))
-function Base.show(io::IO, ::MIME"text/plain", res::MatchResult)
+Base.show(io::IO, res::OptimizeResult) = _show_result(io, res, typemax(Int))
+function Base.show(io::IO, ::MIME"text/plain", res::OptimizeResult)
   get(io, :limit, false) || return _show_result(io, res, typemax(Int))
   prob = res.problem
   ntables = (isempty(prob.targets) ? 0 : 1) + (isempty(prob.minimize) ? 0 : 1) + 1
@@ -221,11 +363,10 @@ function Base.show(io::IO, ::MIME"text/plain", res::MatchResult)
   maxrows = max(3, (displaysize(io)[1] - 4 - 2*ntables) ÷ ntables)
   return _show_result(io, res, maxrows)
 end
-function _show_result(io::IO, res::MatchResult, maxrows)
+function _show_result(io::IO, res::OptimizeResult, maxrows)
   prob = res.problem
-  solver = res.settings.solver == :gauss_newton ? "Gauss-Newton" : "Levenberg-Marquardt"
-  println(io, res.converged ? "Match converged" : "Match NOT converged", " (", res.status,
-          ") with ", solver, ": ",
+  println(io, res.converged ? "Converged" : "NOT converged", " (", res.status,
+          ") with ", _solver_name(res.solver), ": ",
           res.iterations, " iterations, ", res.evaluations, " evaluations (", res.jacobians,
           " with derivatives), ",
           round(res.elapsed; sigdigits=3), " s")
@@ -264,27 +405,30 @@ end
 const _REUSE_RATIO = 0.9
 
 """
-    match!(; vary, targets=[], minimize=[], kwargs...) -> MatchResult
-    match!(bl::Beamline; vary, targets, twiss=(;), kwargs...)
-    match!(prob::MatchProblem; kwargs...)
-    match!(res::MatchResult; kwargs...)
+    optimize!(; vary, targets=[], minimize=[], solver=GN(), maxiter=50, verbose=false)
+    optimize!(prob::OptimizeProblem; solver=GN(), maxiter=50, verbose=false)
+    optimize!(res::OptimizeResult; solver=res.solver, maxiter=res.maxiter, verbose=false)
 
 Varies the [`Knob`](@ref)s `vary` (also `obj => :property` pairs) until the [`Target`](@ref)s
-`targets` are met, and leaves the lattice there. `minimize` are expressions whose sum of squares is
-made as small as possible together with the distances from the targets (each times its `weight`;
-the expressions times `minimize_weight`, default `1`). Targets are written with expressions
-([`LatticeExpr`](@ref)) of the quantities of a [`TwissExpr`](@ref):
+`targets` are met and the objectives `minimize` are as small as possible, and leaves the lattice
+there. Targets and objectives are written with expressions ([`LatticeExpr`](@ref)) of the
+quantities of a [`TwissExpr`](@ref):
 
 ```julia
 tw = TwissExpr(cell)
-match!(vary=[@knob(qf.Kn1), @knob(qd.Kn1)], targets=[tw.q1 == 0.25, tw.q2 == 0.25])
+optimize!(vary=[@knob(qf.Kn1), @knob(qd.Kn1)], targets=[tw.q1 == 0.25, tw.q2 == 0.25])
 ```
 
-Given a `Beamline`, `targets` (and `minimize`) may be functions of its `TwissExpr` (made with the
-`twiss` keyword arguments in `twiss`), which can also be written as a `do` block:
+The solvers [`GN`](@ref) (Gauss-Newton, the default) and [`LM`](@ref) (Levenberg-Marquardt) solve
+least-squares problems: targets, and at most one objective that is a sum of squares,
+`minimize=sum(abs2, exprs)` or `abs2(expr)`, either times a positive number `c`. The sum of the
+squared distances from the targets (each times its `weight`) and of `c` times the squared
+expressions is made as small as possible, so targets and expressions are balanced against each
+other when they cannot all vanish. Larger target weights hold the targets more tightly.
 
 ```julia
-match!(cell; vary=[@knob(qf.Kn1), @knob(qd.Kn1)], targets = tw -> [tw.q1 == 0.25, tw.q2 == 0.25])
+optimize!(vary=[@knob(qf.Kn1), @knob(qd.Kn1)],
+          minimize=sum(abs2, [tw.beta1[1] - 8, tw.beta2[1] - 12]))
 ```
 
 The derivatives are exact (see [`SciBmad.value_and_jacobian`](@ref)). Each step is a
@@ -295,49 +439,41 @@ so there may be fewer, as many, or more targets than knobs.
 The Jacobian costs more than the values alone (for many knobs, many times more), so it is kept
 for the next steps as long as each step reduces the residuals about as much as it predicts.
 Where a step does clearly worse, the Jacobian is computed anew. Only a newly computed Jacobian,
-not a kept one, can end the match with "no further improvement possible" (see
-`final_jacobian`).
+not a kept one, can end the optimization with "no further improvement possible" (see
+`final_jacobian` of [`GN`](@ref)).
 Knobs stay within their bounds and step limits, and `<=` and `>=` targets only count while they
 are violated. Like every such method it finds a nearby solution: targets of very different size
 (a tune and a beta function) should get `weight`s that make their residuals comparable. To use
-another optimizer, see [`MatchProblem`](@ref).
+another optimizer, see [`SciBmad.OptimizeProblem`](@ref).
 
 ## Keyword arguments
+- `solver`: [`GN()`](@ref GN) (default) or [`LM()`](@ref LM), with their settings
 - `maxiter`: Maximum number of iterations, default is `50`
 - `verbose`: If `true`, prints the progress of the solver at each iteration. Default is `false`
-- `solver`: `:gn` (default, or `:gauss_newton`): Gauss-Newton steps from the singular value
-    decomposition of the Jacobian (their halves, quarters and eighths, then damped steps, where a
-    step does not reduce the residuals), or `:lm` (or `:levenberg_marquardt`): the
-    Levenberg-Marquardt method of `BatchSolve` (`BatchSolve.levenberg_marquardt!`)
-- `rcond`: For `solver=:gn`, singular values of the Jacobian below `rcond` times the
-    largest are ignored (knob combinations the targets do not respond to). Default is `1e-10`
-- `reuse_jacobian`: If `true` (default), the Jacobian (with its singular value decomposition)
-    is kept for the next steps while they do about as well as it predicts (with
-    `:lm`, `reuse_jac` of `BatchSolve.levenberg_marquardt!`). If `false`, it is
-    computed after every step. Every step counts as an iteration, so with `true` a match may
-    take more iterations, but fewer Jacobians. `match!(prob)` and `match!(res)` also start from
-    the last Jacobian of the same problem (e.g. when correcting the orbit after every step of a
-    slow change of the lattice)
-- `final_jacobian`: If `true` (default), only a newly computed Jacobian ends the match with "no
-    further improvement possible": the result is a minimum of the sum of squares. If `false`, a
-    kept Jacobian may end it too, which saves the last Jacobian; the result is
-    then the minimum according to that Jacobian, off from the true one by about the change of
-    the Jacobian since it was computed
 
-Returns a [`MatchResult`](@ref). `match!(res)` continues the match from the current lattice,
-with the keyword arguments of the match that returned `res` (except `verbose`) unless given.
+Returns an [`OptimizeResult`](@ref). `optimize!(res)` continues from the current lattice, with
+the solver and `maxiter` of the optimization that returned `res` unless given.
 """
-function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
-                solver::Symbol=:gn, rcond::Real=1e-10, reuse_jacobian::Bool=true,
-                final_jacobian::Bool=true)
-  solver = get((gn=:gauss_newton, lm=:levenberg_marquardt), solver, solver)
-  settings = (; solver, maxiter, rcond, reuse_jacobian, final_jacobian)
-  if solver == :levenberg_marquardt
-    return _match_levenberg_marquardt!(prob, maxiter, verbose, reuse_jacobian, final_jacobian,
-                                       settings)
-  elseif solver != :gauss_newton
-    error("Unknown solver $(repr(solver)): use :gn (:gauss_newton) or :lm (:levenberg_marquardt)")
-  end
+function optimize!(prob::OptimizeProblem; solver=GN(), maxiter::Integer=50,
+                   verbose::Bool=false)
+  return _optimize!(prob, solver, Int(maxiter), verbose)
+end
+function optimize!(; vary, targets=Target[], minimize=LatticeExpr[], kwargs...)
+  return optimize!(OptimizeProblem(; vary, targets, minimize); kwargs...)
+end
+optimize!(res::OptimizeResult; solver=res.solver, maxiter::Integer=res.maxiter,
+          verbose::Bool=false) = optimize!(res.problem; solver, maxiter, verbose)
+
+_optimize!(prob, solver, maxiter, verbose) =
+  error("Unknown solver $(repr(solver)): use GN() or LM()")
+_optimize!(prob::OptimizeProblem, solver::LM, maxiter, verbose) =
+  _optimize_levenberg_marquardt!(prob, solver, maxiter, verbose)
+
+# The Gauss-Newton solver
+function _optimize!(prob::OptimizeProblem, solver::GN, maxiter, verbose)
+  rcond, reuse_jacobian, final_jacobian = solver.rcond, solver.reuse_jacobian,
+                                          solver.final_jacobian
+  exprs, w = _least_squares(prob)
   t_start = time()
   knobs = prob.knobs
   lower, upper = prob.lower, prob.upper
@@ -346,13 +482,13 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
   x0 = prob.x
   all(lower .<= x0 .<= upper) || error("A knob starts outside of its bounds")
   x = copy(x0)
-  # (with reuse_jacobian, start with the Jacobian of the last match! of this problem, if any)
+  # (with reuse_jacobian, start with the Jacobian of the last optimize! of this problem, if any)
   cached = reuse_jacobian ? getfield(prob, :jacobian)[] : nothing
   vals, J = try
-    _evaluate(prob.exprs, knobs, isnothing(cached))
+    _evaluate(exprs, knobs, isnothing(cached))
   catch err
     err isa InterruptException && rethrow()
-    error("match!: the targets cannot be computed at the starting values of the knobs (",
+    error("optimize!: the targets cannot be computed at the starting values of the knobs (",
           sprint(showerror, err), "). Start from a lattice that has a solution.")
   end
   evaluations = 1
@@ -360,7 +496,7 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
   met(v) = all(abs(v[i] - clamp(v[i], t.lower, t.upper)) <= t.tol
                for (i, t) in enumerate(prob.targets))
   raw = copy(vals)
-  r, J = _residuals!(prob, vals, J)
+  r, J = _residuals!(prob, vals, J, w)
   isnothing(cached) || (J = cached)
   f = sum(abs2, r)
   history = Float64[f]
@@ -371,12 +507,12 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
   gauss_newton = true
   # With reuse_jacobian, J is kept after a step that does about as well as it predicted, and is
   # then the Jacobian of an earlier point (not fresh); else it is computed (needjac) here. Only a
-  # fresh one ends the match (except as allowed by final_jacobian=false)
+  # fresh one ends the optimization (except as allowed by final_jacobian=false)
   fresh = isnothing(cached)
   needjac = false
   local F # the singular value decomposition of J[:, Ffree], kept with J
   Fjac, Ffree = nothing, Int[]
-  verbose && println("match!: iteration 0, sum of squared residuals ", f)
+  verbose && println("optimize!: iteration 0, sum of squared residuals ", f)
   while true
     if nt > 0 && met(raw) && isempty(prob.minimize)
       status = "all targets met"
@@ -385,11 +521,11 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
       break
     end
     if needjac
-      vals, J = _evaluate(prob.exprs, knobs, true)
+      vals, J = _evaluate(exprs, knobs, true)
       evaluations += 1
       jacobians += 1
       raw = copy(vals)
-      r, J = _residuals!(prob, vals, J)
+      r, J = _residuals!(prob, vals, J, w)
       fresh, needjac = true, false
     end
     # Knobs at a bound that the step would push outside stay there
@@ -446,11 +582,11 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
         setknobs!(prob, xt)
         # (the first trial is usually accepted: compute its Jacobian with it, unless it is
         # reused)
-        vt, Jt = _evaluate(prob.exprs, knobs, trial == 1 && !reuse_jacobian)
+        vt, Jt = _evaluate(exprs, knobs, trial == 1 && !reuse_jacobian)
         evaluations += 1
         isnothing(Jt) || (jacobians += 1)
         rawt = copy(vt)
-        rt, Jt = _residuals!(prob, vt, Jt)
+        rt, Jt = _residuals!(prob, vt, Jt, w)
         ft = sum(abs2, rt)
       catch err
         err isa InterruptException && (setknobs!(prob, x); rethrow())
@@ -497,17 +633,17 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
       fresh = false
       needjac = rho < _REUSE_RATIO
     elseif isnothing(Jt)
-      vt, Jt = _evaluate(prob.exprs, knobs, true)
+      vt, Jt = _evaluate(exprs, knobs, true)
       evaluations += 1
       jacobians += 1
       rawt = copy(vt)
-      rt, Jt = _residuals!(prob, vt, Jt)
+      rt, Jt = _residuals!(prob, vt, Jt, w)
     end
     small = f - ft <= 1e-13*f
     x, r, J, raw, f = xt, rt, Jt, rawt, ft
     iterations += 1
     push!(history, f)
-    verbose && println("match!: iteration ", iterations, ", sum of squared residuals ", f,
+    verbose && println("optimize!: iteration ", iterations, ", sum of squared residuals ", f,
                        ", damping ", lambda, stepfresh ? "" : ", Jacobian of an earlier point")
     if small && !(nt > 0 && met(raw) && isempty(prob.minimize))
       # (the step may be small because of the Jacobian)
@@ -518,17 +654,19 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
   end
   converged = nt > 0 ? met(raw) : status == "no further improvement possible"
   getfield(prob, :jacobian)[] = J
-  return MatchResult(prob, converged, status, iterations, evaluations, jacobians,
-                     time() - t_start, x0, x, raw, history, settings)
+  return OptimizeResult(prob, converged, status, iterations, evaluations, jacobians,
+                        time() - t_start, x0, x, _result_values(prob, raw), history, solver,
+                        maxiter)
 end
 
-# match! with the Levenberg-Marquardt method of BatchSolve. The residuals and their Jacobian come
+# optimize! with the Levenberg-Marquardt method of BatchSolve. The residuals and their Jacobian come
 # from one evaluation, so the Jacobian is taken at the trial points (trial_jac), unless it is
 # reused (reuse_jac: only the residuals at the trial points; the last Jacobian of the problem is
 # the first one, as a kept one); an evaluation that fails (e.g. an unstable lattice) is a
 # non-finite residual, which rejects the step
-function _match_levenberg_marquardt!(prob::MatchProblem, maxiter, verbose, reuse_jacobian,
-                                     final_jacobian, settings)
+function _optimize_levenberg_marquardt!(prob::OptimizeProblem, solver::LM, maxiter, verbose)
+  reuse_jacobian, final_jacobian = solver.reuse_jacobian, solver.final_jacobian
+  exprs, w = _least_squares(prob)
   t_start = time()
   knobs = prob.knobs
   x0 = prob.x
@@ -545,11 +683,11 @@ function _match_levenberg_marquardt!(prob::MatchProblem, maxiter, verbose, reuse
     isnothing(J) || (jacobians[] += 1)
     try
       setknobs!(prob, x)
-      vals, Jx = _evaluate(prob.exprs, knobs, !isnothing(J))
+      vals, Jx = _evaluate(exprs, knobs, !isnothing(J))
       push!(seen_x, copy(x))
       push!(seen_vals, copy(vals))
       length(seen_x) > 4 && (popfirst!(seen_x); popfirst!(seen_vals))
-      _residuals!(prob, vals, Jx)
+      _residuals!(prob, vals, Jx, w)
       y .= vals
       isnothing(J) || (J .= Jx)
       cost = sum(abs2, vals)
@@ -558,7 +696,7 @@ function _match_levenberg_marquardt!(prob::MatchProblem, maxiter, verbose, reuse
       err isa InterruptException && (setknobs!(prob, x0); rethrow())
       if evaluations[] == 1
         setknobs!(prob, x0)
-        error("match!: the targets cannot be computed at the starting values of the knobs (",
+        error("optimize!: the targets cannot be computed at the starting values of the knobs (",
               sprint(showerror, err), "). Start from a lattice that has a solution.")
       end
       y .= NaN
@@ -566,8 +704,8 @@ function _match_levenberg_marquardt!(prob::MatchProblem, maxiter, verbose, reuse
     end
     return nothing
   end
-  y = zeros(length(prob.exprs))
-  jac = zeros(length(prob.exprs), length(knobs))
+  y = zeros(length(exprs))
+  jac = zeros(length(exprs), length(knobs))
   # Converged when the residuals are below the tightest tolerance (then every target is met),
   # else at a point that small steps do not improve
   abstol = minimum((t.tol*t.weight for t in prob.targets); init=Inf)
@@ -587,7 +725,7 @@ function _match_levenberg_marquardt!(prob::MatchProblem, maxiter, verbose, reuse
   x = sol.u
   setknobs!(prob, x)
   k = findlast(==(x), seen_x)
-  raw = isnothing(k) ? _evaluate(prob.exprs, knobs, false)[1] : seen_vals[k]
+  raw = isnothing(k) ? _evaluate(exprs, knobs, false)[1] : seen_vals[k]
   met = all(abs(raw[i] - clamp(raw[i], t.lower, t.upper)) <= t.tol
             for (i, t) in enumerate(prob.targets))
   nt = length(prob.targets)
@@ -600,20 +738,7 @@ function _match_levenberg_marquardt!(prob::MatchProblem, maxiter, verbose, reuse
   end
   converged = nt > 0 ? met : sol.retcode == RETCODE_SUCCESS
   all(isfinite, sol.jac) && (getfield(prob, :jacobian)[] = copy(sol.jac))
-  return MatchResult(prob, converged, status, sol.iters, evaluations[], jacobians[],
-                     time() - t_start, x0, x, raw, history, settings)
+  return OptimizeResult(prob, converged, status, sol.iters, evaluations[], jacobians[],
+                        time() - t_start, x0, x, _result_values(prob, raw), history, solver,
+                        maxiter)
 end
-
-function match!(; vary, targets=Target[], minimize=LatticeExpr[], minimize_weight=1,
-                kwargs...)
-  return match!(MatchProblem(; vary, targets, minimize, minimize_weight); kwargs...)
-end
-function match!(bl::Beamline; vary, targets=Target[], minimize=LatticeExpr[],
-                minimize_weight=1, twiss=(;), kwargs...)
-  tw = TwissExpr(bl; twiss...)
-  targets isa Function && (targets = targets(tw))
-  minimize isa Function && (minimize = minimize(tw))
-  return match!(MatchProblem(; vary, targets, minimize, minimize_weight); kwargs...)
-end
-match!(targets::Function, bl::Beamline; kwargs...) = match!(bl; targets, kwargs...)
-match!(res::MatchResult; kwargs...) = match!(res.problem; merge(res.settings, values(kwargs))...)

@@ -128,8 +128,8 @@ tw = twiss(fodo, cols=["nx", "ny", "nz"], spin=true,
   using SciBmad's autodiff + parametric normal form
 =#
 te = TwissExpr(fodo)
-sol = match!(vary = [@knob(sf.Kn2), @knob(sd.Kn2)],
-             targets = [te.dq1 == 1, te.dq2 == 1])
+sol = optimize!(vary = [@knob(sf.Kn2), @knob(sd.Kn2)],
+                targets = [te.dq1 == 1, te.dq2 == 1])
 
 #=
   Track a particle with [x, px, y, py, z, pz]
@@ -414,12 +414,12 @@ Lastly, we need to specify our "knobs" - the things we want to change to achieve
 [@knob(sf.Kn2), @knob(sd.Kn2)]
 ```
 
-Putting this all together into SciBmad's `match!` function, we can now run the optimization:
+Putting this all together into SciBmad's `optimize!` function, we can now run the optimization:
 
 ```{code-cell} julia
 te = TwissExpr(fodo)
-sol = match!(vary = [@knob(sf.Kn2), @knob(sd.Kn2)],
-             targets = [te.dq1 == 1, te.dq2 == 1])
+sol = optimize!(vary = [@knob(sf.Kn2), @knob(sd.Kn2)],
+                targets = [te.dq1 == 1, te.dq2 == 1])
 ```
 
 We see that the match has been achieved, and can verify it with a regular `twiss` call:
@@ -428,7 +428,7 @@ We see that the match has been achieved, and can verify it with a regular `twiss
 twiss(fodo, chrom=2)
 ```
 
-Under the hood, `match!` uses SciBmad's automatic differentiation and parametric normal form to achieve an exact, and fast, match.
+Under the hood, `optimize!` uses SciBmad's automatic differentiation and parametric normal form to achieve an exact, and fast, match.
 
 `TwissExpr` enables powerful accelerator lattice design and optimization workflows. Outputs of `TwissExpr` (such as the optics functions) can be passed into other `TwissExpr`s as initial conditions. For example, after matching arc FODO cells, one can pass the output values easily into another `TwissExpr` that is then used to match the arc FODO cells to a straight section. Derivatives of various quantities including w.r.t. knobs can also be matched through the same interface, for example as done in the Linear Optics from Closed Orbits (LOCO) algorithm. For all details, see the [Matching and Optimization](optimize.md) section of the documentation.
 

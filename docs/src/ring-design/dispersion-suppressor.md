@@ -104,8 +104,8 @@ fig
 6. The match varies `qff1` and `qdf1`:
 
 ```{code-cell} julia
-match!(vary=[@knob(qff1.Kn1), @knob(qdf1.Kn1)],
-       targets=[tw_dsf.dx[end] == 0, tw_dsf.dpx[end] == 0])
+optimize!(vary=[@knob(qff1.Kn1), @knob(qdf1.Kn1)],
+          targets=[tw_dsf.dx[end] == 0, tw_dsf.dpx[end] == 0])
 ```
 
    The dispersion and its derivative are now zero to within the tolerance of the targets
@@ -141,9 +141,9 @@ fig
    end of the suppressor, as a `TwissExpr` quantity: `value(tw_dsf.dx_2[end])`. Is it zero? Why
    not?
 
-5. **Setting optimization parameters:** `match!` stops after at most 50 iterations by default.
-   Which keyword argument of `match!` changes this? Hint: look at the documentation with
-   `?match!`.
+5. **Setting optimization parameters:** `optimize!` stops after at most 50 iterations by default.
+   Which keyword argument of `optimize!` changes this? Hint: look at the documentation with
+   `?optimize!`.
 
 6. **Strength of bends:** [Warning! This is a difficult problem!] To a good approximation, a
    dispersion suppressor from an arc FODO line to a straight FODO line (where the straight FODO

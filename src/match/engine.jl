@@ -118,7 +118,7 @@ function _knob_value(k::Knob)
           "(e.g. a variable of the Beamline's context).")
   elseif x isa AbstractVector
     error("Knob $(k.name) is a vector: give one entry (e.g. `@knob obj.property[1]`), or vary " *
-          "it in match!/value_and_jacobian, where it is one knob per entry.")
+          "it in optimize!/value_and_jacobian, where it is one knob per entry.")
   elseif !(x isa Union{AbstractFloat,Integer,Rational})
     error("Knob $(k.name) holds a $(typeof(x)), not a plain number. If it is left over from " *
           "a parametric calculation, use `scalarize!` first.")

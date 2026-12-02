@@ -60,8 +60,8 @@ ring.context.xd = zeros(6)
 
 # Chromaticities of +1, without synchrotron motion
 tw_chrom = TwissExpr(ring, rf_on=false)
-match!(vary=[@knob(ring.context.k2f), @knob(ring.context.k2d)],
-       targets=[tw_chrom.dq1 == 1, tw_chrom.dq2 == 1])
+optimize!(vary=[@knob(ring.context.k2f), @knob(ring.context.k2d)],
+          targets=[tw_chrom.dq1 == 1, tw_chrom.dq2 == 1])
 
 # Phase trombones: tr_f and tr_r change the phase advances on both sides of the interaction
 # region, and tr_m takes their sum off again, so that the tunes stay the same. They are built
@@ -77,11 +77,11 @@ phase_trombone!(ring[tr_m]; phi1=DefExpr(c -> -c.x1 - c.x2), phi2=DefExpr(c -> -
 
 # The chromatic beta beat: W = 0 at the IP and at the end of arc 7. W = √(A² + B²) is zero
 # when both of its components are.
-match!(vary=[@knob(ring.context.xf[3]), @knob(ring.context.xd[3]),
-             @knob(ring.context.xf[4]), @knob(ring.context.xd[4]),
-             @knob(ring.context.x1), @knob(ring.context.x2),
-             @knob(ring.context.y1), @knob(ring.context.y2)],
-       targets=[tw_chrom.w1a[ip6] == 0, tw_chrom.w1b[ip6] == 0,
-                tw_chrom.w2a[ip6] == 0, tw_chrom.w2b[ip6] == 0,
-                tw_chrom.w1a[end_7] == 0, tw_chrom.w1b[end_7] == 0,
-                tw_chrom.w2a[end_7] == 0, tw_chrom.w2b[end_7] == 0])
+optimize!(vary=[@knob(ring.context.xf[3]), @knob(ring.context.xd[3]),
+                @knob(ring.context.xf[4]), @knob(ring.context.xd[4]),
+                @knob(ring.context.x1), @knob(ring.context.x2),
+                @knob(ring.context.y1), @knob(ring.context.y2)],
+          targets=[tw_chrom.w1a[ip6] == 0, tw_chrom.w1b[ip6] == 0,
+                   tw_chrom.w2a[ip6] == 0, tw_chrom.w2b[ip6] == 0,
+                   tw_chrom.w1a[end_7] == 0, tw_chrom.w1b[end_7] == 0,
+                   tw_chrom.w2a[end_7] == 0, tw_chrom.w2b[end_7] == 0])

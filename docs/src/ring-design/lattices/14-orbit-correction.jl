@@ -58,7 +58,8 @@ for ele in ring.line
 end
 
 tw_orbit = TwissExpr(ring)
-match!(vary=[Knob(kicker, :Kn0L) for kicker in hkickers], minimize=tw_orbit.x[[bpm]])
+optimize!(vary=[Knob(kicker, :Kn0L) for kicker in hkickers],
+          minimize=sum(abs2, tw_orbit.x[[bpm]]))
 
 phase_trombone!(ring[tr_f]; phi1=DefExpr(c -> c.x1), phi2=DefExpr(c -> c.y1))
 phase_trombone!(ring[tr_r]; phi1=DefExpr(c -> c.x2), phi2=DefExpr(c -> c.y2))

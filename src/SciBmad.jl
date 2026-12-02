@@ -51,17 +51,15 @@ export  twiss,
         jac,
         phase_trombone!,
         TwissExpr,
-        LatticeExpr,
-        ExprVector,
         Knob,
         @knob,
         Target,
-        MatchProblem,
-        MatchResult,
-        match!,
+        OptimizeResult,
+        optimize!,
+        GN,
+        LM,
         undo!,
         value,
-        penalty,
         setknobs!,
         lazy,
         mean,
@@ -217,10 +215,10 @@ if Base.JLOptions().code_coverage == 0 && get(ENV, "JULIA_REGISTRYCI_AUTOMERGE",
     scalarize!(fodo)
     t0 = twiss(fodo, at=[])
     tw = TwissExpr(fodo)
-    match!(vary=[@knob(fodo.context.kqf), @knob(fodo.context.kqd)],
-           targets=[tw.q1 == t0.q1 + 0.01, tw.q2 == t0.q2 - 0.01, tw.beta1[qd] <= 100])
-    match!(vary=[@knob(fodo.context.ksf), @knob(fodo.context.ksd)],
-           targets=[tw.dq1 == 1, tw.dq2 == 1])
+    optimize!(vary=[@knob(fodo.context.kqf), @knob(fodo.context.kqd)],
+              targets=[tw.q1 == t0.q1 + 0.01, tw.q2 == t0.q2 - 0.01, tw.beta1[qd] <= 100])
+    optimize!(vary=[@knob(fodo.context.ksf), @knob(fodo.context.ksd)],
+              targets=[tw.dq1 == 1, tw.dq2 == 1])
     value(tw.beta1[qd]^2 - 5*mean(tw.alpha1[[b], :]))
   end
 end

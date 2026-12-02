@@ -28,8 +28,8 @@ Matching works the same way:
 
 ```python
 jl.seval("""
-match!(vary=[@knob(qff1.Kn1), @knob(qdf1.Kn1)],
-       targets=[tw_dsf.dx[end] == 0, tw_dsf.dpx[end] == 0])
+optimize!(vary=[@knob(qff1.Kn1), @knob(qdf1.Kn1)],
+          targets=[tw_dsf.dx[end] == 0, tw_dsf.dpx[end] == 0])
 """)
 jl.qff1.Kn1
 ```

@@ -87,12 +87,12 @@ targets = [tw_f.beta1[end] == tw_ssf.beta1[begin], tw_f.alpha1[end] == tw_ssf.al
 
 5. Run the match. A matching problem like this one can have several solutions: the knobs that make
    the targets hold are not unique. Which solution is found depends on the starting point and on
-   the method of the optimizer. From the strengths of the straight section, `match!` finds the
+   the method of the optimizer. From the strengths of the straight section, `optimize!` finds the
    solution of the Bmad version of this tutorial:
 
 ```{code-cell} julia
-match!(vary=[@knob(qff2.Kn1), @knob(qdf2.Kn1), @knob(qff3.Kn1), @knob(qdf3.Kn1)],
-       targets=targets)
+optimize!(vary=[@knob(qff2.Kn1), @knob(qdf2.Kn1), @knob(qff3.Kn1), @knob(qdf3.Kn1)],
+          targets=targets)
 ```
 
    The Levenberg-Marquardt method finds another solution (exercise 3).

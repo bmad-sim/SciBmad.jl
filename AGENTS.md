@@ -217,7 +217,8 @@ plainly what was not verified and what could be wrong. Never present unverified 
 - `src/match/`: matching and optimization (see "Matching" below). `expressions.jl`
   (`LatticeExpr` nodes, `Knob`/`@knob`, `TwissExpr` and its locations, `ExprVector`, `lazy`,
   `deriv`), `engine.jl` (`value`, `value_and_jacobian`: plan, seed, one `twiss` per
-  `TwissExpr`, extract, restore), `match.jl` (`Target`, `MatchProblem`, `match!`, `MatchResult`).
+  `TwissExpr`, extract, restore), `match.jl` (`Target`, `OptimizeProblem`, `optimize!`, `GN`,
+  `LM`, `OptimizeResult`).
 - `src/dynamic_aperture.jl`, `src/trombone.jl` (`phase_trombone!`: a `MapParams` map from the 
   linear normal form), `src/adv.jl` (`AmplitudeDependentValue`), `src/utils.jl` (`grad`, `jac`, `val`), 
   `src/experimental/` (submodule `Experimental`).
@@ -422,13 +423,45 @@ values kept alive for the save). With it off the kernels' native code is identic
 
 ### Matching (`src/match/`)
 
+- **Redesign settled with the maintainer (Dec 2 2026):** `optimize!` replaces `match!`
+  (removed), `minimize` holds objectives (the old least squares is `minimize=sum(abs2, exprs)`),
+  solver types `GN()`/`LM()` (later `CMAES()`), lazy sources `lazy_twiss`/`lazy_dynamic_aperture`
+  indexed like the real results (phase B). Plan, phases and verification:
+  `~/scibmad-handoff-optimize.md`. **Phase A (the API) is done** (Dec 2 2026, branch
+  `da-optimize`); bullets below that say `match!`, `MatchProblem` or `solver=:gauss_newton`
+  describe the same solvers, now `optimize!` with `GN()`/`LM()` and `OptimizeProblem`.
 - User level: `tw = TwissExpr(bl; twiss kwargs...)`; `tw.beta1[ele]` etc. are `LatticeExpr`s
-  (nothing is computed), arithmetic builds trees, `==`/`<=`/`>=` make `Target`s; `match!(vary=
-  [@knob(qf.Kn1), ...], targets=[...])`; `value(exprs)`, `value_and_jacobian(exprs, knobs)`;
-  `MatchProblem` gives `value(prob, x)`, `value_and_jacobian(prob, x)`, `penalty(prob, x)` for
-  other optimizers (checked with NonlinearSolve, Optim LBFGS, Metaheuristics DE). Everything has a
-  function form (`Knob(obj, :prop)`, `Target(expr, value)`) for a later Python wrapper. Docs:
-  `docs/src/optimize.md`.
+  (nothing is computed), arithmetic builds trees, `==`/`<=`/`>=` make `Target`s;
+  `optimize!(vary=[@knob(qf.Kn1), ...], targets=[...], minimize=..., solver=GN(), maxiter=50)`,
+  `optimize!(prob)`, `optimize!(res)` (continues with `res.solver`, `res.maxiter`);
+  `value(exprs)`, `value_and_jacobian(exprs, knobs)`. Exports (maintainer, Dec 2 2026):
+  `optimize!`, `GN`, `LM`, `OptimizeResult`, `Target`, `Knob`, `@knob`, `TwissExpr`, `lazy`,
+  `value`, `setknobs!`, `undo!`; not exported: `OptimizeProblem` (Optimization.jl has an
+  `OptimizationProblem`), `LatticeExpr`, `ExprVector` (engine internals), `residuals`,
+  `residuals_and_jacobian`, `penalty` (as `value_and_jacobian`). JuMP and Metaheuristics also
+  export `optimize!`: users of both qualify it (maintainer: fine). For other optimizers
+  `SciBmad.OptimizeProblem` gives `value(prob, x) -> (f, g)` (objective values; per target g =
+  weight × (distance − tol), met where g ≤ 0; `Inf` where the evaluation fails, but a complex
+  objective is an error) and, for least-squares problems, `residuals`, `residuals_and_jacobian`,
+  `penalty` (checked with NonlinearSolve, Optim LBFGS, Metaheuristics DE). Everything has a
+  function form (`Knob(obj, :prop)`, `Target(expr, value)`) for a later Python wrapper. Docs: the
+  "Optimization" section, `docs/src/optimize.md` (first match, quantities, derivatives),
+  `optimize-setup.md` (targets, objectives, knobs, solvers), `optimize-applications.md` (orbit
+  correction, LOCO, open lines), `optimize-external.md` (other optimizers, how it works).
+- Least squares (phase A): GN and LM take targets and at most one objective that is a sum of
+  squares. There is no node type for it: `sum(f, a::AbstractArray{<:LatticeExpr})` is
+  `sum(map(f, a))`, so `sum(abs2, v)` is `_Call(_esum, [_Call(_eabs2, [e])...])` (the same tree,
+  and bitwise the same value, as the old `sum(map(abs2, v))`), and `_sum_of_squares` recognizes
+  it, `abs2(e)`, and `c*`, `*c`, `/c` with a finite `c > 0` (residuals √c·e). Anything else (a
+  vector `minimize`, two objectives, `-sum`, `sum + 1`, `sum(abs, …)`, `0*sum`) is an error of
+  `_least_squares` before any knob is set. `OptimizeResult.values` holds the target values, then
+  the objective (c times the sum of the squared terms from the last evaluation). Verified: 188
+  benchmark results (33 problems × GN/LM × reuse on/off, 8 sequences of 5 steps, the docs'
+  orbit loop, 3 continuations; scripts were in the session scratch) bitwise equal to `match!`
+  with `minimize=sum(abs2, old)`; the tutorial chain to chapter 14 bitwise (14,308 element
+  strengths and context variables); negative controls on the testset (no √c: 10 fail; c ≤ 0
+  accepted: 4; g without tol: 2; objective without c: 1). The docs' comments `3e-15` and `8e-13`
+  were stale on `main` already (4.5e-15, 4e-12 there too; updated).
 - Engine (`_evaluate_once`): collect the leaves per `TwissExpr` (dependencies such as
   `a_initial=tw.a[end]` first); the knobs that carry derivatives are those varied (order 1) plus
   those of `deriv` (their own orders); one Descriptor for all `twiss` calls with **all six
@@ -501,12 +534,9 @@ values kept alive for the save). With it off the kernels' native code is identic
   ESR tunes 5 vs 4+5; a tune with max β <= 6: met vs not met; three problems neither solves. It
   evaluates the residual at the trial point and then residual and Jacobian again at the same
   point; it has no bounds and no step limits.
-- `solver` takes `:gn`/`:lm` as short for `:gauss_newton`/`:levenberg_marquardt` (maintainer,
-  Dec 1 2026; the docs use the short names). `MatchResult.settings` holds the settings of the
-  call (solver normalized to the long name, `maxiter`, `rcond`, `reuse_jacobian`,
-  `final_jacobian`; not `verbose`), and `match!(res; kw...)` continues with them, `kw`
-  overriding (before, it fell back to the defaults: an LM match continued with GN). The display
-  names the solver. Test in "match!" (old forwarding: 4 fail); the 29 matches bitwise unchanged.
+- (Before phase A, Dec 1 2026: `solver` took `:gn`/`:lm` and `MatchResult.settings` held the
+  settings for `match!(res)`. Now the solver object holds them and `OptimizeResult` stores it and
+  `maxiter`.)
 - `match!` defaults to the own method below (`solver=:gauss_newton`, maintainer's decision Nov
   23 2026); BatchSolve's `levenberg_marquardt!` is `solver=:levenberg_marquardt`. Evidence: on the
   11 problems of the "match!" test set plus ESR tunes and the four-quadrupole waist, Gauss-Newton
