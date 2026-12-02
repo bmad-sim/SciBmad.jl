@@ -251,14 +251,18 @@ whatever kernel it defaults to.
   records the Julia version the build dependencies were resolved against, and the
   release workflow installs exactly the versions it pins.
 
-- **A conda publish deletes the previous release from anaconda.org.** The channel's
-  storage quota is about 10 GiB and a release is about 4-5 GiB, so only two fit, and a
-  push that would lift the storage over the limit fails with `402 Payment Required` after
-  every platform has built, leaving a version on the channel with no files under it (Issue
-  #32). So the `Remove older releases` step of the conda workflow deletes every other
-  `scibmad` version, using the workflow's organization token, before uploading. Tick
-  `keep_old_releases` when running the workflow to skip this. Deleted files cannot be
-  recovered; a run's packages stay available as workflow artifacts for five days.
+- **A conda publish keeps the previous release on anaconda.org and deletes older ones.**
+  The channel's storage quota is about 10 GiB and a release is about 4-5 GiB, so only two
+  fit. A push that would lift the storage over the limit fails with `402 Payment Required`
+  after every platform has built, and leaves a version on the channel with no files under
+  it (Issue #32). The conda workflow therefore deletes everything older than the previous
+  release before uploading, using its organization token. If several old versions are
+  there, the one kept is the newest of those with the most platforms.
+
+  To drop the previous release as well, tick `remove_previous_release` when running the
+  workflow. That happens after the upload, and only if the new release has every platform
+  the previous one has. Creating a GitHub release also publishes, and always keeps the
+  previous release. Deleted files cannot be recovered.
 
 - In GitHub under the `Actions` menu, press `Build Release Assets` and then `Run workflow`. 
   To have the bundles attached to a release, put the tag of an existing release in the optional

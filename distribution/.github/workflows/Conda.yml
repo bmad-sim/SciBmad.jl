@@ -32,8 +32,8 @@ on:
         required: false
         default: ''
         type: string
-      keep_old_releases:
-        description: 'Keep earlier scibmad versions on anaconda.org (by default a publish deletes them first, to stay under the storage limit)'
+      remove_previous_release:
+        description: 'After a complete upload, also delete the previous release from anaconda.org (by default it is kept, and only older ones are deleted). Cannot be undone.'
         required: false
         default: false
         type: boolean
@@ -321,17 +321,17 @@ jobs:
       - name: Install rattler-build
         run: pixi global install rattler-build
 
-      # The channel's storage limit holds about one release (five platforms at
-      # 0.6-1.3 GB each), so every other version is deleted before uploading, as
-      # the README asks maintainers to do by hand. Done with the same org token as
-      # the upload, so it needs no maintainer login. The version being published is
-      # never deleted, so a republish with `artifacts_from_run` keeps the files that
-      # already made it. Deleting comes first because the upload would otherwise run
-      # out of space; if the upload then fails, the channel is left without a
-      # release until it is republished. Deleted files cannot be recovered, but the
-      # packages of any run are kept as workflow artifacts for five days.
-      - name: Remove older releases
-        if: github.event.inputs.keep_old_releases != 'true'
+      # The channel holds two releases (issue #32): the one being published and the
+      # previous one, which stays so that people can go back to it. Anything older is
+      # deleted here, before the upload, because a third release does not fit. The
+      # channel is therefore never without a complete release, even if the upload
+      # fails. Uses the same org token as the upload, so it needs no maintainer login.
+      #
+      # "Previous" is the highest version among those with the most platforms, so that
+      # what a failed or single-platform publish left behind is not kept in place of a
+      # complete release. A failed upload can leave a version with no files at all.
+      - name: Delete releases older than the previous one
+        id: cleanup
         env:
           TOKEN: ${{ secrets.ANACONDA_API_TOKEN }}
         run: |
@@ -348,19 +348,33 @@ jobs:
             exit 1
           fi
           echo "Publishing $new"
-          # A 404 means the package is not on the channel yet: nothing to delete.
-          old=$(curl -sf https://api.anaconda.org/package/bmad-sim/scibmad \
-            | jq -r '.versions[]' | grep -vxF "$new" || true)
-          if [ -z "$old" ]; then
-            echo "No other versions on the channel"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+
+          code=$(curl -sS -o channel.json -w '%{http_code}' \
+            https://api.anaconda.org/package/bmad-sim/scibmad)
+          if [ "$code" = 404 ]; then
+            echo "scibmad is not on the channel yet; nothing to delete"
             exit 0
+          elif [ "$code" != 200 ]; then
+            echo "::error::Could not list the channel (HTTP $code); not deleting or uploading anything."
+            exit 1
           fi
+
+          previous=$(jq -r --arg new "$new" '
+              [.files[] | select(.version != $new)] | group_by(.version)[]
+              | "\([.[].attrs.subdir] | unique | length) \(.[0].version)"' channel.json \
+            | sort -k1,1n -k2,2V | tail -n 1 | cut -d' ' -f2)
+          echo "Keeping ${previous:-no previous release}"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+
+          jq -r --arg new "$new" --arg previous "$previous" \
+              '.versions[] | select(. != $new and . != $previous)' channel.json > old.txt
           while IFS= read -r v; do
             echo "Deleting scibmad $v from anaconda.org"
             enc=$(jq -rn --arg v "$v" '$v|@uri')
             curl -sS --fail-with-body -X DELETE -H "Authorization: token $TOKEN" \
               "https://api.anaconda.org/release/bmad-sim/scibmad/$enc"
-          done <<< "$old"
+          done < old.txt
 
       # ANACONDA_API_TOKEN must be an org-scoped token for `bmad-sim` with
       # "Allow write access to the API site" enabled. Create it under the
@@ -404,3 +418,26 @@ jobs:
             # deliberately. --force was useful only while the channel was empty.
             rattler-build upload anaconda --owner bmad-sim "$pkg"
           done
+
+      # Only on request, and only after the upload, so that the previous release is
+      # still there if the upload fails. Refuses if the new release lacks a platform
+      # the previous one has, e.g. when only one target was built.
+      - name: Delete the previous release
+        if: github.event.inputs.remove_previous_release == 'true' && steps.cleanup.outputs.previous != ''
+        env:
+          TOKEN: ${{ secrets.ANACONDA_API_TOKEN }}
+          NEW: ${{ steps.cleanup.outputs.new }}
+          PREVIOUS: ${{ steps.cleanup.outputs.previous }}
+        run: |
+          curl -sS --fail -o channel.json https://api.anaconda.org/package/bmad-sim/scibmad
+          lacking=$(jq -r --arg new "$NEW" --arg previous "$PREVIOUS" '
+              def subdirs($v): [.files[] | select(.version == $v) | .attrs.subdir] | unique;
+              subdirs($previous) - subdirs($new) | join(", ")' channel.json)
+          if [ -n "$lacking" ]; then
+            echo "::error::Not deleting $PREVIOUS: $NEW is not on the channel for $lacking"
+            exit 1
+          fi
+          echo "Deleting scibmad $PREVIOUS from anaconda.org"
+          enc=$(jq -rn --arg v "$PREVIOUS" '$v|@uri')
+          curl -sS --fail-with-body -X DELETE -H "Authorization: token $TOKEN" \
+            "https://api.anaconda.org/release/bmad-sim/scibmad/$enc"
