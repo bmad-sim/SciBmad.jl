@@ -1537,12 +1537,16 @@ docs_language=python`, done by `docs/build.py`), with a "Julia | Python" switch 
   `lattices/05-ring.jl` -> `lattices/ch05_ring.py`, `examples/julia/` -> `examples/python/`).
 - The Python examples follow PySciBmad's rules (`docs/src/python.md`): `import scibmad as sb`,
   `with sb.elements():`, `sb.Knob(qf, "Kn1")`, `res.x(turn=3)`, `-1` for `end`, `0:1.23` for an
-  s-range, `"exit"` for `:exit`, `sb.match`, NumPy, Matplotlib (`matplotlib.figure.Figure`, which
-  a notebook shows once when it is the cell's value), `np.random.default_rng` (not Julia's RNG;
-  no prose quotes the random numbers).
+  s-range, `"exit"` for `:exit`, `sb.optimize`, `sb.sum(sb.abs2, exprs)` for a sum of squares,
+  NumPy, Matplotlib (`matplotlib.figure.Figure`, which a notebook shows once when it is the cell's
+  value), `np.random.default_rng` (not Julia's RNG; no prose quotes the random numbers), except
+  where the result must equal Julia's: `CMAES(rng=sb.julia.package("Random").Xoshiro(1))`.
 - Check a page's Python version by running its cells as a notebook would, against the Julia
   output: every page and the whole Ring Design tutorial gave the Julia numbers (bitwise where
-  compared: the chapter 14 lattice, all matched knobs and columns). Recipe (scratch scripts):
+  compared: the chapter 14 lattice, all matched knobs and columns; Dec 2 2026, for 0.9: every
+  number the Python cells print appears in the Julia output of the same cell, to the digits
+  shown, on the optimization pages (CMAES runs with `Xoshiro(1)` included), the dynamic
+  aperture, quickstart, parametric normal form and tutorial pages). Recipe (scratch scripts):
   apply `transform(text, "python")` of the extension, `exec` each python cell, `eval` the last
   expression; and build both versions with Sphinx without execution (no warnings besides the
   docstring lookups).
@@ -1584,6 +1588,16 @@ docs_language=python`, done by `docs/build.py`), with a "Julia | Python" switch 
   (`SciBmad-Distribution/meta/patches/PythonCall`: `src/Core/stdlib.jl`, `ROOT_DIR` baked in;
   `src/C/C.jl`, no bundled Python when embedded). Tested on a hard-linked copy of the installed
   0.6 distribution.
+- 0.9 (Dec 2 2026, PySciBmad branch `scibmad-0.9`): `sb.optimize` (alias of `optimize!`;
+  `sb.match` is gone with `match!`). Keyword arguments and properties named like a Python
+  keyword take a trailing underscore (PEP 8), `sb.CMAES(lambda_=8)` (`_julia_name` in
+  `_core.py`). The quantities of a lazy dynamic aperture (`_DAExprColumn`, e.g. `lda.area`) are
+  arrays for Python (`LAZY_ARRAY` in `_glue.jl`), so they index from 0 like the NumPy arrays of
+  `dynamic_aperture`'s result (`lda.area[0]` is `da.area[0]`); before, they took Julia's indexes.
+  SciBmad takes for Python: fidelity levels as dictionaries with String keys (`_fidelity_level`),
+  `CMAES(weights=...)` as a matrix with a weight vector per row (a Python list of lists is a
+  matrix). `pareto_front(res).index` holds Julia row numbers of the archive (from 1): the docs
+  use `.x` and `.f` (decision to confirm with the other index-like values above).
 - Tests: `PySciBmad/tests` (each feature against Julia), with `SCIBMAD_JULIA`/`SCIBMAD_PROJECT`
   pointing to a Julia project with the dev'd packages and PythonCall. In this sandbox, Pkg
   operations that need the network hang when run in the background: run them in the foreground.
