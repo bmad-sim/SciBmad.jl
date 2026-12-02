@@ -4,9 +4,9 @@
 """
     LatticeExpr
 
-An expression of lattice quantities: a quantity of a [`TwissExpr`](@ref) (`tw.beta1[ele]`), a
+An expression of lattice quantities: a quantity of a [`lazy_twiss`](@ref) (`tw.beta1[ele]`), a
 [`Knob`](@ref), or arithmetic and functions of them (`tw.beta1[ele]^2 - 5*mean(tw.alpha1[ele, :])`).
-It is computed by [`value`](@ref), [`SciBmad.value_and_jacobian`](@ref) or [`match!`](@ref).
+It is computed by [`value`](@ref), [`SciBmad.value_and_jacobian`](@ref) or [`optimize!`](@ref).
 """
 abstract type LatticeExpr end
 
@@ -15,20 +15,25 @@ Base.broadcastable(e::LatticeExpr) = Ref(e)
 Base.isequal(a::LatticeExpr, b::LatticeExpr) = a === b
 
 """
-    Knob(obj, property; lower=-Inf, upper=Inf, step=Inf, name)
-    Knob(obj, property, index; lower=-Inf, upper=Inf, step=Inf, name)
-    Knob(get, set; lower=-Inf, upper=Inf, step=Inf, name="knob")
+    Knob(obj, property; lower=-Inf, upper=Inf, step=Inf, periodic=false, name)
+    Knob(obj, property, index; lower=-Inf, upper=Inf, step=Inf, periodic=false, name)
+    Knob(get, set; lower=-Inf, upper=Inf, step=Inf, periodic=false, name="knob")
     @knob obj.property lower=... upper=...
     @knob obj.property[index] lower=... upper=...
 
 Something that can be varied: the `property` of `obj` (a `LatElement`, a `Context`, a
 `Controller`, or anything else with `obj.property` to get and set a number), or a pair of
-functions `get()` and `set(value)`. `lower` and `upper` are the bounds used by `match!` and
-`step` the largest change per iteration.
+functions `get()` and `set(value)`. `lower` and `upper` are the bounds used by `optimize!`
+([`CMAES`](@ref) needs finite ones), and `step` the largest change per iteration of [`GN`](@ref)
+and [`LM`](@ref).
+
+A `periodic` knob (e.g. a phase advance) has the same effect at `x` and at `x + (upper - lower)`:
+it is set to its value wrapped into `[lower, upper)`, which must both be finite, and the solvers
+move it across a bound instead of stopping there.
 
 If the property is a vector of numbers (e.g. a variable of a `Context` holding the strengths of
 several correctors), the knob stands for one knob per entry, named `property[1]`,
-`property[2]`, ..., with the same bounds: `match!`, `value_and_jacobian` and `setknobs!` vary
+`property[2]`, ..., with the same bounds: `optimize!`, `value_and_jacobian` and `setknobs!` vary
 each entry. `index` (or `@knob obj.property[index]`) is one entry alone.
 
 A `Knob` is also a [`LatticeExpr`](@ref), so it can be used in expressions and targets.
@@ -54,16 +59,22 @@ struct Knob <: LatticeExpr
   lower::Float64
   upper::Float64
   step::Float64
+  periodic::Bool
+  function Knob(obj, prop, index, get, set, name, lower, upper, step, periodic)
+    lower <= upper || error("Knob $name: lower must be <= upper")
+    periodic && !(isfinite(lower) && isfinite(upper) && lower < upper) &&
+      error("Knob $name: a periodic knob needs finite bounds lower < upper")
+    return new(obj, prop, index, get, set, name, lower, upper, step, periodic)
+  end
 end
 
 function Knob(obj, prop::Union{Symbol,AbstractString}, index::Integer=0; lower=-Inf, upper=Inf,
-              step=Inf, name=_knob_name(obj, Symbol(prop), index))
-  lower <= upper || error("Knob $name: lower must be <= upper")
-  return Knob(obj, Symbol(prop), Int(index), nothing, nothing, name, lower, upper, step)
+              step=Inf, periodic::Bool=false, name=_knob_name(obj, Symbol(prop), index))
+  return Knob(obj, Symbol(prop), Int(index), nothing, nothing, name, lower, upper, step, periodic)
 end
-function Knob(get::Function, set::Function; lower=-Inf, upper=Inf, step=Inf, name="knob")
-  lower <= upper || error("Knob $name: lower must be <= upper")
-  return Knob(nothing, nothing, 0, get, set, name, lower, upper, step)
+function Knob(get::Function, set::Function; lower=-Inf, upper=Inf, step=Inf,
+              periodic::Bool=false, name="knob")
+  return Knob(nothing, nothing, 0, get, set, name, lower, upper, step, periodic)
 end
 Knob(p::Pair; kwargs...) = Knob(p.first, p.second; kwargs...)
 Knob(k::Knob) = k
@@ -100,12 +111,19 @@ function _setknob!(k::Knob, v)
   end
   return nothing
 end
+# The value x of the knob k wrapped into [lower, upper) if k is periodic (unchanged if inside)
+function _wrap(k::Knob, x)
+  (!k.periodic || k.lower <= x < k.upper) && return x
+  y = k.lower + mod(x - k.lower, k.upper - k.lower)
+  return y < k.upper ? y : oftype(y, k.lower) # (mod(-1e-17, 1.0) rounds up to 1.0)
+end
+
 _sameknob(a::Knob, b::Knob) = isnothing(a.prop) ? a.set === b.set :
                               (a.obj === b.obj && a.prop === b.prop && a.index == b.index)
 
 """
-    @knob obj.property [lower=...] [upper=...] [step=...] [name=...]
-    @knob obj.property[index] [lower=...] [upper=...] [step=...] [name=...]
+    @knob obj.property [lower=...] [upper=...] [step=...] [periodic=...] [name=...]
+    @knob obj.property[index] [lower=...] [upper=...] [step=...] [periodic=...] [name=...]
 
 The same as `Knob(obj, :property; lower=..., upper=..., step=..., name=...)`, or with `index`,
 `Knob(obj, :property, index; ...)`.
@@ -143,19 +161,19 @@ struct _Getter <: LatticeExpr
 end
 
 """
-    TwissExpr(bl::Beamline; kwargs...)
+    lazy_twiss(bl::Beamline; kwargs...)
 
-The quantities of `twiss(bl; kwargs...)` as expressions ([`LatticeExpr`](@ref)), computed only
-when they are needed (by [`value`](@ref), [`SciBmad.value_and_jacobian`](@ref) or [`match!`](@ref)), and
-then only at the locations used. `kwargs` are those of `twiss` (`rf_on`, `a_initial`, `spin`,
-`delta0`, ...) except `at`, `cols`, `base_cols`, `as_taylor_series` and `GTPSA_descriptor`, which
-are set from the expressions. The truncation orders are chosen from the quantities used; `order`
-can be given to use a higher one.
+The quantities of `twiss(bl; kwargs...)` as expressions ([`SciBmad.LatticeExpr`](@ref)), computed
+only when they are needed (by [`value`](@ref), [`SciBmad.value_and_jacobian`](@ref) or
+[`optimize!`](@ref)), and then only at the locations used. Returns a `SciBmad.TwissExpr`.
+`kwargs` are those of `twiss` (`rf_on`, `a_initial`, `spin`, `delta0`, ...) except `at`, `cols`,
+`base_cols`, `as_taylor_series` and `GTPSA_descriptor`, which are set from the expressions. The
+truncation orders are chosen from the quantities used; `order` can be given to use a higher one.
 
-`a_initial` may be the `a` of another `TwissExpr`, e.g. `TwissExpr(line; a_initial=tw.a[end])`,
+`a_initial` may be the `a` of another lazy twiss, e.g. `lazy_twiss(line; a_initial=tw.a[end])`,
 to continue the lattice functions of another beamline. `initial` may be a `Context`, whose variables
 can then be knobs, e.g. to match the Twiss parameters at the start of a line:
-`ini = Context(beta1=10.0, beta2=10.0)`, `TwissExpr(line; initial=ini)`, `@knob(ini.beta1)`.
+`ini = Context(beta1=10.0, beta2=10.0)`, `lazy_twiss(line; initial=ini)`, `@knob(ini.beta1)`.
 
 ## Quantities
 - Summary values: `tw.q1`, `tw.q2`, `tw.q3`, `tw.etac`, `tw.alphac`, `tw.qspin`, `tw.damp1`, ...
@@ -183,24 +201,31 @@ The same as for the columns of the result of `twiss` (see [`TwissColumn`](@ref))
 Vectors are elementwise: `tw.beta1["q*"]^2`, `tw.beta1["q*"] <= 30` (one target per element),
 with `sum`, `mean`, `maximum`, `minimum` and `norm`.
 """
+function lazy_twiss(bl::Beamline; order::Integer=0, chrom::Integer=0, kwargs...)
+  for k in (:at, :cols, :base_cols, :as_taylor_series, :GTPSA_descriptor)
+    haskey(kwargs, k) && error("lazy_twiss sets `$k` itself from the expressions used")
+  end
+  return TwissExpr(bl, Dict{Symbol,Any}(kwargs), max(order, chrom))
+end
+
+# The result of lazy_twiss
 struct TwissExpr
   bl::Beamline
   kwargs::Dict{Symbol,Any}
   order::Int
 end
 
-function TwissExpr(bl::Beamline; order::Integer=0, chrom::Integer=0, kwargs...)
-  for k in (:at, :cols, :base_cols, :as_taylor_series, :GTPSA_descriptor)
-    haskey(kwargs, k) && error("TwissExpr sets `$k` itself from the expressions used")
-  end
-  return TwissExpr(bl, Dict{Symbol,Any}(kwargs), max(order, chrom))
-end
-
 const _TWISS_SUMMARY = (:q1, :q2, :q3, :etac, :alphac, :qspin, :damp1, :damp2, :damp3)
+
+# A quantity of a source (a lazily computed result, such as a TwissExpr). A source has
+# _source(leaf), _source_inputs (its keyword arguments that are expressions, computed first),
+# _source_order (the phase space order it needs), _source_beamlines, _leaf_vector and
+# _run_group! (engine.jl)
+abstract type _Leaf <: LatticeExpr end
 
 # A quantity of a TwissExpr: a summary value (index 0), or a column at the beginning of the
 # element `index` (-1: the end of the beamline) plus `step` integration steps
-struct _TwissLeaf <: LatticeExpr
+struct _TwissLeaf <: _Leaf
   tw::TwissExpr
   col::String
   index::Int
@@ -212,6 +237,11 @@ struct _TwissExprColumn
   tw::TwissExpr
   col::String
 end
+
+_source(l::_TwissLeaf) = l.tw
+_source_inputs(tw::TwissExpr) = values(getfield(tw, :kwargs))
+_source_beamlines(tw::TwissExpr) = (getfield(tw, :bl),)
+_leaf_vector(::TwissExpr) = _TwissLeaf[]
 
 Base.propertynames(tw::TwissExpr) = [_TWISS_SUMMARY..., :dq1, :dq2,
   (Symbol(k) for k in keys(_TWISS_FCN_MAP) if !(k in ("index", "name", "kind")))...]
@@ -268,9 +298,10 @@ function _col_order(col)
       end
     end
   end
-  error("TwissExpr has no quantity `$col`. See the `twiss` docstring for the columns.")
+  error("A lazy twiss has no quantity `$col`. See the `twiss` docstring for the columns.")
 end
 
+_source_order(tw::TwissExpr, leaves) = max(getfield(tw, :order), maximum(_leaf_order, leaves))
 function _leaf_order(l::_TwissLeaf)
   if l.index == 0
     # (the degree of the map terms that give the term, as in _adv_get: the spin tune comes from the
@@ -308,7 +339,7 @@ Base.lastindex(c::_TwissExprColumn, d...) = _part(c)[2]
     ExprVector
 
 A vector of [`LatticeExpr`](@ref)s with elementwise arithmetic and comparisons, as returned by a
-[`TwissExpr`](@ref) column indexed with several locations.
+[`lazy_twiss`](@ref) column indexed with several locations.
 """
 struct ExprVector <: AbstractVector{LatticeExpr}
   v::Vector{LatticeExpr}
@@ -413,6 +444,8 @@ function _nonempty(a)
   return Any[a...]
 end
 Base.sum(a::AbstractArray{<:LatticeExpr}) = _Call(_esum, _nonempty(a))
+# (so that sum(abs2, exprs) is a sum of squares that optimize! can read, see _sum_of_squares)
+Base.sum(f, a::AbstractArray{<:LatticeExpr}) = sum(map(f, a))
 Base.maximum(a::AbstractArray{<:LatticeExpr}) = _Call(_emax, _nonempty(a))
 Base.minimum(a::AbstractArray{<:LatticeExpr}) = _Call(_emin, _nonempty(a))
 Statistics.mean(a::AbstractArray{<:LatticeExpr}) = sum(a)/length(a)
@@ -440,6 +473,12 @@ function Base.show(io::IO, c::_Call)
     _show_arg(io, c.args[1])
     print(io, c.f === (^) ? "^" : " $(c.f) ")
     _show_arg(io, c.args[2])
+  elseif c.f === _esum && all(a -> a isa _Call && a.f === _eabs2, c.args)
+    # (a sum of squares, as it is written)
+    print(io, "sum(abs2, [")
+    terms = [a.args[1] for a in c.args]
+    length(terms) > 4 ? print(io, terms[1], ", …, ", terms[end]) : join(io, terms, ", ")
+    print(io, "])")
   elseif length(c.args) > 4
     print(io, _fname(c.f), "(", c.args[1], ", …, ", c.args[end], ")")
   else

@@ -35,7 +35,7 @@ page describes what Python writes differently, and why.
 | `tw.beta1[(0, 1.23)]` | `tw.beta1[0:1.23]` | an s-range is a slice of floats (a tuple in brackets would be two indexes) |
 | `tw.beta1[2:4]` | `tw.beta1[2:5]` | a Python slice does not include its stop |
 | `:exit`, `rawget(qf, :Kn1)` | `"exit"`, `sb.rawget(qf, "Kn1")` | strings are Symbols where a function needs one (or `sb.Symbol("exit")`) |
-| `match!`, `push!` | `sb.match`, `sb.push_` | `f!` is `f_`; `match`, `undo`, `setknobs`, `phase_trombone`, `scalarize` also have their name without `!` |
+| `optimize!`, `push!` | `sb.optimize_`, `sb.push_` | `f!` is `f_`; `undo`, `setknobs`, `phase_trombone`, `scalarize` also have their name without `!` |
 | `true`, `false`, `nothing` | `True`, `False`, `None` | |
 | `[1e-3 0 0 0 0 0]` | `[[1e-3, 0, 0, 0, 0, 0]]` | a list of lists of numbers, or a NumPy array, is a matrix |
 | `(beta1=10, alpha1=0)` | `dict(beta1=10, alpha1=0)` | |
@@ -71,12 +71,12 @@ start at 0 as always in Python: `fodo[[d]][0]` is the first placement of `d`.
 ## Values and Operators
 
 A SciBmad value without a Python equivalent (an element, a beamline, a `twiss` result, a Taylor
-series, an expression of `TwissExpr`, ...) is a proxy of the Julia value. Its attributes are the
+series, an expression of a lazy twiss, ...) is a proxy of the Julia value. Its attributes are the
 Julia properties (`ele.Kn1`, also to set them), `repr` and Jupyter show it as Julia does,
 `help(sb.twiss)` shows the Julia documentation, and `dir()` lists the properties.
 
 The operators of SciBmad's own values are Julia's, so that Taylor series, deferred expressions,
-time-dependent parameters, batch parameters and the expressions of `TwissExpr` combine as in
+time-dependent parameters, batch parameters and the expressions of a lazy twiss combine as in
 Julia: `1e-4*np.sin(1e6*sb.Time())` is a time-dependent parameter, and `tw.q1 == 0.25` a target.
 NumPy's functions (`np.sin`, `np.sqrt`, ...) of these values are the Julia functions. A
 comparison of expressions is a target, not a truth value: `0.1 <= tw.q1 <= 0.3` is an error
@@ -85,7 +85,7 @@ comparison of expressions is a target, not a truth value: `0.1 <= tw.q1 <= 0.3` 
 The columns of `twiss` and `track` results behave as NumPy arrays of their values in arithmetic
 (`tw.dx / np.sqrt(tw.beta1)`), with NumPy (`np.max(tw.beta1)`), and with Matplotlib
 (`plt.plot(tw.s, tw.beta1)`); `np.asarray(tw.beta1)` is the array. Julia's functions such as
-`sb.maximum` and `sb.mean` act on expressions of `TwissExpr`, which NumPy cannot.
+`sb.maximum`, `sb.sum` and `sb.mean` act on expressions of a lazy twiss, which NumPy cannot.
 
 Errors in Julia are raised as `sb.JuliaError` with Julia's message, also as the matching Python
 exception (`IndexError`, `KeyError`, `TypeError`, `ValueError`, `AttributeError`, ...).
@@ -102,8 +102,8 @@ does more with the variables, for example `math.sin(c.kq)` or an `if` on them, i
 Julia every time instead, which is much slower and works only on the CPU (with a
 `PerformanceWarning`).
 
-Python functions given to SciBmad elsewhere (`fodo[lambda e: ...]`, targets as a function of a
-`TwissExpr`, `sb.lazy(f)`, function knobs) are called from Julia, with the arguments as proxies.
+Python functions given to SciBmad elsewhere (`fodo[lambda e: ...]`, `sb.lazy(f)`, function knobs)
+are called from Julia, with the arguments as proxies.
 
 (python.gpu)=
 ## GPUs
@@ -148,4 +148,4 @@ These follow from Python and Julia themselves, and are not expected to change:
 - **New Julia functionality** is available in Python as soon as SciBmad has it, with the rules
   of this page. Only two of them could change meaning if SciBmad changed: a call of a value that
   cannot be called is indexing (if a type of result became callable, `x(...)` would call it),
-  and the names without `!` above (`sb.match` stays `match!`).
+  and the names without `!` above (`sb.undo` stays `undo!`).

@@ -12,6 +12,7 @@ using Reexport
   using TPSAInterface: TPSAInterface as TI
   using DifferentiationInterface: DifferentiationInterface as DI
   using Statistics: Statistics, mean
+  using Random: Random, AbstractRNG
   using LinearAlgebra,
         DataFrames,
         OrderedCollections,
@@ -34,6 +35,7 @@ const BTBL = Base.get_extension(BeamTracking, :BeamTrackingBeamlinesExt)
 export  twiss, 
         find_closed_orbit,
         dynamic_aperture,
+        DynamicAperture,
         batch_dynamic_aperture,
         track,
         track_spin,
@@ -50,18 +52,19 @@ export  twiss,
         val,
         jac,
         phase_trombone!,
-        TwissExpr,
-        LatticeExpr,
-        ExprVector,
+        lazy_twiss,
+        lazy_dynamic_aperture,
         Knob,
         @knob,
         Target,
-        MatchProblem,
-        MatchResult,
-        match!,
+        OptimizeResult,
+        optimize!,
+        GN,
+        LM,
+        CMAES,
+        pareto_front,
         undo!,
         value,
-        penalty,
         setknobs!,
         lazy,
         mean,
@@ -91,6 +94,8 @@ include("trombone.jl")
 include("match/expressions.jl")
 include("match/engine.jl")
 include("match/match.jl")
+include("match/da_source.jl")
+include("match/cmaes.jl")
 
 # Only precompile when not processing code coverage, and not during General registry
 # AutoMerge checks (the workload exceeds the memory of the AutoMerge CI runners).
@@ -216,12 +221,17 @@ if Base.JLOptions().code_coverage == 0 && get(ENV, "JULIA_REGISTRYCI_AUTOMERGE",
     # Matching: tunes and a beta function with the quadrupoles, chromaticities with the sextupoles
     scalarize!(fodo)
     t0 = twiss(fodo, at=[])
-    tw = TwissExpr(fodo)
-    match!(vary=[@knob(fodo.context.kqf), @knob(fodo.context.kqd)],
-           targets=[tw.q1 == t0.q1 + 0.01, tw.q2 == t0.q2 - 0.01, tw.beta1[qd] <= 100])
-    match!(vary=[@knob(fodo.context.ksf), @knob(fodo.context.ksd)],
-           targets=[tw.dq1 == 1, tw.dq2 == 1])
+    tw = lazy_twiss(fodo)
+    optimize!(vary=[@knob(fodo.context.kqf), @knob(fodo.context.kqd)],
+              targets=[tw.q1 == t0.q1 + 0.01, tw.q2 == t0.q2 - 0.01, tw.beta1[qd] <= 100])
+    optimize!(vary=[@knob(fodo.context.ksf), @knob(fodo.context.ksd)],
+              targets=[tw.dq1 == 1, tw.dq2 == 1])
     value(tw.beta1[qd]^2 - 5*mean(tw.alpha1[[b], :]))
+    # CMA-ES with a linear target (repaired) and a constraint
+    kf = fodo.context.kqf
+    kk = @knob(fodo.context.kqf, lower=0.9*kf, upper=1.1*kf)
+    optimize!(vary=[kk], targets=[kk <= 1.05*kf, tw.q1 <= t0.q1 + 0.02], minimize=tw.beta1[qd],
+              solver=CMAES(rng=Random.Xoshiro(0), lambda=4), maxiter=2)
   end
 end
 end # if Base.JLOptions().code_coverage == 0

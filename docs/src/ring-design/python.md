@@ -16,8 +16,8 @@ tw = sb.twiss(cell_af)
 beta1 = np.asarray(tw.beta1)  # The column as a NumPy array
 tw.q1                         # A summary value
 
-sb.match(vary=[sb.Knob(qff1, "Kn1"), sb.Knob(qdf1, "Kn1")],
-         targets=[tw_dsf.dx[-1] == 0, tw_dsf.dpx[-1] == 0])
+sb.optimize_(vary=[sb.Knob(qff1, "Kn1"), sb.Knob(qdf1, "Kn1")],
+             targets=[tw_dsf.dx[-1] == 0, tw_dsf.dpx[-1] == 0])
 ```
 
 What Python writes differently from Julia (for example `res.x(turn=3)` for Julia's

@@ -143,13 +143,13 @@ ir_r = sb.Beamline(ipr, species_ref=electron, pc_ref=pc_ref)
    forward straight section cell. IPR starts with the lattice functions at the end of IPF:
 
 ```{code-cell} julia
-tw_ipf = TwissExpr(ir_f, a_initial=tw_ssf.a[end])
-tw_ipr = TwissExpr(ir_r, a_initial=tw_ipf.a[end])
+tw_ipf = lazy_twiss(ir_f, a_initial=tw_ssf.a[end])
+tw_ipr = lazy_twiss(ir_r, a_initial=tw_ipf.a[end])
 ```
 
 ```{code-cell} python
-tw_ipf = sb.TwissExpr(ir_f, a_initial=tw_ssf.a[-1])
-tw_ipr = sb.TwissExpr(ir_r, a_initial=tw_ipf.a[-1])
+tw_ipf = sb.lazy_twiss(ir_f, a_initial=tw_ssf.a[-1])
+tw_ipr = sb.lazy_twiss(ir_r, a_initial=tw_ipf.a[-1])
 ```
 
    With the straight section strengths, the beta functions at the IP are far from the goal:
@@ -168,35 +168,35 @@ sb.value([tw_ipf.beta1[-1], tw_ipf.beta2[-1]])
    same everywhere. Targets can be any expression of the quantities of `twiss`:
 
 ```{code-cell} julia
-match!(vary=[@knob(qef1.Kn1), @knob(qef2.Kn1), @knob(qef3.Kn1), @knob(qef4.Kn1)],
-       targets=[log(tw_ipf.beta1[end]) == log(0.6), log(tw_ipf.beta2[end]) == log(0.06),
-                tw_ipf.alpha1[end] == 0, tw_ipf.alpha2[end] == 0])
+optimize!(vary=[@knob(qef1.Kn1), @knob(qef2.Kn1), @knob(qef3.Kn1), @knob(qef4.Kn1)],
+          targets=[log(tw_ipf.beta1[end]) == log(0.6), log(tw_ipf.beta2[end]) == log(0.06),
+                   tw_ipf.alpha1[end] == 0, tw_ipf.alpha2[end] == 0])
 ```
 
 ```{code-cell} python
-sb.match(vary=[sb.Knob(q, "Kn1") for q in (qef1, qef2, qef3, qef4)],
-         targets=[np.log(tw_ipf.beta1[-1]) == np.log(0.6),
-                  np.log(tw_ipf.beta2[-1]) == np.log(0.06),
-                  tw_ipf.alpha1[-1] == 0, tw_ipf.alpha2[-1] == 0])
+sb.optimize_(vary=[sb.Knob(q, "Kn1") for q in (qef1, qef2, qef3, qef4)],
+             targets=[np.log(tw_ipf.beta1[-1]) == np.log(0.6),
+                      np.log(tw_ipf.beta2[-1]) == np.log(0.06),
+                      tw_ipf.alpha1[-1] == 0, tw_ipf.alpha2[-1] == 0])
 ```
 
 6. Match IPR to the periodic lattice functions of the reverse straight section cell, which
    follows it:
 
 ```{code-cell} julia
-match!(vary=[@knob(qer1.Kn1), @knob(qer2.Kn1), @knob(qer3.Kn1), @knob(qer4.Kn1)],
-       targets=[log(tw_ipr.beta1[end]) == log(tw_ssr.beta1[begin]),
-                log(tw_ipr.beta2[end]) == log(tw_ssr.beta2[begin]),
-                tw_ipr.alpha1[end] == tw_ssr.alpha1[begin],
-                tw_ipr.alpha2[end] == tw_ssr.alpha2[begin]])
+optimize!(vary=[@knob(qer1.Kn1), @knob(qer2.Kn1), @knob(qer3.Kn1), @knob(qer4.Kn1)],
+          targets=[log(tw_ipr.beta1[end]) == log(tw_ssr.beta1[begin]),
+                   log(tw_ipr.beta2[end]) == log(tw_ssr.beta2[begin]),
+                   tw_ipr.alpha1[end] == tw_ssr.alpha1[begin],
+                   tw_ipr.alpha2[end] == tw_ssr.alpha2[begin]])
 ```
 
 ```{code-cell} python
-sb.match(vary=[sb.Knob(q, "Kn1") for q in (qer1, qer2, qer3, qer4)],
-         targets=[np.log(tw_ipr.beta1[-1]) == np.log(tw_ssr.beta1[sb.begin]),
-                  np.log(tw_ipr.beta2[-1]) == np.log(tw_ssr.beta2[sb.begin]),
-                  tw_ipr.alpha1[-1] == tw_ssr.alpha1[sb.begin],
-                  tw_ipr.alpha2[-1] == tw_ssr.alpha2[sb.begin]])
+sb.optimize_(vary=[sb.Knob(q, "Kn1") for q in (qer1, qer2, qer3, qer4)],
+             targets=[np.log(tw_ipr.beta1[-1]) == np.log(tw_ssr.beta1[sb.begin]),
+                      np.log(tw_ipr.beta2[-1]) == np.log(tw_ssr.beta2[sb.begin]),
+                      tw_ipr.alpha1[-1] == tw_ssr.alpha1[sb.begin],
+                      tw_ipr.alpha2[-1] == tw_ssr.alpha2[sb.begin]])
 ```
 
 7. Add the IR into the ring. It replaces the last three straight section cells of sextant 5 and

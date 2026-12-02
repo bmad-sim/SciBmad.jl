@@ -135,8 +135,8 @@ np.max(np.abs(tw.y - tw_base.y)), np.max(np.abs(tw.x - tw_base.x))
 ```
 
 To set the lattice back, set the parameters back (`d.Ks0L = 0` etc.). A match can be undone with
-{jl}`undo!`{py}`sb.undo` of its result, e.g. {jl}`res = match!(...)`{py}`res = sb.match(...)`, then
-{jl}`undo!(res)`{py}`sb.undo(res)`.
+{jl}`undo!`{py}`sb.undo` of its result, e.g.
+{jl}`res = optimize!(...)`{py}`res = sb.optimize_(...)`, then {jl}`undo!(res)`{py}`sb.undo(res)`.
 
 ## Exercises
 

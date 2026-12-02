@@ -198,13 +198,13 @@ way in the $z$-$p_z$ plane than below transition (see [Twiss](#twiss.rf)).
    placements of `rf0`, so one knob varies them all:
 
 ```{code-cell} julia
-tw_ring = TwissExpr(ring)
-match!(vary=[@knob(rf0.voltage)], targets=[tw_ring.q3 == -0.05])
+tw_ring = lazy_twiss(ring)
+optimize!(vary=[@knob(rf0.voltage)], targets=[tw_ring.q3 == -0.05])
 ```
 
 ```{code-cell} python
-tw_ring = sb.TwissExpr(ring)
-sb.match(vary=[sb.Knob(rf0, "voltage")], targets=[tw_ring.q3 == -0.05])
+tw_ring = sb.lazy_twiss(ring)
+sb.optimize_(vary=[sb.Knob(rf0, "voltage")], targets=[tw_ring.q3 == -0.05])
 ```
 
 The momentum compaction $\alpha_c$, the relative change of the length of the closed orbit with

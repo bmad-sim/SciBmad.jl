@@ -30,19 +30,19 @@ ipr = [der3, qer4, der2, qer3, der1, qer2, d2, db, d1, qer1, d2, db, d1]
 ir_f = sb.Beamline(ipf, species_ref=electron, pc_ref=pc_ref)
 ir_r = sb.Beamline(ipr, species_ref=electron, pc_ref=pc_ref)
 
-tw_ipf = sb.TwissExpr(ir_f, a_initial=tw_ssf.a[-1])
-tw_ipr = sb.TwissExpr(ir_r, a_initial=tw_ipf.a[-1])
+tw_ipf = sb.lazy_twiss(ir_f, a_initial=tw_ssf.a[-1])
+tw_ipr = sb.lazy_twiss(ir_r, a_initial=tw_ipf.a[-1])
 
 # β ranges from 0.06 m to 700 m here: matching log(β) weighs relative errors equally
-sb.match(vary=[sb.Knob(q, "Kn1") for q in (qef1, qef2, qef3, qef4)],
-         targets=[np.log(tw_ipf.beta1[-1]) == np.log(0.6),
-                  np.log(tw_ipf.beta2[-1]) == np.log(0.06),
-                  tw_ipf.alpha1[-1] == 0, tw_ipf.alpha2[-1] == 0])
-sb.match(vary=[sb.Knob(q, "Kn1") for q in (qer1, qer2, qer3, qer4)],
-         targets=[np.log(tw_ipr.beta1[-1]) == np.log(tw_ssr.beta1[sb.begin]),
-                  np.log(tw_ipr.beta2[-1]) == np.log(tw_ssr.beta2[sb.begin]),
-                  tw_ipr.alpha1[-1] == tw_ssr.alpha1[sb.begin],
-                  tw_ipr.alpha2[-1] == tw_ssr.alpha2[sb.begin]])
+sb.optimize_(vary=[sb.Knob(q, "Kn1") for q in (qef1, qef2, qef3, qef4)],
+             targets=[np.log(tw_ipf.beta1[-1]) == np.log(0.6),
+                      np.log(tw_ipf.beta2[-1]) == np.log(0.06),
+                      tw_ipf.alpha1[-1] == 0, tw_ipf.alpha2[-1] == 0])
+sb.optimize_(vary=[sb.Knob(q, "Kn1") for q in (qer1, qer2, qer3, qer4)],
+             targets=[np.log(tw_ipr.beta1[-1]) == np.log(tw_ssr.beta1[sb.begin]),
+                      np.log(tw_ipr.beta2[-1]) == np.log(tw_ssr.beta2[sb.begin]),
+                      tw_ipr.alpha1[-1] == tw_ssr.alpha1[sb.begin],
+                      tw_ipr.alpha2[-1] == tw_ssr.alpha2[sb.begin]])
 
 # The interaction region replaces the last three straight section cells of sextant 5 and the
 # first three of sextant 7

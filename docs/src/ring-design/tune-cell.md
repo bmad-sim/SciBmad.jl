@@ -128,7 +128,7 @@ ring = sb.Beamline(sextant1 + sextant3 + sextant5 + sextant7 + sextant9 + sextan
                    species_ref=electron, pc_ref=pc_ref)
 ```
 
-4. The targets need three `TwissExpr`s: of the new straight section cell (its periodic Twiss
+4. The targets need three lazy twisses: of the new straight section cell (its periodic Twiss
    parameters), of the line from the arc into the new straight section (the first half of the tune
    cell), and of the ring (its tunes):
 
@@ -136,42 +136,43 @@ ring = sb.Beamline(sextant1 + sextant3 + sextant5 + sextant7 + sextant9 + sextan
 cell_ss2 = Beamline(fodossf_2, species_ref=electron, pc_ref=pc_ref)
 line_2 = Beamline(arc_to_ssf_2, species_ref=electron, pc_ref=pc_ref)
 
-tw_ss2 = TwissExpr(cell_ss2)
-tw_2 = TwissExpr(line_2, a_initial=tw_af.a[end])
-tw_ring = TwissExpr(ring)
+tw_ss2 = lazy_twiss(cell_ss2)
+tw_2 = lazy_twiss(line_2, a_initial=tw_af.a[end])
+tw_ring = lazy_twiss(ring)
 ```
 
 ```{code-cell} python
 cell_ss2 = sb.Beamline(fodossf_2, species_ref=electron, pc_ref=pc_ref)
 line_2 = sb.Beamline(arc_to_ssf_2, species_ref=electron, pc_ref=pc_ref)
 
-tw_ss2 = sb.TwissExpr(cell_ss2)
-tw_2 = sb.TwissExpr(line_2, a_initial=tw_af.a[-1])
-tw_ring = sb.TwissExpr(ring)
+tw_ss2 = sb.lazy_twiss(cell_ss2)
+tw_2 = sb.lazy_twiss(line_2, a_initial=tw_af.a[-1])
+tw_ring = sb.lazy_twiss(ring)
 ```
 
-   All three depend on the knobs, and {jl}`match!`{py}`sb.match` computes each of them once per
+   All three depend on the knobs, and {jl}`optimize!`{py}`sb.optimize_` computes each of them once
+   per
    evaluation.
 
 5. Run the match:
 
 ```{code-cell} julia
-match!(vary=[@knob(qfss_2.Kn1), @knob(qdss_2.Kn1), @knob(qff2_2.Kn1), @knob(qdf2_2.Kn1),
-             @knob(qff3_2.Kn1), @knob(qdf3_2.Kn1)],
-       targets=[tw_2.beta1[end] == tw_ss2.beta1[begin],
-                tw_2.alpha1[end] == tw_ss2.alpha1[begin],
-                tw_2.beta2[end] == tw_ss2.beta2[begin],
-                tw_2.alpha2[end] == tw_ss2.alpha2[begin],
-                tw_ring.q1 == 54.08, tw_ring.q2 == 54.14])
+optimize!(vary=[@knob(qfss_2.Kn1), @knob(qdss_2.Kn1), @knob(qff2_2.Kn1), @knob(qdf2_2.Kn1),
+                @knob(qff3_2.Kn1), @knob(qdf3_2.Kn1)],
+          targets=[tw_2.beta1[end] == tw_ss2.beta1[begin],
+                   tw_2.alpha1[end] == tw_ss2.alpha1[begin],
+                   tw_2.beta2[end] == tw_ss2.beta2[begin],
+                   tw_2.alpha2[end] == tw_ss2.alpha2[begin],
+                   tw_ring.q1 == 54.08, tw_ring.q2 == 54.14])
 ```
 
 ```{code-cell} python
-sb.match(vary=[sb.Knob(q, "Kn1") for q in (qfss_2, qdss_2, qff2_2, qdf2_2, qff3_2, qdf3_2)],
-         targets=[tw_2.beta1[-1] == tw_ss2.beta1[sb.begin],
-                  tw_2.alpha1[-1] == tw_ss2.alpha1[sb.begin],
-                  tw_2.beta2[-1] == tw_ss2.beta2[sb.begin],
-                  tw_2.alpha2[-1] == tw_ss2.alpha2[sb.begin],
-                  tw_ring.q1 == 54.08, tw_ring.q2 == 54.14])
+sb.optimize_(vary=[sb.Knob(q, "Kn1") for q in (qfss_2, qdss_2, qff2_2, qdf2_2, qff3_2, qdf3_2)],
+             targets=[tw_2.beta1[-1] == tw_ss2.beta1[sb.begin],
+                      tw_2.alpha1[-1] == tw_ss2.alpha1[sb.begin],
+                      tw_2.beta2[-1] == tw_ss2.beta2[sb.begin],
+                      tw_2.alpha2[-1] == tw_ss2.alpha2[sb.begin],
+                      tw_ring.q1 == 54.08, tw_ring.q2 == 54.14])
 ```
 
    The tunes of the ring are now 54.08 and 54.14, and the beta functions are only changed in the

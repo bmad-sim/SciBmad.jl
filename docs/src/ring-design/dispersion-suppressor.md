@@ -98,15 +98,15 @@ ds_f
 4. The dispersion suppressor is not periodic: it is an open line, and its lattice functions are
    computed from those at its start. Its start is the end of a periodic arc cell. In SciBmad,
    the lattice functions at a location are all contained in the normalizing map `a` there (see
-   [Twiss](../twiss.md)), and a `TwissExpr` of an open line can start with the `a` of another
-   `TwissExpr`. `tw_af` is the `TwissExpr` of the forward arc cell `cell_af` of chapter 1, so:
+   [Twiss](../twiss.md)), and a lazy twiss of an open line can start with the `a` of another lazy
+   twiss. `tw_af` is the lazy twiss of the forward arc cell `cell_af` of chapter 1, so:
 
 ```{code-cell} julia
-tw_dsf = TwissExpr(ds_f, a_initial=tw_af.a[end])
+tw_dsf = lazy_twiss(ds_f, a_initial=tw_af.a[end])
 ```
 
 ```{code-cell} python
-tw_dsf = sb.TwissExpr(ds_f, a_initial=tw_af.a[-1])
+tw_dsf = sb.lazy_twiss(ds_f, a_initial=tw_af.a[-1])
 tw_dsf
 ```
 
@@ -148,13 +148,13 @@ fig
 6. The match varies `qff1` and `qdf1`:
 
 ```{code-cell} julia
-match!(vary=[@knob(qff1.Kn1), @knob(qdf1.Kn1)],
-       targets=[tw_dsf.dx[end] == 0, tw_dsf.dpx[end] == 0])
+optimize!(vary=[@knob(qff1.Kn1), @knob(qdf1.Kn1)],
+          targets=[tw_dsf.dx[end] == 0, tw_dsf.dpx[end] == 0])
 ```
 
 ```{code-cell} python
-sb.match(vary=[sb.Knob(qff1, "Kn1"), sb.Knob(qdf1, "Kn1")],
-         targets=[tw_dsf.dx[-1] == 0, tw_dsf.dpx[-1] == 0])
+sb.optimize_(vary=[sb.Knob(qff1, "Kn1"), sb.Knob(qdf1, "Kn1")],
+             targets=[tw_dsf.dx[-1] == 0, tw_dsf.dpx[-1] == 0])
 ```
 
    The dispersion and its derivative are now zero to within the tolerance of the targets
@@ -193,15 +193,15 @@ fig
 
 4. **Second-order dispersion:** The suppressor makes the dispersion $\partial x/\partial\delta$ zero,
    but not the second-order dispersion $\partial^2 x/\partial\delta^2$, the column `dx_2`. Compute it at the
-   end of the suppressor, as a `TwissExpr` quantity:
-   {jl}`value(tw_dsf.dx_2[end])`{py}`sb.value(tw_dsf.dx_2[-1])`. Is it zero? Why
-   not?
+   end of the suppressor, as a quantity of the lazy twiss:
+   {jl}`value(tw_dsf.dx_2[end])`{py}`sb.value(tw_dsf.dx_2[-1])`. Is it zero?
+   Why not?
 
-5. **Setting optimization parameters:** {jl}`match!`{py}`sb.match` stops after at most 50 iterations
-   by default.
-   Which keyword argument of {jl}`match!`{py}`sb.match` changes this? Hint: look at the
+5. **Setting optimization parameters:** {jl}`optimize!`{py}`sb.optimize_` stops after at most 50
+   iterations by default.
+   Which keyword argument of {jl}`optimize!`{py}`sb.optimize_` changes this? Hint: look at the
    documentation with
-   {jl}`?match!`{py}`help(sb.match)`.
+   {jl}`?optimize!`{py}`help(sb.optimize_)`.
 
 6. **Strength of bends:** [Warning! This is a difficult problem!] To a good approximation, a
    dispersion suppressor from an arc FODO line to a straight FODO line (where the straight FODO
