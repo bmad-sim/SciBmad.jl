@@ -493,7 +493,7 @@ values kept alive for the save). With it off the kernels' native code is identic
   `_least_squares` before any knob is set. `OptimizeResult.values` holds the target values, then
   the objective (c times the sum of the squared terms from the last evaluation). Verified: 188
   benchmark results (33 problems × GN/LM × reuse on/off, 8 sequences of 5 steps, the docs'
-  orbit loop, 3 continuations; scripts were in the session scratch) bitwise equal to `match!`
+  orbit loop, 3 continuations; scripts in `~/scibmad-benchmarks/optimize/`) bitwise equal to `match!`
   with `minimize=sum(abs2, old)`; the tutorial chain to chapter 14 bitwise (14,308 element
   strengths and context variables); negative controls on the testset (no √c: 10 fail; c ≤ 0
   accepted: 4; g without tol: 2; objective without c: 1). The docs' comments `3e-15` and `8e-13`
