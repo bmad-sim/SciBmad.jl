@@ -8,7 +8,7 @@
         <link rel="prefetch" href="_static/SciBmad-Logo-dark.png" as="image">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Dynamic Aperture - SciBmad Documentation</title>
+        <title>(GPU-Batched) Dynamic Aperture - SciBmad Documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
@@ -177,7 +177,7 @@
           <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
         </button>
       </div>
-      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
         <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
       </label>
     </div>
@@ -306,11 +306,14 @@
 <li class="toctree-l2"><a class="reference internal" href="co.html#closed-orbits-with-batch-parameters">Closed Orbits with Batch Parameters</a></li>
 </ul>
 </li>
-<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Dynamic Aperture</a></li>
+<li class="toctree-l1 current has-children current-page"><a class="current reference internal" href="#">(GPU-Batched) Dynamic Aperture</a><input aria-label="Toggle navigation of (GPU-Batched) Dynamic Aperture" checked="" class="toctree-checkbox" id="toctree-checkbox-15" name="toctree-checkbox-15" role="switch" type="checkbox"/><label for="toctree-checkbox-15"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="#dynamicaperture-batched">Batched Dynamic Aperture Scans</a></li>
+</ul>
+</li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Analysis</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="twiss.html">Twiss</a><input aria-label="Toggle navigation of Twiss" class="toctree-checkbox" id="toctree-checkbox-15" name="toctree-checkbox-15" role="switch" type="checkbox"/><label for="toctree-checkbox-15"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="twiss.html">Twiss</a><input aria-label="Toggle navigation of Twiss" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="twiss.html#basics">Basics</a></li>
 <li class="toctree-l2"><a class="reference internal" href="twiss.html#twiss-rows">Choosing rows and columns</a></li>
 <li class="toctree-l2"><a class="reference internal" href="twiss.html#twiss-orders">Chromatic and amplitude-dependent quantities</a></li>
@@ -322,12 +325,12 @@
 <li class="toctree-l2"><a class="reference internal" href="twiss.html#reference">Reference</a></li>
 </ul>
 </li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="parametric-nf.html">Parametric Normal Form</a><input aria-label="Toggle navigation of Parametric Normal Form" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="parametric-nf.html">Parametric Normal Form</a><input aria-label="Toggle navigation of Parametric Normal Form" class="toctree-checkbox" id="toctree-checkbox-17" name="toctree-checkbox-17" role="switch" type="checkbox"/><label for="toctree-checkbox-17"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="parametric-nf.html#derivatives-with-respect-to-lattice-parameters">Derivatives with respect to lattice parameters</a></li>
 <li class="toctree-l2"><a class="reference internal" href="parametric-nf.html#taylor-series-in-the-parameters-with-gtpsa">Taylor series in the parameters with GTPSA</a></li>
 </ul>
 </li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="optimize.html">Matching and Optimization</a><input aria-label="Toggle navigation of Matching and Optimization" class="toctree-checkbox" id="toctree-checkbox-17" name="toctree-checkbox-17" role="switch" type="checkbox"/><label for="toctree-checkbox-17"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="optimize.html">Matching and Optimization</a><input aria-label="Toggle navigation of Matching and Optimization" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="optimize.html#a-first-match">A First Match</a></li>
 <li class="toctree-l2"><a class="reference internal" href="optimize.html#quantities-and-locations">Quantities and Locations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="optimize.html#targets">Targets</a></li>
@@ -343,7 +346,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Examples</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="examples-index.html">Examples</a><input aria-label="Toggle navigation of Examples" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="examples-index.html">Examples</a><input aria-label="Toggle navigation of Examples" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="examples/python/nonlinear-twiss.html">Nonlinear Twiss</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/python/dynamic-aperture-gpu.html">Dynamic aperture (GPU)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/python/ad-examples.html">Automatic differentiation</a></li>
@@ -354,7 +357,7 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Physics</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="coordinates.html">Coordinates</a><input aria-label="Toggle navigation of Coordinates" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="coordinates.html">Coordinates</a><input aria-label="Toggle navigation of Coordinates" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="coordinates.html#s-phase-space">Phase Space Coordinate System</a></li>
 <li class="toctree-l2"><a class="reference internal" href="coordinates.html#s-nomen">Nomenclature</a></li>
 <li class="toctree-l2"><a class="reference internal" href="coordinates.html#s-coords">Coordinate Systems Used to Describe a Machine</a></li>
@@ -366,14 +369,14 @@
 <li class="toctree-l2"><a class="reference internal" href="coordinates.html#s-lab-body-transform">Transformation Between Branch and Element Body Coordinates</a></li>
 </ul>
 </li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="sagancavity-tracking.html">SaganCavity Tracking</a><input aria-label="Toggle navigation of SaganCavity Tracking" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="sagancavity-tracking.html">SaganCavity Tracking</a><input aria-label="Toggle navigation of SaganCavity Tracking" class="toctree-checkbox" id="toctree-checkbox-21" name="toctree-checkbox-21" role="switch" type="checkbox"/><label for="toctree-checkbox-21"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="sagancavity-tracking.html#introduction">Introduction</a></li>
 <li class="toctree-l2"><a class="reference internal" href="sagancavity-tracking.html#sagancavity-parameters">SaganCavity Parameters</a></li>
 <li class="toctree-l2"><a class="reference internal" href="sagancavity-tracking.html#rf-parameters">RF Parameters</a></li>
 <li class="toctree-l2"><a class="reference internal" href="sagancavity-tracking.html#other-parameters">Other Parameters</a></li>
 </ul>
 </li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="sagancavity-physics.html">SaganCavity Physics</a><input aria-label="Toggle navigation of SaganCavity Physics" class="toctree-checkbox" id="toctree-checkbox-21" name="toctree-checkbox-21" role="switch" type="checkbox"/><label for="toctree-checkbox-21"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="sagancavity-physics.html">SaganCavity Physics</a><input aria-label="Toggle navigation of SaganCavity Physics" class="toctree-checkbox" id="toctree-checkbox-22" name="toctree-checkbox-22" role="switch" type="checkbox"/><label for="toctree-checkbox-22"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="sagancavity-physics.html#overview">Overview</a></li>
 <li class="toctree-l2"><a class="reference internal" href="sagancavity-physics.html#justification">Justification</a></li>
 <li class="toctree-l2"><a class="reference internal" href="sagancavity-physics.html#sc-kdk">Kick-Drift-Kick Model</a></li>
@@ -385,14 +388,14 @@
 <li class="toctree-l2"><a class="reference internal" href="sagancavity-physics.html#references">References</a></li>
 </ul>
 </li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="miscellaneous.html">Miscellaneous</a><input aria-label="Toggle navigation of Miscellaneous" class="toctree-checkbox" id="toctree-checkbox-22" name="toctree-checkbox-22" role="switch" type="checkbox"/><label for="toctree-checkbox-22"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="miscellaneous.html">Miscellaneous</a><input aria-label="Toggle navigation of Miscellaneous" class="toctree-checkbox" id="toctree-checkbox-23" name="toctree-checkbox-23" role="switch" type="checkbox"/><label for="toctree-checkbox-23"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="miscellaneous.html#reference-time-in-misaligned-elements">Reference Time in Misaligned Elements</a></li>
 </ul>
 </li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">About</span></p>
 <ul>
-<li class="toctree-l1 has-children"><a class="reference internal" href="governance.html">Governance</a><input aria-label="Toggle navigation of Governance" class="toctree-checkbox" id="toctree-checkbox-23" name="toctree-checkbox-23" role="switch" type="checkbox"/><label for="toctree-checkbox-23"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="governance.html">Governance</a><input aria-label="Toggle navigation of Governance" class="toctree-checkbox" id="toctree-checkbox-24" name="toctree-checkbox-24" role="switch" type="checkbox"/><label for="toctree-checkbox-24"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="governance.html#steering-committee">Steering Committee</a></li>
 <li class="toctree-l2"><a class="reference internal" href="governance.html#technical-committee">Technical Committee</a></li>
 <li class="toctree-l2"><a class="reference internal" href="governance.html#former-members">Former Members</a></li>
@@ -436,17 +439,16 @@
               <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
             </button>
           </div>
-          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
             <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
           </label>
         </div>
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="dynamicaperture">
-<span id="dynamic-aperture"></span><h1>Dynamic Aperture<a class="headerlink" href="#dynamicaperture" title="Link to this heading">¶</a></h1>
-<p>The dynamic aperture is the region of starting amplitudes in which particles survive a given
-number of turns in a ring, limited by the nonlinear fields (and apertures) of its elements. The
-<code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> function finds its boundary in units of the beam sizes, for several energy
-deviations δ, as described in the example below.</p>
+<span id="gpu-batched-dynamic-aperture"></span><h1>(GPU-Batched) Dynamic Aperture<a class="headerlink" href="#dynamicaperture" title="Link to this heading">¶</a></h1>
+<p>The dynamic aperture is the region of starting amplitudes in which particles survive a given number
+of turns in a ring. The <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> function finds its boundary in units of the beam sizes,
+for several energy deviations δ, as described in the example below.</p>
 <p>As with <a class="reference internal" href="track.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">track</span></code></span></a>, the parameters of the beamline, including
 <a class="reference internal" href="defexpr.html"><span class="std std-doc">deferred expressions</span></a>, are evaluated once when <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> is called, and
 kept for all turns of that call. To have parameters change during tracking, use
@@ -505,6 +507,88 @@ Tracking complete
 </div>
 <img alt="_images/examples-python-dynamic-aperture-gpu-5-837f4cd7.png" class="notebook-output-image" src="_images/examples-python-dynamic-aperture-gpu-5-837f4cd7.png" />
 </div>
+<section id="dynamicaperture-batched">
+<span id="batched-dynamic-aperture-scans"></span><h2>Batched Dynamic Aperture Scans<a class="headerlink" href="#dynamicaperture-batched" title="Link to this heading">¶</a></h2>
+<p>Often one wants to do dynamic aperture scans over many different parameter values - for example,
+over sextupole strengths scanned in brute-force genetic algorithm dynamic aperture optimizations.
+While this can be done by spawning separate SciBmad processes for each sextupole strength setting,
+one can also do parallel SciBmad dynamic aperture scans in <strong>a single process</strong> (or, <strong>on a single
+GPU</strong>) using <code class="docutils literal notranslate"><span class="pre">batch_dynamic_aperture</span></code>. To do this, the parameter values to be scanned should be
+variables set in the beamline’s <a class="reference internal" href="defexpr.html"><span class="std std-doc">context</span></a>, which are then used as the elements’
+parameters through deferred expressions. For example, in this ring the strengths of the two
+sextupoles are context variables:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">sb</span><span class="o">.</span><span class="n">elements</span><span class="p">():</span>
+    <span class="n">qf</span> <span class="o">=</span> <span class="n">sb</span><span class="o">.</span><span class="n">Quadrupole</span><span class="p">(</span><span class="n">Kn1</span><span class="o">=</span><span class="mf">1.2</span><span class="p">,</span> <span class="n">L</span><span class="o">=</span><span class="mf">0.4</span><span class="p">)</span>
+    <span class="n">sf</span> <span class="o">=</span> <span class="n">sb</span><span class="o">.</span><span class="n">Sextupole</span><span class="p">(</span><span class="n">Kn2</span><span class="o">=</span><span class="n">sb</span><span class="o">.</span><span class="n">DefExpr</span><span class="p">(</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="n">c</span><span class="o">.</span><span class="n">ksf</span><span class="p">),</span> <span class="n">L</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="n">sb</span><span class="o">.</span><span class="n">Drift</span><span class="p">(</span><span class="n">L</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">sb</span><span class="o">.</span><span class="n">SBend</span><span class="p">(</span><span class="n">L</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">/</span><span class="mi">16</span><span class="p">)</span>
+    <span class="n">qd</span> <span class="o">=</span> <span class="n">sb</span><span class="o">.</span><span class="n">Quadrupole</span><span class="p">(</span><span class="n">Kn1</span><span class="o">=-</span><span class="mf">1.2</span><span class="p">,</span> <span class="n">L</span><span class="o">=</span><span class="mf">0.4</span><span class="p">)</span>
+    <span class="n">sd</span> <span class="o">=</span> <span class="n">sb</span><span class="o">.</span><span class="n">Sextupole</span><span class="p">(</span><span class="n">Kn2</span><span class="o">=</span><span class="n">sb</span><span class="o">.</span><span class="n">DefExpr</span><span class="p">(</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="n">c</span><span class="o">.</span><span class="n">ksd</span><span class="p">),</span> <span class="n">L</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
+<span class="n">ring</span> <span class="o">=</span> <span class="n">sb</span><span class="o">.</span><span class="n">Beamline</span><span class="p">([</span><span class="n">qf</span><span class="p">,</span> <span class="n">sf</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">qd</span><span class="p">,</span> <span class="n">sd</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">d</span><span class="p">]</span> <span class="o">*</span> <span class="mi">16</span><span class="p">,</span>
+                   <span class="n">species_ref</span><span class="o">=</span><span class="n">sb</span><span class="o">.</span><span class="n">Species</span><span class="p">(</span><span class="s2">"electron"</span><span class="p">),</span> <span class="n">pc_ref</span><span class="o">=</span><span class="mf">3e9</span><span class="p">)</span>
+<span class="n">ring</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">ksf</span> <span class="o">=</span> <span class="mf">1.66</span>
+<span class="n">ring</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">ksd</span> <span class="o">=</span> <span class="o">-</span><span class="mf">2.80</span>
+</pre></div>
+</div>
+</div>
+</div>
+<p>Next, a matrix should be constructed where each row holds the values of one parameter setting in the
+batch, and each column corresponds to the context variable, in an order provided to
+<code class="docutils literal notranslate"><span class="pre">batch_dynamic_aperture</span></code>. In this case, these three parameter settings set the chromaticities to
+about 0, 2 and 4 in both planes:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1">#              ksf    ksd</span>
+<span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.66</span><span class="p">,</span> <span class="o">-</span><span class="mf">2.80</span><span class="p">],</span>
+              <span class="p">[</span><span class="mf">2.64</span><span class="p">,</span> <span class="o">-</span><span class="mf">4.42</span><span class="p">],</span>
+              <span class="p">[</span><span class="mf">3.63</span><span class="p">,</span> <span class="o">-</span><span class="mf">6.04</span><span class="p">]])</span>
+<span class="n">x_norm_da</span><span class="p">,</span> <span class="n">y_norm_da</span> <span class="o">=</span> <span class="n">sb</span><span class="o">.</span><span class="n">batch_dynamic_aperture</span><span class="p">(</span><span class="n">ring</span><span class="p">,</span> <span class="p">[</span><span class="n">sb</span><span class="o">.</span><span class="n">Symbol</span><span class="p">(</span><span class="s2">"ksf"</span><span class="p">),</span> <span class="n">sb</span><span class="o">.</span><span class="n">Symbol</span><span class="p">(</span><span class="s2">"ksd"</span><span class="p">)],</span> <span class="n">X</span><span class="p">,</span>
+    <span class="n">n_turns</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span> <span class="n">emit_1</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">,</span> <span class="n">emit_2</span><span class="o">=</span><span class="mf">1e-7</span><span class="p">,</span> <span class="n">n_r</span><span class="o">=</span><span class="mi">21</span><span class="p">,</span> <span class="n">n_theta</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span> <span class="n">max_sig_x</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span> <span class="n">max_sig_y</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span>
+    <span class="n">deltas</span><span class="o">=</span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.005</span><span class="p">],</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">x_norm_da</span><span class="o">.</span><span class="n">shape</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(3, 9, 2)
+</pre></div>
+</div>
+</div>
+</div>
+<p>All of the keyword arguments of <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code>, except for <code class="docutils literal notranslate"><span class="pre">output_file</span></code>, are accepted by
+<code class="docutils literal notranslate"><span class="pre">batch_dynamic_aperture</span></code>. After the dynamic aperture scan is complete, the context variables are
+returned to their previous values again.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>The dynamic aperture is scanned around the closed orbits for each parameter setting in the batch
+individually using SciBmad’s <a class="reference internal" href="co.html"><span class="std std-doc">batched closed orbit finder</span></a>. However, until <code class="docutils literal notranslate"><span class="pre">batch_twiss</span></code> is
+implemented in SciBmad (planned), <code class="docutils literal notranslate"><span class="pre">batch_dynamic_aperture</span></code> currently uses the linear beam sizes of
+the ring when it is first called <em>prior to setting any of the batch parameter values</em>. Therefore, if
+the linear Twiss parameters change significantly across different parameter settings, then the beam
+size initialized for the scan will be invalid.</p>
+</div>
+<p>The first index of the results is the parameter setting, as in <code class="docutils literal notranslate"><span class="pre">X</span></code>: <code class="docutils literal notranslate"><span class="pre">x_norm_da[c,</span> <span class="pre">:,</span> <span class="pre">:]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">y_norm_da[c,</span> <span class="pre">:,</span> <span class="pre">:]</span></code> are the dynamic aperture boundaries of parameter setting <code class="docutils literal notranslate"><span class="pre">c</span></code>, as
+<code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> returns them. In this case, along the positive x axis (the first angle), the
+boundary moves inward as the sextupoles get stronger:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">x_norm_da</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>  <span class="c1"># rows: each set of parameters, columns: δ = 0 and 0.5%</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>array([[40., 40.],
+       [36., 36.],
+       [32., 32.]])
+</pre></div>
+</div>
+</div>
+</div>
+<p>Unlike <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code>, if the closed orbit for a set of parameters is not found, it will
+continue and the dynamic aperture boundaries are zero for that set.</p>
 <div class="julia-docstring docutils container">
 <p class="julia-docstring-header"><code class="julia-docstring-name docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> — <em>Function</em>.</p>
 <div class="julia-docstring-signature highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">dynamic_aperture</span><span class="p">(</span><span class="n">ring</span><span class="o">::</span><span class="kt">Beamline</span><span class="p">;</span><span class="w"> </span><span class="n">kwargs</span><span class="o">...</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">NTuple</span><span class="p">{</span><span class="mi">2</span><span class="p">,</span><span class="kt">Matrix</span><span class="p">{</span><span class="kt">Float64</span><span class="p">}}</span>
@@ -555,6 +639,46 @@ end of tracking, will be written to the file. Default is <code class="docutils l
 <code class="docutils literal notranslate"><span class="pre">save_every_n_turns</span></code> may be provided to configure the tracking.</p></li>
 </ul>
 </div>
+<div class="julia-docstring docutils container">
+<p class="julia-docstring-header"><code class="julia-docstring-name docutils literal notranslate"><span class="pre">batch_dynamic_aperture</span></code> — <em>Function</em>.</p>
+<div class="julia-docstring-signature highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">batch_dynamic_aperture</span><span class="p">(</span><span class="n">ring</span><span class="o">::</span><span class="kt">Beamline</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">,</span><span class="w"> </span><span class="n">X</span><span class="p">;</span><span class="w"> </span><span class="n">kwargs</span><span class="o">...</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">NTuple</span><span class="p">{</span><span class="mi">2</span><span class="p">,</span><span class="kt">Array</span><span class="p">{</span><span class="kt">Float64</span><span class="p">,</span><span class="mi">3</span><span class="p">}}</span>
+</pre></div>
+</div>
+<p>Computes the dynamic aperture of the ring for many parameter settings at once, as
+<code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> does for one, in a single process (or on a single GPU). The parameters are the
+variables <code class="docutils literal notranslate"><span class="pre">names</span></code> of the ring’s context, which the elements use through deferred expressions.
+Each row of <code class="docutils literal notranslate"><span class="pre">X</span></code> is one parameter setting, and column <code class="docutils literal notranslate"><span class="pre">j</span></code> holds the values of <code class="docutils literal notranslate"><span class="pre">names[j]</span></code>: in
+setting <code class="docutils literal notranslate"><span class="pre">c</span></code> the variables <code class="docutils literal notranslate"><span class="pre">names</span></code> have the values <code class="docutils literal notranslate"><span class="pre">X[c,</span> <span class="pre">:]</span></code>. Each variable is set to a
+<code class="docutils literal notranslate"><span class="pre">BatchParam</span></code>, so that the closed orbits of all settings are found by one batched
+<code class="docutils literal notranslate"><span class="pre">find_closed_orbit</span></code> and the grids of all settings are tracked together as one bunch. Afterwards
+the variables have their previous values again.</p>
+<p>Returns a tuple of two arrays <code class="docutils literal notranslate"><span class="pre">x_norm_da</span></code>, <code class="docutils literal notranslate"><span class="pre">y_norm_da</span></code> of size
+<code class="docutils literal notranslate"><span class="pre">(size(X,</span> <span class="pre">1),</span> <span class="pre">n_theta,</span> <span class="pre">length(deltas))</span></code>, with the settings first, as in <code class="docutils literal notranslate"><span class="pre">X</span></code>: <code class="docutils literal notranslate"><span class="pre">x_norm_da[c,</span> <span class="pre">:,</span> <span class="pre">:]</span></code>
+and <code class="docutils literal notranslate"><span class="pre">y_norm_da[c,</span> <span class="pre">:,</span> <span class="pre">:]</span></code> are what <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> returns for setting <code class="docutils literal notranslate"><span class="pre">c</span></code>, with two
+differences:</p>
+<ul class="simple">
+<li><p>The beam sizes <code class="docutils literal notranslate"><span class="pre">sig_x</span></code> and <code class="docutils literal notranslate"><span class="pre">sig_y</span></code> are those of the ring as it is when called, before any of
+the values in <code class="docutils literal notranslate"><span class="pre">X</span></code> are set, the same for all settings. If the linear optics change much
+between settings, the beam sizes do not fit them (a batched <code class="docutils literal notranslate"><span class="pre">twiss</span></code> is planned).</p></li>
+<li><p>Where the closed orbit of a setting (or, with <code class="docutils literal notranslate"><span class="pre">delta_dependent_orbits</span></code>, of a setting and δ)
+is not found, its boundaries are zero instead of an error.</p></li>
+</ul>
+<p>Other <code class="docutils literal notranslate"><span class="pre">BatchParam</span></code>s in the lattice are not supported (an error).</p>
+<p class="rubric">Required Keyword arguments</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">n_r</span></code>, <code class="docutils literal notranslate"><span class="pre">n_theta</span></code>, <code class="docutils literal notranslate"><span class="pre">deltas</span></code>, <code class="docutils literal notranslate"><span class="pre">max_sig_x</span></code>, <code class="docutils literal notranslate"><span class="pre">max_sig_y</span></code>, <code class="docutils literal notranslate"><span class="pre">emit_1</span></code>, <code class="docutils literal notranslate"><span class="pre">emit_2</span></code>, <code class="docutils literal notranslate"><span class="pre">n_turns</span></code>: As in
+<code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code></p></li>
+</ul>
+<p class="rubric">Optional Keyword Arguments</p>
+<ul class="simple">
+<li><p>All keyword arguments of <code class="docutils literal notranslate"><span class="pre">dynamic_aperture</span></code> except <code class="docutils literal notranslate"><span class="pre">output_file</span></code>: <code class="docutils literal notranslate"><span class="pre">backend</span></code>,
+<code class="docutils literal notranslate"><span class="pre">coordinates_number_type</span></code>, <code class="docutils literal notranslate"><span class="pre">delta_dependent_orbits</span></code>, <code class="docutils literal notranslate"><span class="pre">theta_lims</span></code>, <code class="docutils literal notranslate"><span class="pre">sig_pz</span></code>, <code class="docutils literal notranslate"><span class="pre">emit_3</span></code>,
+<code class="docutils literal notranslate"><span class="pre">track_kwargs...</span></code>. On the CPU the closed orbits are found in <code class="docutils literal notranslate"><span class="pre">Float64</span></code>; on a GPU <code class="docutils literal notranslate"><span class="pre">backend</span></code>
+(e.g. <code class="docutils literal notranslate"><span class="pre">MetalBackend()</span></code>) they are found there too, in <code class="docutils literal notranslate"><span class="pre">coordinates_number_type</span></code>, to the
+round-off of that type</p></li>
+</ul>
+</div>
+</section>
 </section>
 
         </article>
@@ -600,8 +724,27 @@ end of tracking, will be written to the file. Default is <code class="docutils l
         
       </footer>
     </div>
-    <aside class="toc-drawer no-toc">
+    <aside class="toc-drawer">
       
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">(GPU-Batched) Dynamic Aperture</a><ul>
+<li><a class="reference internal" href="#dynamicaperture-batched">Batched Dynamic Aperture Scans</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
       
       
     </aside>
