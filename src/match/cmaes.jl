@@ -119,8 +119,11 @@ stays an ordinary constraint.
   it found at its level has improved by less than `ftol` over the last `10 + 30n/λ` generations
   and the median candidate of its generation meets all targets. Its candidates of that
   generation are then also computed at the new level: they start its best value there (values of
-  different levels are not compared), and the rank correlation of their values at both levels is
-  in `res.state.switches` (a warning if it is below 0.5: the cheaper level is then a poor guide)
+  different levels are not compared). So are up to 16 of its earlier candidates (the best of a
+  generation, among those that meet all targets, spread over their range of values), and the
+  rank correlation of their values at both levels is in `res.state.switches` (a warning if it is
+  below 0.5: the cheaper level is then a poor guide; `NaN` if their values span less than 4
+  `ftol`, too little to tell)
 - `ftol`: with `fidelity`, the change of each objective that counts as an improvement. Default is
   the resolution of the quantity (for a quantity of a [`lazy_dynamic_aperture`](@ref), its
   negative, or a minimum or maximum of them: the step of its grid), otherwise it must be given
@@ -190,6 +193,8 @@ mutable struct _CMAState
   level::Vector{Int}                # the fidelity level of each run
   htol::Vector{Vector{Float64}}     # the ftol of the objective that sets the best value of each
                                     # generation (hbest)
+  hpoints::Vector{Vector{Tuple{Vector{Float64},_CMAKey}}} # the best candidate inside the bounds
+                                    # of each generation of each run at its level, and its value
   switches::Vector{Any}             # (run, generation, level, correlation) of each move up
   lin::Any                          # the linear targets that are repaired (_cma_linear)
   rng::AbstractRNG
@@ -380,6 +385,17 @@ function _cma_keys(F, G, w, z, ftol)
   return keys, tols
 end
 
+# The candidates whose values at two fidelity levels are compared when a run moves up, from the
+# best candidate (x, value) of each generation of the run at its level: up to 16 of those that
+# meet the targets (the others rank by violations that need not depend on the level), spread over
+# their range of values; none if fewer than 3, or if their values span less than 4 tol (their
+# ranks would be noise)
+function _cma_switch_sample(points, tol)
+  pts = sort(unique(p -> p[2], filter(p -> !p[2][1], points)); by=p -> p[2])
+  (length(pts) < 3 || pts[end][2][2] - pts[1][2][2] < 4*tol) && return empty(pts)
+  return pts[unique(round.(Int, range(1, length(pts), length=min(16, length(pts)))))]
+end
+
 # Spearman's rank correlation of the keys a and b (equal keys share their mean rank; NaN if all
 # keys of a or of b are equal)
 function _rankcor(a, b)
@@ -401,6 +417,7 @@ function _rankcor(a, b)
 end
 
 function _optimize!(prob::OptimizeProblem, solver::CMAES, maxiter, verbose, callback, from)
+  # (from: nothing, or the state to continue from)
   t_start = time()
   knobs = prob.knobs
   n = length(knobs)
@@ -430,10 +447,16 @@ function _optimize!(prob::OptimizeProblem, solver::CMAES, maxiter, verbose, call
     nr = length(group)
     st = _CMAState(runs, group, [fill(NaN, nt + nobj) for _ in group], zeros(Int, nr),
                    [_CMAKey[] for _ in 1:nr], [_CMAKey[] for _ in 1:nr], zeros(Int, nr),
-                   ones(Int, nr), [Float64[] for _ in 1:nr], Any[],
+                   ones(Int, nr), [Float64[] for _ in 1:nr],
+                   [Tuple{Vector{Float64},_CMAKey}[] for _ in 1:nr], Any[],
                    solver.repair ? _cma_linear(prob) : nothing, rng, 0, _empty_archive(prob))
   else
-    st = deepcopy(from.state)
+    a = from.archive
+    size(a.x, 2) == n && size(a.g, 2) == nt && size(a.f, 2) == nobj &&
+      maximum(from.group) <= length(ws) && maximum(from.level) <= length(levels) ||
+      error("CMAES: the state is of another problem or solver (knobs, targets, objectives, " *
+            "weights or fidelity levels)")
+    st = deepcopy(from)
   end
   if verbose && !isnothing(st.lin)
     println("CMA-ES: candidates are moved to meet the linear targets ",
@@ -472,6 +495,11 @@ function _optimize!(prob::OptimizeProblem, solver::CMAES, maxiter, verbose, call
       keys, tols = _cma_keys(view(F, rows, :), view(G, rows, :), ws[st.group[j]], z, ftol[l])
       raw = copy(keys)
       feasible[rows] .= [!k[1] for k in keys]
+      inside = [i for i in eachindex(raw) if d2[rows[i]] == 0]
+      if !isempty(inside)
+        ib = inside[argmin(raw[inside])]
+        push!(st.hpoints[j], (X[rows[ib], :], raw[ib]))
+      end
       # The penalty, per kind (feasible or not): twice the interquartile range of the values for
       # a distance of one standard deviation of the candidates
       s2 = r.sigma^2*sum(r.C[k, k] for k in 1:n)/n
@@ -519,8 +547,19 @@ function _optimize!(prob::OptimizeProblem, solver::CMAES, maxiter, verbose, call
         Fl, Gl, Tl = _value_batch(prob, X[rows, :]; fidelity=levels[l+1])
         evaluations += length(rows)
         kl, _ = _cma_keys(Fl, Gl, ws[st.group[j]], z, ftol[l+1])
-        cor = _rankcor(raw, kl)
-        inside = [i for i in eachindex(kl) if d2[rows[i]] == 0]
+        # The rank correlation of the values at both levels, of earlier candidates of the run
+        # (the candidates of this generation differ by about the resolution: their ranks are
+        # noise)
+        w = ws[st.group[j]]
+        pts = _cma_switch_sample(st.hpoints[j], isempty(w) ? 0.0 : maximum(w .* ftol[l]))
+        cor = NaN
+        if !isempty(pts)
+          Fs, Gs, _ = _value_batch(prob, reduce(vcat, [permutedims(p[1]) for p in pts]);
+                                   fidelity=levels[l+1])
+          evaluations += length(pts)
+          ks, _ = _cma_keys(Fs, Gs, ws[st.group[j]], z, ftol[l+1])
+          cor = _rankcor([p[2] for p in pts], ks)
+        end
         r.fbest, r.xbest = (true, Inf), r.xbest
         if !isempty(inside)
           i = inside[argmin(kl[inside])]
@@ -531,13 +570,15 @@ function _optimize!(prob::OptimizeProblem, solver::CMAES, maxiter, verbose, call
         empty!(st.hbest[j])
         empty!(st.hmedian[j])
         empty!(st.htol[j])
+        empty!(st.hpoints[j])
         push!(st.switches, (run=j, generation=st.generation, level=l + 1, correlation=cor))
         push!(newrows, (X[rows, :], Fl, Gl, Tl, j, l + 1))
         verbose && println("CMA-ES generation ", st.generation, ", run ", j, ": to level ", l + 1,
                            " (rank correlation with level ", l, ": ", _num(cor), ")")
         cor < 0.5 && @warn "CMAES: run $j moved to fidelity level $(l + 1) at generation " *
-          "$(st.generation); the values of its candidates there have a rank correlation of " *
-          "only $(round(cor; digits=2)) with those at level $l, which is then a poor guide"
+          "$(st.generation); the values of its earlier candidates there have a rank " *
+          "correlation of only $(round(cor; digits=2)) with those at level $l, which is then " *
+          "a poor guide"
       end
     end
     keep = solver.archive == :all ? trues(size(X, 1)) :

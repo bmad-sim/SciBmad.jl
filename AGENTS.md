@@ -509,7 +509,8 @@ values kept alive for the save). With it off the kernels' native code is identic
     improved by less than the ftol of the active objective (default: the resolution of a DA leaf,
     its negative, min/max) and its generation's median candidate is feasible. The candidates of
     that generation are computed at the new level (start its best; Spearman correlation in
-    `res.state.switches`, warning below 0.5). Replay of the ESR archive (`esr_replay.jl`): the
+    `res.state.switches`, warning below 0.5; since phase D from earlier candidates, see there).
+    Replay of the ESR archive (`esr_replay.jl`): the
     rule never moves up within the 160 cheap generations (best still improving 0.08-0.17 per
     window; no feasible median), a flat best alone would have moved run 1 at generation 117 on
     its plateau with 0-1 of 48 feasible (the lesson: the scheduled switch at 160 made run 1
@@ -525,8 +526,71 @@ values kept alive for the save). With it off the kernels' native code is identic
     CMAES in the workload the repeated Rosenbrock call took 0.16 s instead of 0.03 s (~50 instead
     of 9 µs per candidate; overhead only toy problems see). Added to the workload (maintainer,
     Dec 2 2026).
-  - Not done in phase C: a Metaheuristics extension (optional in the plan), docs pages (phase D;
-    `optimize-setup.md` only lists the docstrings).
+  - Not done in phase C: a Metaheuristics extension (optional in the plan; still not done, the
+    docs show NSGA-II with `value(prob, X)` instead), docs pages (phase D).
+- **Phase D (docs and validation, Dec 2 2026, branch `optimize-docs` from
+  `optimize-population`):**
+  - Test case (testset "CMAES on a dynamic aperture"; also the docs example): two cells of the
+    ring of `optimize-dynamic-aperture.md` (Kn1 ±1.2, bends π/16, 3 GeV electrons; q 0.459/0.422,
+    natural dq -0.42/-0.44), one context variable per sextupole (±12 sf, ±18 sd), dq ≥ 0.5,
+    reach ≥ 2% (min_area 0.1), objectives -area at δ = 0 and 2%; 50 turns, n_r 11, n_theta 5
+    (resolution 0.02); start (9, -15, 0, 0): areas 0.118/0.070/0.026. `CMAES(repeats=2)`, 60
+    generations: 7 s; 10.9 s in the suite. All assertions hold for 12 seeds (results checked
+    with `dynamic_aperture` and `twiss` of the lattice left at `res.x`). Negative controls:
+    constraints left out of the ranking dq1 = -0.61; the sum of the objectives instead of their
+    maximum: best -0.58 against max(-areas) -0.22. With bounds ±20/±30, 2 of 8 seeds left a run
+    stuck where area(δ=0) < min_area (reach 0 for every candidate: a flat violation); 25 turns:
+    repeats disagree more. **The repeats agree in value, not in knobs** (distance 0.006-0.19):
+    the cells are identical, so the chromaticities depend only on ksf1 + ksf2 and ksd1 + ksd2;
+    along ksd1 - ksd2 (sum -13, ksf 3.8) the area at 2% is 0.20-0.26 on the test grid, not
+    monotonic (grid noise), and 0.16-0.20 (smooth, flat top for ksd1 -2.5 to -7) on 41 radii,
+    15 angles, 200 turns. A second kind of solution has all |k| ≈ 8.5 and dq1 ≈ 2. The grid's
+    resolution does not shrink during a run (σ does): a fidelity level with a larger `n_r`
+    refines it (`n_theta` and `deltas` cannot change).
+  - **Rank correlation at a move up (fix):** computed from the generation's candidates, it was
+    noise by construction (the rule moves a run up when its best is flat, so they differ by
+    about the resolution): -0.62 with a false warning in the docs case (50 -> 200 turns and
+    n_r 21) and -0.47 (20 -> 50 turns), where samples from the run's history give 0.97/0.99.
+    Now (`_cma_switch_sample`): the best candidate inside the bounds of each generation of the
+    run at its level (`_CMAState.hpoints`), only those feasible (infeasible ones rank by
+    violations that need not depend on the level, e.g. the chromaticity: with them 2 -> 50
+    turns gave 0.78), each value once, up to 16 spread over their range, computed at the new
+    level (≤ 16 more evaluations per move); NaN, no warning, if fewer than 3 or their values
+    span < 4 ftol (a two-knob case and the existing fidelity test: their feasible history spans
+    1-2 grid steps, where the old code gave -1.0 ... 1.0). Results: good proxies 0.94/0.96,
+    poor ones (2 -> 50, 5 -> 50 turns) 0.60/0.63, max_sig 20/100 -> 80/500 0.83; threshold left
+    at 0.5. Trajectories bitwise unchanged (archive, runs, x, values, history, continuation;
+    two fidelity cases).
+  - **Saving (`state`):** JLD2 stores an `OptimizeResult` only with warnings: the problem holds
+    the lattice, whose deferred expressions are anonymous functions (stored by name, not
+    restorable). `res.state` (`_CMAState`) is plain data (runs, rng, archive, linear-target
+    matrices, switches). `optimize!(...; state)` (CMAES only; checked against the knob, target
+    and objective counts, weight vectors and levels) continues from it with the problem built
+    again: saved with JLD2 at generation 30 by `callback`, continued in a new process, bitwise
+    equal to 60 uninterrupted generations (with fidelity levels and a repaired linear target);
+    without `state`: different. Test in "CMAES" (from `deepcopy(res.state)`, a new problem).
+    `optimize!(res)` now passes `res.state` (`_optimize!`'s `from` is the state).
+  - Docs: `optimize-dynamic-aperture.md` built on the two-cell beamline (~80 s), sections
+    first run, targets, repeats (finer-grid check), objectives (`pareto_front`), fidelity
+    levels, linear targets and periodic knobs, restarts, saving; `SciBmad.OptimizeProblem`
+    only on `optimize-external.md` (maintainer: users should basically never need it; the
+    stepwise orbit correction uses `optimize!(sres)`); GN/LM-only wording fixed in
+    `optimize.md`, `optimize-setup.md`, `optimize-external.md` and the docstrings of `Knob`
+    (`step`: GN/LM only), `Target` (`weight`), `OptimizeResult` (`converged`). NSGA-II
+    (Metaheuristics) with `value(prob, X)`: N candidates first, then 2N per generation; with
+    the default `f_calls_limit` it stopped after 9 of 15 iterations.
+  - ESR on the API: `cpu-errors/da-optimize.jl` (the target example of the handoff; `esr-main.jl`
+    moved to `lazy_twiss`/`optimize!`, the other ESR scripts are still 0.8). Its problem
+    reproduces F and G of `da-cmaes-state.jld2` bitwise (96 candidates of generation 40 at 300
+    turns and of generation 160 at 100 turns, Metal Float32; 611 s and 201 s;
+    `~/scibmad-benchmarks/optimize/esr/api_archive.jl`). A real run not started.
+  - Trap: `lazy(() -> sf1.Kn2)` with `sf1` from `@elements` reads the element as defined, which
+    is in no Beamline: its `DefExpr` is evaluated in `DEFAULT_CONTEXT` ("Variable kf is not
+    defined"), every candidate fails (Inf). Read the placement, `cells[sf1].Kn2`.
+  - Docs results depend on the lattice's history in the last bits: the beam sizes for the batch
+    come from the lattice as called (sextupole strengths change them in the last bits), so the
+    same CMAES run after another optimization diverges (-0.252 vs -0.270 for the Targets
+    example run alone). Quoted numbers on the page may need a check after the CI docs build.
 - User level: `tw = lazy_twiss(bl; twiss kwargs...)`; `tw.beta1[ele]` etc. are `LatticeExpr`s
   (nothing is computed), arithmetic builds trees, `==`/`<=`/`>=` make `Target`s;
   `optimize!(vary=[@knob(qf.Kn1), ...], targets=[...], minimize=..., solver=GN(), maxiter=50)`,

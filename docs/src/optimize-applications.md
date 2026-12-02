@@ -92,17 +92,16 @@ sorbit = [tws.x[b] for b in sbpms]
 ```
 
 There are more BPMs than correctors, so the orbit cannot be zero at every BPM and is made as
-small as possible. The knobs and the sum of squares to minimize are put into a
-`SciBmad.OptimizeProblem` (more on it in [Using Other Optimizers](optimize-external.md)), and the
-same problem is optimized after every step:
+small as possible. The orbit is corrected with the sextupoles off, and then again after every
+step with `optimize!(sres)`, which optimizes the same problem again:
 
 ```{code-cell} julia
-sprob = SciBmad.OptimizeProblem(vary = [@knob(sring.context.kicks)],
-                                minimize = sum(abs2, sorbit))
+sres = optimize!(vary = [@knob(sring.context.kicks)], minimize = sum(abs2, sorbit),
+                 solver = GN(final_jacobian = false))
 for ks in 0.2:0.2:1.0
   sring.context.ks = ks
-  res = optimize!(sprob; solver = GN(final_jacobian = false))
-  println("ks = $ks: Jacobians $(res.jacobians), evaluations $(res.evaluations)")
+  r = optimize!(sres)
+  println("ks = $ks: Jacobians $(r.jacobians), evaluations $(r.evaluations)")
 end
 ```
 
@@ -115,7 +114,7 @@ according to that Jacobian. Matching once more with a new Jacobian shows how clo
 ```{code-cell} julia
 x_kept = value(sorbit)
 maximum(abs, x_kept) # 3.6e-6 m left at the BPMs
-optimize!(sprob)        # ends with a new Jacobian
+optimize!(sres; solver = GN()) # ends with a new Jacobian
 maximum(abs, value(sorbit) - x_kept) # 0.0: it was the minimum already
 ```
 

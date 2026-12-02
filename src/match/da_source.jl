@@ -13,8 +13,8 @@ the result of `dynamic_aperture`, by position:
 - `da.resolution`, `da.deltas`, `da.thetas`, `da.min_area`: plain numbers, from the keyword
   arguments
 
-e.g. `da.area[end]`, `da.area[:]`, `da.r[:, 1]`. For many candidates of the knobs at once
-(`value(prob, X)`), it is computed with [`batch_dynamic_aperture`](@ref) when every knob is a
+e.g. `da.area[end]`, `da.area[:]`, `da.r[:, 1]`. For many candidates of the knobs at once (a
+generation of [`CMAES`](@ref), or `value(prob, X)`), it is computed with [`batch_dynamic_aperture`](@ref) when every knob is a
 variable of the context of `ring`, with what that function does (e.g. the beam sizes of the ring
 as it is, for all candidates), else with one `dynamic_aperture` per candidate. The dynamic
 aperture has no derivatives:

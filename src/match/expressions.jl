@@ -23,8 +23,9 @@ Base.isequal(a::LatticeExpr, b::LatticeExpr) = a === b
 
 Something that can be varied: the `property` of `obj` (a `LatElement`, a `Context`, a
 `Controller`, or anything else with `obj.property` to get and set a number), or a pair of
-functions `get()` and `set(value)`. `lower` and `upper` are the bounds used by `optimize!` and
-`step` the largest change per iteration.
+functions `get()` and `set(value)`. `lower` and `upper` are the bounds used by `optimize!`
+([`CMAES`](@ref) needs finite ones), and `step` the largest change per iteration of [`GN`](@ref)
+and [`LM`](@ref).
 
 A `periodic` knob (e.g. a phase advance) has the same effect at `x` and at `x + (upper - lower)`:
 it is set to its value wrapped into `[lower, upper)`, which must both be finite, and the solvers

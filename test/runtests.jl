@@ -2496,6 +2496,19 @@ using Test
     r200b = optimize!(r200)
     @test all(r -> r.restarts > 0, r400.runs) && any(r -> r.restarts == 0, r200.runs)
     @test isequal(r200b.archive, r400.archive) && isequal(r200b.runs, r400.runs)
+      # The state of a result (e.g. saved to a file) continues the same way with the problem
+      # built again; a state of another problem or solver is an error
+    ks4 = [Knob(() -> x8[i], v -> (x8[i] = v); lower=-5.12, upper=5.12) for i in 1:4]
+    r200c = optimize!(vary=ks4, minimize=lazy(() -> rastrigin(x8[1:4])), solver=s4,
+                      maxiter=200, state=deepcopy(r200.state))
+    @test isequal(r200c.archive, r400.archive) && isequal(r200c.runs, r400.runs)
+    @test_throws "another problem" optimize!(vary=ks4[1:3], minimize=lazy(() -> x8[1]),
+                                             solver=s4, state=r200.state)
+    @test_throws "another problem" optimize!(vary=ks4,
+                                             minimize=[lazy(() -> x8[1]), lazy(() -> x8[2])],
+                                             solver=s4, state=r200.state)
+    @test_throws "only supported" optimize!(vary=ks4, targets=[lazy(() -> x8[1]) == 0],
+                                            state=r200.state)
       # The rule: stagnation of the best and the median values over 120 + 30n/λ generations;
       # converged; a degenerate covariance matrix
     r = SciBmad._CMARun(zeros(4), 0.3, 8, (false, 0.0))
@@ -2570,10 +2583,74 @@ using Test
     @test isnan(SciBmad._rankcor([(false, 1.0), (false, 1.0)], [(false, 1.0), (false, 2.0)]))
     @test SciBmad._rankcor([(false, 1.0), (true, 0.1), (false, 2.0)],
                            [(false, 3.0), (true, 9.0), (false, 5.0)]) ≈ 1
+      # The candidates whose values at both levels are compared at a move up: earlier best
+      # candidates that meet the targets, each value once, at most 16 spread over their range,
+      # none if their values span less than 4 ftol (at the move up the candidates of the
+      # generation differ by about the resolution: their ranks are noise. Two cases of the
+      # two-cell beamline below, 50 -> 200 turns and 20 -> 50 turns, gave -0.62 and -0.47 from
+      # them, 0.94 and 0.96 from this sample; 2 -> 50 and 5 -> 50 turns gave 0.60 and 0.63)
+    pts = [([Float64(i)], (i > 30, -i/100)) for i in 1:40]
+    smp = SciBmad._cma_switch_sample(pts, 0.01)
+    @test length(smp) == 16 && all(p -> !p[2][1], smp) && issorted(smp; by=p -> p[2])
+    @test first(smp)[2] == (false, -0.3) && last(smp)[2] == (false, -0.01)
+    @test isempty(SciBmad._cma_switch_sample(pts, 0.1)) # (they span 0.29)
+    @test isempty(SciBmad._cma_switch_sample(pts[1:2], 0.0))
+    @test length(SciBmad._cma_switch_sample([pts[1:5]; pts[1:5]], 0.0)) == 5
       # Errors
     @test_throws "finite bounds" optimize!(vary=[Knob(() -> x2[1], v -> (x2[1] = v))],
                                            minimize=f1, solver=CMAES())
     @test_throws "one entry for each" optimize!(vary=ks2, minimize=f1, solver=CMAES(weights=[1, 2]))
     @test_throws "only supported" optimize!(vary=ks2, minimize=abs2(f1), callback=identity)
+  end
+
+  @testset "CMAES on a dynamic aperture" begin
+      # Two cells of the ring of optimize-dynamic-aperture.md, each sextupole its own knob. The
+      # chromaticities must be at least 0.5 and the area at δ = 2% at least 0.1; the start meets
+      # the first but has small areas. Both runs meet all targets; the result is checked with
+      # dynamic_aperture and twiss of the lattice left at it. The runs agree in their best value
+      # (within 3 grid steps), not in the knobs: the chromaticities depend only on ksd1 + ksd2
+      # (and ksf1 + ksf2), and along ksd1 + ksd2 = -13 the area at δ = 2% changes by about as
+      # much as the noise of this coarse grid (0.20-0.26, not monotonic), so the runs end at
+      # different ksd1 - ksd2. (Checked for 12 seeds. Without the constraints in the ranking,
+      # dq1 = -0.61; with the sum of the objectives instead of their maximum, the best values
+      # are -0.58 instead of -0.22)
+    @elements begin
+      qf = Quadrupole(Kn1=1.2, L=0.4)
+      d = Drift(L=0.3)
+      b = SBend(L=1.5, angle=pi/16)
+      qd = Quadrupole(Kn1=-1.2, L=0.4)
+      sf1 = Sextupole(Kn2=DefExpr(c -> c.ksf1), L=0.2)
+      sd1 = Sextupole(Kn2=DefExpr(c -> c.ksd1), L=0.2)
+      sf2 = Sextupole(Kn2=DefExpr(c -> c.ksf2), L=0.2)
+      sd2 = Sextupole(Kn2=DefExpr(c -> c.ksd2), L=0.2)
+    end
+    cells = Beamline([qf, sf1, d, b, d, qd, sd1, d, b, d, qf, sf2, d, b, d, qd, sd2, d, b, d];
+                     species_ref=Species("electron"), pc_ref=3e9)
+    ctx = cells.context
+    ctx.ksf1, ctx.ksd1, ctx.ksf2, ctx.ksd2 = 9.0, -15.0, 0.0, 0.0
+    kw = (; n_turns=50, emit_1=1e-6, emit_2=1e-7, n_r=11, n_theta=5, max_sig_x=80,
+          max_sig_y=500, deltas=[0.0, 0.01, 0.02], min_area=0.1)
+    d0 = dynamic_aperture(cells; kw..., verbose=false)
+    tw = lazy_twiss(cells)
+    da = lazy_dynamic_aperture(cells; kw...)
+    vary = [@knob(ctx.ksf1, lower=-12, upper=12), @knob(ctx.ksd1, lower=-18, upper=18),
+            @knob(ctx.ksf2, lower=-12, upper=12), @knob(ctx.ksd2, lower=-18, upper=18)]
+    res = optimize!(; vary, targets=[tw.dq1 >= 0.5, tw.dq2 >= 0.5, da.reach >= 0.02],
+                    minimize=[-da.area[1], -da.area[end]],
+                    solver=CMAES(rng=Xoshiro(1), repeats=2), maxiter=60)
+    @test d0.reach < 0.02
+    @test res.converged && all(r -> r.feasible, res.runs)
+    @test [ctx.ksf1, ctx.ksd1, ctx.ksf2, ctx.ksd2] == res.x
+    d1 = dynamic_aperture(cells; kw..., verbose=false)
+    t1 = twiss(cells; chrom=2)
+    @test [t1.dq1, t1.dq2, d1.reach, -d1.area[1], -d1.area[end]] ≈ res.values
+    @test t1.dq1 >= 0.5 && t1.dq2 >= 0.5 && d1.reach >= 0.02
+    @test d1.area[1] > 1.5*d0.area[1] && d1.area[end] > 5*d0.area[end]
+    r1, r2 = res.runs
+    @test min(r1.best, r2.best) == max(-d1.area[1], -d1.area[end])
+    @test abs(r1.best - r2.best) <= 3*da.resolution
+      # (the distance of the knobs scaled to [0, 1], RMS, from those of the best run)
+    @test sqrt(sum(abs2, (r1.x - r2.x)./[24, 36, 24, 36])/4) ≈ max(r1.distance, r2.distance)
+    @test min(r1.distance, r2.distance) == 0
   end
 end

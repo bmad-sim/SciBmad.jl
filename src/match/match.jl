@@ -5,7 +5,8 @@
 
 A goal for [`optimize!`](@ref): the expression ([`LatticeExpr`](@ref)) `expr` should equal `value`,
 or lie between `lower` and `upper`. The target is met when it is within `tol`. `weight` multiplies
-its residual, to make it count more or less than the other targets while they are not all met.
+its residual, to make it count more or less than the other targets while they are not all met
+(with [`CMAES`](@ref), it is the scale of a violation).
 """
 struct Target
   expr::LatticeExpr
@@ -340,8 +341,8 @@ _solver_name(::LM) = "Levenberg-Marquardt"
 """
     OptimizeResult
 
-The result of [`optimize!`](@ref): `converged` (all targets met; with an objective and no
-targets: a minimum was found), `status`, `iterations`, the number of `evaluations` of the targets
+The result of [`optimize!`](@ref): `converged` (all targets met; with `GN` or `LM`, an objective
+and no targets: a minimum was found), `status`, `iterations`, the number of `evaluations` of the targets
 and objectives and how many of them with the Jacobian (`jacobians`), the time taken (`elapsed`, in
 seconds), the knob values before and after (`x0`, `x`), the `values` of the target expressions
 and then of the objectives, the sum of squared residuals after each iteration (`history`), the
@@ -470,8 +471,9 @@ const _REUSE_RATIO = 0.9
 
 """
     optimize!(; vary, targets=[], minimize=[], solver=GN(), maxiter=50, verbose=false,
-              callback=nothing)
-    optimize!(prob::OptimizeProblem; solver=GN(), maxiter=50, verbose=false, callback=nothing)
+              callback=nothing, state=nothing)
+    optimize!(prob::OptimizeProblem; solver=GN(), maxiter=50, verbose=false, callback=nothing,
+              state=nothing)
     optimize!(res::OptimizeResult; solver=res.solver, maxiter=res.maxiter, verbose=false,
               callback=nothing)
 
@@ -521,17 +523,21 @@ objectives: targets are constraints, and several objectives are minimized togeth
 - `maxiter`: Maximum number of iterations (generations of `CMAES`), default is `50`
 - `verbose`: If `true`, prints the progress of the solver at each iteration. Default is `false`
 - `callback`: With `CMAES`, called as `callback(res)` with the result so far after each
-  generation (e.g. to save it). Default is `nothing`
+  generation (e.g. to save `res.state`). Default is `nothing`
+- `state`: With `CMAES`, the `state` of an earlier result to continue from, e.g. saved to a file
+  and loaded in another session: the optimization continues exactly as `optimize!(res)` would,
+  for the same knobs, targets, objectives and solver (built again). Default is `nothing`
 
 Returns an [`OptimizeResult`](@ref). `optimize!(res)` continues from the current lattice, with
 the solver and `maxiter` of the optimization that returned `res` unless given; with `CMAES` it
 continues from the state of the solver in `res`.
 """
 function optimize!(prob::OptimizeProblem; solver=GN(), maxiter::Integer=50,
-                   verbose::Bool=false, callback=nothing)
+                   verbose::Bool=false, callback=nothing, state=nothing)
   isnothing(callback) || solver isa CMAES ||
     error("`callback` is only supported with the solver CMAES")
-  solver isa CMAES && return _optimize!(prob, solver, Int(maxiter), verbose, callback, nothing)
+  isnothing(state) || solver isa CMAES || error("`state` is only supported with the solver CMAES")
+  solver isa CMAES && return _optimize!(prob, solver, Int(maxiter), verbose, callback, state)
   return _optimize!(prob, solver, Int(maxiter), verbose)
 end
 function optimize!(; vary, targets=Target[], minimize=LatticeExpr[], kwargs...)
@@ -541,7 +547,7 @@ function optimize!(res::OptimizeResult; solver=res.solver, maxiter::Integer=res.
                    verbose::Bool=false, callback=nothing)
   # (CMAES continues from its state, the other solvers from the lattice as it is)
   solver isa CMAES && solver === res.solver &&
-    return _optimize!(res.problem, solver, Int(maxiter), verbose, callback, res)
+    return _optimize!(res.problem, solver, Int(maxiter), verbose, callback, res.state)
   return optimize!(res.problem; solver, maxiter, verbose, callback)
 end
 

@@ -19,10 +19,9 @@ ENV["COLUMNS"] = 100
 ENV["LINES"] = 30
 ```
 
-The solvers of `optimize!` find a nearby solution (see [Solvers](#optimize.solvers)). For a global
-search, or any other method, an optimization problem can be given to the optimization packages of
-Julia. The examples use the FODO cell of [Matching and Optimization](optimize.md) and its
-lazy twiss:
+For other methods than the solvers of `optimize!` (see [Solvers](#optimize.solvers)), an
+optimization problem can be given to the optimization packages of Julia. The examples use the FODO
+cell of [Matching and Optimization](optimize.md) and its lazy twiss:
 
 ```{code-cell} julia
 using SciBmad
@@ -62,10 +61,12 @@ prob = SciBmad.OptimizeProblem(vary    = [@knob(qf.Kn1, lower=0.2, upper=0.6),
   for each target `g`, its weight times (its distance from its goal minus its tolerance). A target
   is met where `g <= 0`, the form that optimizers with constraints take. Where the lattice has no
   solution, `f` and `g` are `Inf`
+- `value(prob, X)`: the same for many settings of the knobs at once, one per row of the matrix
+  `X`: `F[c, :]` and `G[c, :]` for the row `c` (see below)
 - `setknobs!(prob, x)`: sets the knobs
 
-The residuals and the penalty need a problem that the solvers of `optimize!` can solve: targets,
-and at most one sum of squares to minimize. These functions set the knobs to `x`, so the lattice is
+The residuals and the penalty need a problem that `GN` and `LM` can solve: targets, and at most
+one sum of squares to minimize. These functions set the knobs to `x`, so the lattice is
 left at the last `x` an optimizer tried. Finish with `setknobs!` at the solution, as below.
 
 For example, with `NewtonRaphson` of
@@ -106,6 +107,39 @@ setknobs!(prob, Metaheuristics.minimizer(res))
 ```
 
 Such a global search can be finished with `optimize!(prob)`, which then starts from its result.
+
+`value(prob, X)` computes the sources that can compute many settings of the knobs together only
+once, for example a lazy dynamic aperture whose knobs are all variables of the context of its
+beamline (see [Dynamic Aperture Optimization](optimize-dynamic-aperture.md)). Metaheuristics
+computes a population in this form with `parallel_evaluation = true`, here for its
+multi-objective NSGA-II, with the areas of a dynamic aperture at two δ as the objectives:
+
+```julia
+lda = lazy_dynamic_aperture(fodo; n_turns=100, emit_1=1e-9, emit_2=1e-10, n_r=11, n_theta=5,
+                            max_sig_x=1000, max_sig_y=3000, deltas=[0.0, 0.01])
+prob2 = SciBmad.OptimizeProblem(vary     = [@knob(sf.Kn2, lower=0, upper=40),
+                                            @knob(sd.Kn2, lower=-40, upper=0)],
+                                targets  = [tw.dq1 >= 0, tw.dq2 >= 0],
+                                minimize = [-lda.area[1], -lda.area[end]])
+
+f(X) = ((F, G) = value(prob2, X); (F, G, zeros(0, 0)))
+options = Metaheuristics.Options(parallel_evaluation=true, iterations=15, f_calls_limit=Inf)
+res = Metaheuristics.optimize(f, [prob2.lower'; prob2.upper'],
+                              Metaheuristics.NSGA2(N=20, options=options))
+Metaheuristics.pareto_front(res)
+```
+
+The third matrix that `f` returns holds equality constraints, which `value` does not give: a
+target written with `==` is in `G`, met within its tolerance. NSGA-II computes `2N` new candidates
+per generation, and Metaheuristics stops when it has computed `f_calls_limit` candidates, before
+`iterations` unless that is `Inf`.
+
+`CMAES` of `optimize!` takes the same problems. Some of what it does is its own: it moves candidates
+onto targets that are linear in the knobs, starts with cheaper settings of the sources (`fidelity`),
+and continues from an earlier result. For another optimizer, linear targets are ordinary
+constraints, and `value(prob, X)` computes the sources with their own settings (or with those given
+as its keyword argument `fidelity`). Periodic knobs are wrapped by `value` itself, so any value
+within their bounds is valid.
 
 ## How It Works
 

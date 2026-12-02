@@ -60,15 +60,16 @@ Target(tw.beta1[qd]; lower=5, upper=30, weight=0.1)
 ```
 
 There may be fewer, as many, or more targets than knobs. With more knobs than needed, many
-solutions exist, and `optimize!` returns one near the starting point: each step is the smallest
-change of the knobs that meets the targets to first order. With more targets than can be met,
-`optimize!` returns the closest it can get (in the least-squares sense) and reports the match as
-not converged.
+solutions exist, and the default solver returns one near the starting point: each step is the
+smallest change of the knobs that meets the targets to first order. With more targets than can be
+met, it returns the closest it can get (in the least-squares sense) and reports the match as not
+converged.
 
 ## Objectives
 
-`minimize` is for quantities that should just be as small as possible. The solvers of
-`optimize!` make a sum of squares as small as possible, written `sum(abs2, exprs)`. For example,
+`minimize` is for quantities that should just be as small as possible. The solvers `GN` and `LM`
+(see [Solvers](#optimize.solvers)) make a sum of squares as small as possible, written
+`sum(abs2, exprs)`. For example,
 we can minimize the driving terms of a ring with four sextupoles while also requiring that the
 chromaticities are +1 (using `reim`, which returns a tuple of the real and imaginary parts, and
 splatting those values with `...` into the vector):
@@ -87,9 +88,10 @@ The sum of the squares of the expressions in `minimize` and of the distances fro
 balances them, so give targets that must hold a larger weight, as here. A positive factor, as in
 `10*sum(abs2, exprs)`, weighs all the expressions together.
 
-`minimize` can also be a vector of expressions, each an objective of its own, for optimizers
-that take several (see [Using Other Optimizers](optimize-external.md)). The solvers of `optimize!`
-take only one sum of squares, and give an error otherwise.
+`minimize` can also be a vector of expressions, each an objective of its own, for solvers that
+take several: `CMAES` (see [Several Objectives](#optimize.dynamicaperture.objectives)) and other
+optimizers (see [Using Other Optimizers](optimize-external.md)). `GN` and `LM` take only one sum of
+squares, and give an error otherwise.
 
 (optimize.knobs)=
 ## Knobs
@@ -134,8 +136,17 @@ expression such as `DefExpr(c -> c.coilstrengths[3])`. `@knob(ring.context.coils
 varies every entry. The result lists them as `coilstrengths[1]`, `coilstrengths[2]`, and so on,
 as many as fit in the terminal. `print(res)` shows all of them.
 
-`step` limits how much a knob may change in one iteration (`@knob qf.Kn1 step=0.01`). A knob is
-also an expression, so it can appear in targets: `@knob(qf.Kn1) + @knob(qd.Kn1) <= 0.05`.
+`step` limits how much a knob may change in one iteration of `GN` or `LM`
+(`@knob qf.Kn1 step=0.01`). A knob is also an expression, so it can appear in targets:
+`@knob(qf.Kn1) + @knob(qd.Kn1) <= 0.05`.
+
+A knob whose effect repeats, such as the phase advance of a [phase trombone](def-tools.md) in
+units of 2π, is `periodic`. Its value is wrapped into `[lower, upper)`, and the solvers move it
+across a bound instead of stopping there:
+
+```julia
+@knob ring.context.dphi1 lower=-0.5 upper=0.5 periodic=true
+```
 
 (optimize.solvers)=
 ## Solvers
@@ -144,8 +155,8 @@ also an expression, so it can appear in targets: `@knob(qf.Kn1) + @knob(qd.Kn1) 
 solution. With `solver = LM()` it uses the Levenberg-Marquardt method of
 [BatchSolve](https://mattsignorelli.github.io/BatchSolve.jl/dev/guide/) instead. Like every such
 method, it can stop at a point that small changes cannot improve, even though a solution exists
-elsewhere. A better starting point, bounds on the knobs, or a global optimizer (see
-[Using Other Optimizers](optimize-external.md)) then help.
+elsewhere. A better starting point, bounds on the knobs, or a search of the whole range of the
+knobs with `CMAES` (below) then help.
 
 Computing the Jacobian costs more than computing the values alone, for many knobs many times
 more. Both methods therefore keep the Jacobian for the next steps as long as each step does about
@@ -156,9 +167,17 @@ step.
 The settings of a solver are given with it, as here, and are listed below. The largest number of
 iterations is a keyword argument of `optimize!`, `maxiter` (50 by default).
 
-Optimizing the same problem again, with `optimize!(res)` for an earlier result `res` or with
-`optimize!(prob)` for a `SciBmad.OptimizeProblem`, starts from the last Jacobian of the problem,
-as in the [orbit correction](#optimize.orbit) with the sextupoles turned on in steps.
+Optimizing the same problem again with `optimize!(res)`, for an earlier result `res`, starts
+from the last Jacobian of the problem, as in the [orbit correction](#optimize.orbit) with the
+sextupoles turned on in steps.
+
+`solver = CMAES()` is an evolution strategy. It needs no derivatives, and searches the whole range
+between the bounds of the knobs, which every knob must have. It takes any targets and objectives:
+targets are constraints, and several objectives are minimized together. It computes many settings
+of the knobs at once and needs many more evaluations than `GN`, so it is meant for quantities
+without derivatives, such as the dynamic aperture, and for problems with many local minima. Its
+iterations are generations, each a set of settings of the knobs.
+[Dynamic Aperture Optimization](optimize-dynamic-aperture.md) shows it at work.
 
 ```{docstring} Target
 ```

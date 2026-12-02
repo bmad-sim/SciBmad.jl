@@ -25,8 +25,10 @@ need to do is write down the quantities and their goals, say what knobs should b
 
 Most optimizers need the derivatives of the quantities with respect to the knobs. In
 non-differentiable codes, these are computed with finite differences, which are approximate and
-need one more calculation per knob. Because SciBmad is fully differentiable, `optimize!` gets the
-*exact* derivatives with respect to all knobs from a single calculation.
+need one more calculation per knob. Because SciBmad is fully differentiable, the default solver of
+`optimize!` gets the *exact* derivatives with respect to all knobs from a single calculation. For
+quantities without derivatives, such as the dynamic aperture, `optimize!` has the solver `CMAES`
+(see [Dynamic Aperture Optimization](optimize-dynamic-aperture.md)).
 
 ## A First Match
 
@@ -151,8 +153,10 @@ derivatives can be used like any other expression, also in targets. For more, se
 The next pages of this section cover:
 
 - [Targets, Knobs and Solvers](optimize-setup.md): inequalities, tolerances and weights,
-  quantities to minimize, the kinds of knobs, and the two solvers of `optimize!`
+  quantities to minimize, the kinds of knobs, and the solvers of `optimize!`
 - [Orbit Correction, LOCO and Open Lines](optimize-applications.md): examples of these
+- [Dynamic Aperture Optimization](optimize-dynamic-aperture.md): the solver `CMAES`, which needs
+  no derivatives, with constraints, several objectives and cheaper settings to start with
 - [Using Other Optimizers](optimize-external.md): an optimization problem as the functions that
   the optimization packages of Julia ask for, and how the derivatives are computed
 
