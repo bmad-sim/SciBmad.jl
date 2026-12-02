@@ -148,9 +148,18 @@ jobs:
 
       # `stage.jl` unsets CI and sets JULIA_CONDAPKG_BACKEND itself -- see the
       # comments in that file -- so unlike Release.yml this step needs neither.
+      #
+      # Linux x86_64 precompiles two packages at a time instead of Julia's default of
+      # CPU threads + 1. Its runner was lost ("lost communication with the server")
+      # 55 minutes into staging the 0.8 packages, even with the extra swap. The log went
+      # with it, so running out of memory is the likely cause, not a confirmed one.
+      # Exported only where it is wanted: Julia reads an empty value as 1.
       - name: Stage payload
         shell: bash
         run: |
+          if [ "${{ matrix.os }}-${{ matrix.arch }}" = "linux-x86_64" ]; then
+            export JULIA_NUM_PRECOMPILE_TASKS=2
+          fi
           ${{ matrix.xvfb && 'xvfb-run -s ''-screen 0 1024x768x24''' || '' }} \
             julia --project=meta meta/conda/stage.jl \
               --target-arch=${{ matrix.arch }} \
