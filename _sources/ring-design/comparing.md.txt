@@ -83,7 +83,7 @@ maximum(abs, tw.y .- tw_base.y), maximum(abs, tw.x .- tw_base.x)
 ```
 
 To set the lattice back, set the parameters back (`d.Ks0L = 0` etc.). A match can be undone with
-`undo!` of its result, e.g. `res = match!(...)`, then `undo!(res)`.
+`undo!` of its result, e.g. `res = optimize!(...)`, then `undo!(res)`.
 
 ## Exercises
 

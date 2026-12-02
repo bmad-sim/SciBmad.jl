@@ -50,6 +50,8 @@ SciBmad development is progressing rapidly. Features included in the current sta
   parameter, with exact derivatives computed by automatic differentiation
 - Values and exact derivatives of any of these quantities, to use with any other optimizer
   (see `SciBmad.value_and_jacobian`)
+- Optimization without derivatives (CMA-ES), e.g. of the dynamic aperture, with constraints and
+  several objectives, computing many settings of the knobs at once on the CPU or GPU
 - Everything differentiable (forwards/backwards/Taylor mode) with respect to anything,
   even element lengths
 
@@ -194,8 +196,19 @@ dynamic-aperture
 
 twiss
 parametric-nf
-optimize
 fma
+```
+
+```{toctree}
+:hidden:
+:maxdepth: 2
+:caption: Optimization
+
+optimize
+optimize-setup
+optimize-applications
+optimize-dynamic-aperture
+optimize-external
 ```
 
 ```{toctree}

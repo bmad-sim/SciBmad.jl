@@ -68,14 +68,14 @@ end;
 mssf = [qff2, d1, db, d2, qdf2, d1, db, d2, qff3, d1, db, d2, qdf3, d1, db, d2]
 arc_to_ssf = [dispsupf; mssf]
 line_f = Beamline(arc_to_ssf, species_ref=electron, pc_ref=pc_ref)
-tw_f = TwissExpr(line_f, a_initial=tw_af.a[end])
+tw_f = lazy_twiss(line_f, a_initial=tw_af.a[end])
 ```
 
 4. The last four quadrupoles need to be matched so that at the end of `arc_to_ssf` the Twiss
    parameters are equal to the periodic ones of the straight section FODO cells. These are
-   computed by the `TwissExpr` `tw_ssf` of the straight section cell (chapter 1, exercise 2): its
+   computed by the lazy twiss `tw_ssf` of the straight section cell (chapter 1, exercise 2): its
    Twiss parameters at the beginning of the cell are `tw_ssf.beta1[begin]` and so on. The targets
-   therefore compare two quantities, one of each `TwissExpr`:
+   therefore compare two quantities, one of each lazy twiss:
 
 ```{code-cell} julia
 targets = [tw_f.beta1[end] == tw_ssf.beta1[begin], tw_f.alpha1[end] == tw_ssf.alpha1[begin],
@@ -87,12 +87,12 @@ targets = [tw_f.beta1[end] == tw_ssf.beta1[begin], tw_f.alpha1[end] == tw_ssf.al
 
 5. Run the match. A matching problem like this one can have several solutions: the knobs that make
    the targets hold are not unique. Which solution is found depends on the starting point and on
-   the method of the optimizer. From the strengths of the straight section, `match!` finds the
+   the method of the optimizer. From the strengths of the straight section, `optimize!` finds the
    solution of the Bmad version of this tutorial:
 
 ```{code-cell} julia
-match!(vary=[@knob(qff2.Kn1), @knob(qdf2.Kn1), @knob(qff3.Kn1), @knob(qdf3.Kn1)],
-       targets=targets)
+optimize!(vary=[@knob(qff2.Kn1), @knob(qdf2.Kn1), @knob(qff3.Kn1), @knob(qdf3.Kn1)],
+          targets=targets)
 ```
 
    The Levenberg-Marquardt method finds another solution (exercise 3).

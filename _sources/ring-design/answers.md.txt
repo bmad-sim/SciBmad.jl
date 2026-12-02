@@ -66,7 +66,7 @@ respect to δ at $p_x = p_y = 0$ (on the closed orbit of our ring) is
 $d\eta_x/ds = \partial p_x/\partial\delta$, the column `dpx`. With an orbit, the two differ, by the
 derivative of the denominator.
 
-**Exercise 5:** `maxiter`, e.g. `match!(...; maxiter=100)`.
+**Exercise 5:** `maxiter`, e.g. `optimize!(...; maxiter=100)`.
 
 ## Chapter 4: Machine Coordinates
 
