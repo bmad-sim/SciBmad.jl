@@ -423,10 +423,16 @@ packages during the build. Six patches are currently applied:
   copy points PythonCall at the bundled interpreter from `PythonCall.C.__init__`. It runs
   there, rather than from `meta/startup.jl`, because the build needs the same configuration:
   compiling a package that has a PythonCall extension loads PythonCall in a Pkg worker
-  process, which never reads a startup file. The JLL is loaded on every such entry even when
-  the environment variables are already set — Pkg's workers inherit environment variables but
-  not loaded libraries, and Python's `ctypes` (imported by `juliacall` during initialisation)
+  process, which never reads a startup file. The JLL is loaded even when the environment
+  variables are already set: Python's `ctypes` (imported by `juliacall` during initialisation)
   only finds `libffi` because loading the JLL brought it into the process.
+
+  A precompile worker must not load the JLL, though. A cache requires every module that was
+  loaded in the process that wrote it, so the caches of all PythonCall extensions would load
+  Python_jll (see below for why that is bad when Julia is started from Python). While
+  precompiling, the patch therefore finds the interpreter through Python_jll's
+  `Artifacts.toml` and loads `libffi` by itself. `stage.jl` fails the build if any cache
+  requires Python_jll.
 
   The same patch skips the bundled interpreter on macOS x86_64, where Python_jll's build is
   unusable. It is compiled with a 10.10 deployment target, so clang guards the 10.12-only
@@ -448,9 +454,11 @@ packages during the build. Six patches are currently applied:
 
   When Julia is started from Python (juliacall sets `__JULIA_PYTHONCALL_EMBEDDED_LIBPTR__`,
   which PythonCall itself uses to detect this), PythonCall uses the Python it runs in, and
-  `__init__` skips both functions: otherwise the bundled `libpython3.12` was loaded into the
-  Python process as a second Python library (macOS, Python 3.12: no failure seen, but two
-  libpythons in one process are not safe, e.g. with Linux's flat symbol namespace).
+  `__init__` skips both functions. Neither this nor anything else may load Python_jll there.
+  It brings the bundled `libpython3.12` into the Python process as a second Python library,
+  which is not safe (e.g. with Linux's flat symbol namespace). It also sets `PYTHONHOME` to the
+  bundled interpreter, so that Python processes started from there (`subprocess`,
+  `multiprocessing`) no longer find the packages of their own environment.
 
   It was generated from PythonCall v0.9.37 and must be regenerated when PythonCall is
   upgraded: copy `src/C/C.jl` from the new version and re-apply the block after the

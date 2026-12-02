@@ -45,15 +45,18 @@ include("api.jl")
 # never see a startup file, and loading an extension loads its triggers, which
 # runs this `__init__`.
 #
-# The JLL is loaded every time, even when the environment variables below are
-# already set. Loading it is not only how the paths are found: it dlopens the
-# interpreter's dependent libraries into this process, and Python needs them
-# there. `_ctypes.so`, which `juliacall` imports while initialising, asks the
-# dynamic loader for `@rpath/libffi.8.dylib`, which lives in a different
-# artifact than the interpreter and resolves only because the JLL has already
-# loaded it. Environment variables are inherited by Pkg's precompile workers
-# but loaded libraries are not, so a worker that skipped this would find an
-# interpreter it cannot import `ctypes` from.
+# In a normal session the JLL is loaded every time, even when the environment
+# variables below are already set. Loading it is not only how the paths are
+# found: it dlopens the interpreter's dependent libraries into this process, and
+# Python needs them there. `_ctypes.so`, which `juliacall` imports while
+# initialising, asks the dynamic loader for `@rpath/libffi.8.dylib`, which lives
+# in a different artifact than the interpreter and resolves only because the JLL
+# has already loaded it. Environment variables are inherited by Pkg's precompile
+# workers but loaded libraries are not, so a worker that skipped this would find
+# an interpreter it cannot import `ctypes` from.
+#
+# A precompile worker gets the same result without loading the JLL; see
+# `use_bundled_python_while_precompiling!`.
 #
 # The variables themselves are only filled in when unset, so an explicit
 # `JULIA_PYTHONCALL_EXE` still selects the interpreter; an `exe` preference
@@ -62,6 +65,67 @@ const PYTHON_JLL = Base.PkgId(
     Base.UUID("93d3a430-8e7c-50da-8e8d-3dfcfb3baf05"),
     "Python_jll",
 )
+
+# Point PythonCall at the bundled interpreter without loading Python_jll.
+#
+# A cache file records every module that was loaded in the process that wrote
+# it, and loading the cache loads them all again. If this `__init__` loaded
+# Python_jll in a precompile worker, the cache of every PythonCall extension
+# would require it, and `using SciBmad` in a Julia started from Python would
+# load it into the user's Python. That puts a second libpython into the process,
+# and Python_jll's `__init__` sets `PYTHONHOME` to its own artifact, after which
+# every Python that process starts (`subprocess`, `multiprocessing`) looks for
+# its packages in the bundled interpreter. `meta/conda/stage.jl` checks that no
+# cache requires Python_jll.
+#
+# So find the interpreter through its `Artifacts.toml`, and dlopen libffi, the one
+# dependent library that initialising PythonCall needs. `PYTHONHOME` is not set:
+# PythonCall asks the interpreter where its home is and tells libpython.
+function use_bundled_python_while_precompiling!()
+    python = jll_artifact_dir(PYTHON_JLL, "Python")
+    python === nothing && return
+    exe = joinpath(python, "bin", "python3")
+    libpython = find_library(python, r"^libpython3(\.\d+)?\.(so|dylib)$")
+    (isfile(exe) && libpython !== nothing) || return
+    libffi_jll = Base.identify_package(PYTHON_JLL, "Libffi_jll")
+    if libffi_jll !== nothing
+        dir = jll_artifact_dir(libffi_jll, "Libffi")
+        libffi = dir === nothing ? nothing : find_library(dir, r"^libffi\..*(so|dylib)$")
+        libffi === nothing || dlopen(libffi)
+    end
+    get!(ENV, "JULIA_CONDAPKG_BACKEND", "Null")
+    get!(ENV, "JULIA_PYTHONCALL_EXE", exe)
+    get!(ENV, "JULIA_PYTHONCALL_LIB", libpython)
+    return
+end
+
+const ARTIFACTS = Base.PkgId(
+    Base.UUID("56f22d72-fd6d-98f1-02f0-08ddc0907c33"),
+    "Artifacts",
+)
+
+# The directory of a JLL's artifact, or `nothing` if it is not installed.
+function jll_artifact_dir(jll::Base.PkgId, name::String)
+    src = Base.locate_package(jll)
+    src === nothing && return nothing
+    toml = joinpath(dirname(dirname(src)), "Artifacts.toml")
+    isfile(toml) || return nothing
+    # Not a dependency of PythonCall, so it cannot be imported above.
+    artifacts = Base.require(ARTIFACTS)
+    call(f, args...) =
+        Base.invokelatest(Base.invokelatest(getglobal, artifacts, f), args...)
+    hash = call(:artifact_hash, name, toml)
+    hash === nothing && return nothing
+    dir = call(:artifact_path, hash)::String
+    return isdir(dir) ? dir : nothing
+end
+
+function find_library(dir::String, pattern::Regex)
+    libdir = joinpath(dir, "lib")
+    isdir(libdir) || return nothing
+    libs = filter(contains(pattern), readdir(libdir))
+    return isempty(libs) ? nothing : joinpath(libdir, first(libs))
+end
 
 function use_bundled_python!()
     # Python_jll's `x86_64-apple-darwin` build is unusable, so this platform is
@@ -80,6 +144,10 @@ function use_bundled_python!()
     # Python_jll has no Windows build, and is absent from projects that do not
     # depend on it. Both are fine; PythonCall then resolves Python as usual.
     Base.locate_package(PYTHON_JLL) === nothing && return
+    if ccall(:jl_generating_output, Cint, ()) != 0
+        use_bundled_python_while_precompiling!()
+        return
+    end
     jll = Base.require(PYTHON_JLL)
     Base.invokelatest(jll.is_available) || return
     get!(ENV, "JULIA_CONDAPKG_BACKEND", "Null")

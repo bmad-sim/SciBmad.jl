@@ -418,6 +418,31 @@ function missing_caches(payload::String, modules)
     return [m for m in modules if !has_cache(m)]
 end
 
+"""
+    caches_requiring(payload, name) -> Vector{String}
+
+The packages in the payload whose precompile cache requires the module `name`.
+
+A cache requires every module that was loaded in the process that wrote it, whether or
+not its package depends on them, and loading the cache loads them all.
+"""
+function caches_requiring(payload::String, name::String)
+    found = Set{String}()
+    for (dir, _, files) in walkdir(joinpath(payload, "share", "julia", "compiled")),
+        f in files
+
+        endswith(f, ".ji") || continue
+        p = joinpath(dir, f)
+        header = open(p) do io
+            Base.isvalid_cache_header(io) == 0 && return nothing
+            Base.parse_cache_header(io, p)
+        end
+        header === nothing && continue
+        any(m -> m.first.name == name, header[3]) && push!(found, basename(dir))
+    end
+    return sort!(collect(found))
+end
+
 function main(args)
     cfg = parse_args(args)
     arch, os, dest = cfg[:arch], cfg[:os], cfg[:dest]
@@ -499,6 +524,14 @@ function main(args)
         isempty(missing) || error("Staging left $(length(missing)) of the project's " *
             "packages without a precompile cache (see the precompile errors above): " *
             join(missing, ", "))
+
+        # Such a cache loads Python_jll into the user's Python when Julia is started
+        # from Python: a second libpython, and a `PYTHONHOME` that breaks the Python
+        # processes started from there. The PythonCall patch keeps it out (README.md,
+        # "Patches").
+        python_jll = caches_requiring(payload, "Python_jll")
+        isempty(python_jll) || error("These precompile caches require Python_jll, so " *
+            "starting SciBmad from Python would load it: " * join(python_jll, ", "))
     end
 
     install(product.startup_file, joinpath(payload, "etc/julia/startup.jl");
