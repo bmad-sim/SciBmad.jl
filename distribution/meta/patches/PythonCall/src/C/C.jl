@@ -58,9 +58,10 @@ include("api.jl")
 # A precompile worker gets the same result without loading the JLL; see
 # `use_bundled_python_while_precompiling!`.
 #
-# The variables themselves are only filled in when unset, so an explicit
-# `JULIA_PYTHONCALL_EXE` still selects the interpreter; an `exe` preference
-# wins too, since `Utils.getpref` reads preferences before the environment.
+# An interpreter chosen with `JULIA_PYTHONCALL_EXE` or the `exe` preference is
+# left alone, and the JLL is not loaded at all then. Loading it would put the
+# bundled libpython into a process that is about to load another one, and unless
+# both are the same version Julia crashes.
 const PYTHON_JLL = Base.PkgId(
     Base.UUID("93d3a430-8e7c-50da-8e8d-3dfcfb3baf05"),
     "Python_jll",
@@ -97,6 +98,34 @@ function use_bundled_python_while_precompiling!()
     get!(ENV, "JULIA_PYTHONCALL_EXE", exe)
     get!(ENV, "JULIA_PYTHONCALL_LIB", libpython)
     return
+end
+
+# Whether the user chose an interpreter other than the bundled one. The variable
+# may also hold the bundled one, inherited from the Julia process that started
+# this one. `samefile` follows links, so a virtual environment made with the
+# bundled interpreter counts as bundled, as it should: it needs its libraries.
+function chose_other_python()
+    choice = Utils.getpref_exe()
+    choice == "" && return false
+    exe = chosen_python(choice)
+    python = jll_artifact_dir(PYTHON_JLL, "Python")
+    (exe === nothing || python === nothing) && return true
+    bundled = joinpath(python, "bin", "python3")
+    return !(ispath(exe) && ispath(bundled) && Base.samefile(exe, bundled))
+end
+
+# The path of the interpreter that `init_context` will use for an `exe` setting
+# that names one, or `nothing` (`@CondaPkg`, `@PyCall`, or not found).
+function chosen_python(exe::String)
+    if exe == "@venv"
+        venv = abspath(dirname(Base.active_project()), ".venv")
+        return Sys.iswindows() ? joinpath(venv, "Scripts", "python.exe") :
+               joinpath(venv, "bin", "python")
+    end
+    startswith(exe, "@") && return nothing
+    isabspath(exe) && return exe
+    ('/' in exe || '\\' in exe) && return abspath(dirname(Base.active_project()), exe)
+    return Sys.which(exe)
 end
 
 const ARTIFACTS = Base.PkgId(
@@ -144,6 +173,12 @@ function use_bundled_python!()
     # Python_jll has no Windows build, and is absent from projects that do not
     # depend on it. Both are fine; PythonCall then resolves Python as usual.
     Base.locate_package(PYTHON_JLL) === nothing && return
+    if chose_other_python()
+        # CondaPkg would make its environment inside the install directory. Unless
+        # the user configured it, keep it off here too.
+        get!(ENV, "JULIA_CONDAPKG_BACKEND", "Null")
+        return
+    end
     if ccall(:jl_generating_output, Cint, ()) != 0
         use_bundled_python_while_precompiling!()
         return
@@ -156,9 +191,10 @@ function use_bundled_python!()
     return
 end
 
-# Second half of the same problem, for the platforms `use_bundled_python!`
-# leaves to CondaPkg. There PythonCall has to find libpython itself, which it
-# does by running `src/C/find_libpython.py` -- at a path baked in by `@__DIR__`
+# Second half of the same problem, for every interpreter but the bundled one:
+# CondaPkg's, on the platforms `use_bundled_python!` leaves to it, and one the
+# user chose. There PythonCall has to find libpython itself, which it does by
+# running `src/C/find_libpython.py` -- at a path baked in by `@__DIR__`
 # when PythonCall was precompiled, which is inside the build machine's staging
 # directory and does not exist on the installed machine. (This is the same
 # relocation problem the `src/Core/juliacall.jl` patch solves for `ROOT_DIR`.)
@@ -172,30 +208,38 @@ const PYTHONCALL = Base.PkgId(
     "PythonCall",
 )
 
-function use_condapkg_libpython!()
-    # Set by `use_bundled_python!`, by the user, or by an `exe`/`lib`
-    # preference -- in every case there is nothing to find.
+function find_libpython!()
+    # Set by `use_bundled_python!`, by the user, or by a `lib` preference -- in
+    # every case there is nothing to find.
     Utils.getpref_lib() === nothing || return
-    Utils.getpref_exe() in ("", "@CondaPkg") || return
-    isdefined(@__MODULE__, :CondaPkg) || return
-    # `Null` means "use the `python` on PATH", which is the build machine's,
-    # and `envdir` throws there. That is the CI case; leave it alone.
-    Base.invokelatest(CondaPkg.backend) === :Null && return
-    envdir = Base.invokelatest(CondaPkg.envdir)::String
-    exe = Sys.iswindows() ? joinpath(envdir, "python.exe") :
-          joinpath(envdir, "bin", "python")
-    isfile(exe) || return
+    choice = Utils.getpref_exe()
+    exe = choice in ("", "@CondaPkg") ? condapkg_python() : chosen_python(choice)
+    (exe !== nothing && isfile(exe)) || return
     src = Base.locate_package(PYTHONCALL)
     src === nothing && return
     script = joinpath(dirname(src), "C", "find_libpython.py")
     isfile(script) || return
-    for lib in eachline(`$exe $script --list-all`)
-        if isfile(lib)
+    # The same environment `init_context` runs Python in.
+    cmd = addenv(`$exe $script --list-all`,
+                 "PYTHONIOENCODING" => "UTF-8", "PYTHONHOME" => nothing)
+    for lib in eachline(cmd)
+        # Opened here as `init_context` does, so that it gets one that works.
+        if isfile(lib) && dlopen_e(lib, CTX.dlopen_flags) != C_NULL
             ENV["JULIA_PYTHONCALL_LIB"] = lib
             return
         end
     end
-    return
+    error("Found no libpython (a shared library) for $exe that can be loaded.")
+end
+
+function condapkg_python()
+    isdefined(@__MODULE__, :CondaPkg) || return nothing
+    # `Null` means "use the `python` on PATH", and `envdir` throws there. The
+    # builds without a bundled interpreter run like this too.
+    Base.invokelatest(CondaPkg.backend) === :Null && return Sys.which("python")
+    envdir = Base.invokelatest(CondaPkg.envdir)::String
+    return Sys.iswindows() ? joinpath(envdir, "python.exe") :
+           joinpath(envdir, "bin", "python")
 end
 
 function __init__()
@@ -209,7 +253,7 @@ function __init__()
             @warn "Could not point PythonCall at the bundled Python interpreter." err
         end
         try
-            use_condapkg_libpython!()
+            find_libpython!()
         catch err
             @warn "Could not locate a Python library for PythonCall to load." err
         end

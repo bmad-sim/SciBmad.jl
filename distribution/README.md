@@ -445,10 +445,17 @@ packages during the build. Six patches are currently applied:
   `Python_jll 3.11.12+0` (not rechecked with the 3.12.15+1 now bundled), and the skip can be
   dropped once a fixed build exists.
 
-  On those two platforms the same patch also has to find libpython. PythonCall locates it by
-  running `src/C/find_libpython.py`, at a path `@__DIR__` baked in at precompile time — inside
-  the build machine's staging directory, which does not exist on the installed machine. This
-  is the same relocation problem the `juliacall.jl` patch solves for `ROOT_DIR`. The patch
+  An interpreter the user chooses, with `JULIA_PYTHONCALL_EXE` or PythonCall's `exe`
+  preference, replaces the bundled one. The patch then does not load Python_jll: that would put
+  the bundled libpython into the process beside the chosen one, and Julia crashed when the two
+  were different Python versions. CondaPkg stays off in this case too (unless
+  `JULIA_CONDAPKG_BACKEND` is set), because it would make its environment inside the install
+  directory.
+
+  For a chosen interpreter, and on the two platforms without a bundled one, the same patch also
+  has to find libpython. PythonCall locates it by running `src/C/find_libpython.py`, at a path
+  `@__DIR__` baked in at precompile time — inside the build machine's staging directory, which
+  does not exist on the installed machine. This is the same relocation problem the `juliacall.jl` patch solves for `ROOT_DIR`. The patch
   runs the script from where PythonCall actually is and passes the answer in
   `JULIA_PYTHONCALL_LIB`.
 
@@ -507,7 +514,9 @@ CondaPkg's environment management off; left to itself, PythonCall would try to r
 environment on first use, which would both impose the wait this distribution exists to avoid
 and fail outright, since it would have to write inside the read-only install directory.
 Packages can still be added to that interpreter from within the distribution with `CondaPkg`
-once it is pointed at a writable environment.
+once it is pointed at a writable environment. To use a Python of your own instead, such as one
+with your packages in a conda environment, set `JULIA_PYTHONCALL_EXE` to its path before
+starting `scibmad`. PythonCall needs Python 3.10 or later.
 
 Two platforms get no bundled interpreter. Python_jll has no Windows build at all, and its
 macOS x86_64 build is broken — it segfaults during interpreter startup on every Intel Mac,
