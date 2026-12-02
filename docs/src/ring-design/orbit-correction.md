@@ -140,13 +140,15 @@ fig
 ```
 
 2. Correct the orbit with the horizontal correctors: make the orbit at the BPMs as small as possible
-   (in the least-squares sense), with `minimize` (see [Orbit Correction](../optimize.md)). There
-   are more BPM readings than correctors, so the orbit cannot be zero at all of them. Each corrector
-   is a knob, and its strength is its normal dipole field `Kn0L` (a kick of `-Kn0L`).
+   (in the least-squares sense), with `minimize=sum(abs2, ...)` (see
+   [Orbit Correction](../optimize-applications.md)). There are more BPM readings than correctors, so the orbit
+   cannot be zero at all of them. Each corrector is a knob, and its strength is its normal dipole
+   field `Kn0L` (a kick of `-Kn0L`).
 
 ```{code-cell} julia
-tw_orbit = TwissExpr(ring)
-res = match!(vary=[Knob(kicker, :Kn0L) for kicker in hkickers], minimize=tw_orbit.x[[bpm]])
+tw_orbit = lazy_twiss(ring)
+res = optimize!(vary=[Knob(kicker, :Kn0L) for kicker in hkickers],
+                minimize=sum(abs2, tw_orbit.x[[bpm]]))
 res.converged, res.iterations
 ```
 
@@ -186,22 +188,22 @@ for q in ring_err["Quadrupole::*"]
   end
   q.x_offset = dx
 end
-tw_err = TwissExpr(ring_err)
+tw_err = lazy_twiss(ring_err)
 maximum(abs, value(tw_err.x["bpm"])) # The largest BPM reading [m]
 ```
 
 3. Correct the orbit with the same process:
 
 ```{code-cell} julia
-res = match!(vary=[Knob(kicker, :Kn0L) for kicker in ring_err["HKicker::*"]],
-             minimize=tw_err.x["bpm"])
+res = optimize!(vary=[Knob(kicker, :Kn0L) for kicker in ring_err["HKicker::*"]],
+                minimize=sum(abs2, tw_err.x["bpm"]))
 maximum(abs, value(tw_err.x["bpm"]))
 ```
 
 4. If the misalignments are large, the closed orbit can become unstable, and then there is no closed
    orbit to correct. Try larger misalignments, with $\sigma = 100$ µm. One approach to avoid unstable
    orbits is to correct the orbit of an open line first: the trajectory of one turn through the ring,
-   starting on the design orbit. A `TwissExpr` of the ring with `initial` (the lattice functions at
+   starting on the design orbit. A lazy twiss of the ring with `initial` (the lattice functions at
    the start, e.g. a row of the periodic `twiss` table of the design) treats the ring as an open
    line. After the trajectory is corrected, the orbit excursions are much smaller, the periodic orbit
    is far away from the unstable region, and the closed orbit can be corrected.

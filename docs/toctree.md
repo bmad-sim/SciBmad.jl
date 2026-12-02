@@ -62,8 +62,19 @@ dynamic-aperture
 
 twiss
 parametric-nf
-optimize
 fma
+```
+
+```{toctree}
+:hidden:
+:maxdepth: 2
+:caption: Optimization
+
+optimize
+optimize-setup
+optimize-applications
+optimize-dynamic-aperture
+optimize-external
 ```
 
 ```{toctree}

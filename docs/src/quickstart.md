@@ -127,9 +127,9 @@ tw = twiss(fodo, cols=["nx", "ny", "nz"], spin=true,
   Adjust the sextupoles to make chromaticities to be +1 
   using SciBmad's autodiff + parametric normal form
 =#
-te = TwissExpr(fodo)
-sol = match!(vary = [@knob(sf.Kn2), @knob(sd.Kn2)],
-             targets = [te.dq1 == 1, te.dq2 == 1])
+te = lazy_twiss(fodo)
+sol = optimize!(vary = [@knob(sf.Kn2), @knob(sd.Kn2)],
+                targets = [te.dq1 == 1, te.dq2 == 1])
 
 #=
   Track a particle with [x, px, y, py, z, pz]
@@ -393,15 +393,15 @@ tw = twiss(fodo, chrom=2)
 @show tw.dq2
 ```
 
-We want to adjust the sextupoles `sf` and `sd` so that these values are both `+1`. To do this, we first form a `TwissExpr` of our Beamline - this allows us to form mathematical expressions for _any_ output of regular `twiss`, which we can then use in optimizations.
+We want to adjust the sextupoles `sf` and `sd` so that these values are both `+1`. To do this, we first form a lazy twiss of our Beamline with `lazy_twiss` - this allows us to form mathematical expressions for _any_ output of regular `twiss`, which we can then use in optimizations.
 
 ```{code-cell} julia
-te = TwissExpr(fodo)
+te = lazy_twiss(fodo)
 ```
 
-Because `TwissExpr` allows expressions for any output from `twiss`, the `cols` keyword argument does not need to, and cannot, be provided.
+Because a lazy twiss allows expressions for any output from `twiss`, the `cols` keyword argument does not need to, and cannot, be provided.
 
-We can now form the two target expressions using our `TwissExpr`, specifying that we want the chromaticities `dq1` and `dq2` to be `+1` (with a `TwissExpr`,
+We can now form the two target expressions using our lazy twiss, specifying that we want the chromaticities `dq1` and `dq2` to be `+1` (with a lazy twiss,
 `==` does not compare two numbers: it makes a target).
 
 ```{code-cell} julia
@@ -414,12 +414,12 @@ Lastly, we need to specify our "knobs" - the things we want to change to achieve
 [@knob(sf.Kn2), @knob(sd.Kn2)]
 ```
 
-Putting this all together into SciBmad's `match!` function, we can now run the optimization:
+Putting this all together into SciBmad's `optimize!` function, we can now run the optimization:
 
 ```{code-cell} julia
-te = TwissExpr(fodo)
-sol = match!(vary = [@knob(sf.Kn2), @knob(sd.Kn2)],
-             targets = [te.dq1 == 1, te.dq2 == 1])
+te = lazy_twiss(fodo)
+sol = optimize!(vary = [@knob(sf.Kn2), @knob(sd.Kn2)],
+                targets = [te.dq1 == 1, te.dq2 == 1])
 ```
 
 We see that the match has been achieved, and can verify it with a regular `twiss` call:
@@ -428,9 +428,9 @@ We see that the match has been achieved, and can verify it with a regular `twiss
 twiss(fodo, chrom=2)
 ```
 
-Under the hood, `match!` uses SciBmad's automatic differentiation and parametric normal form to achieve an exact, and fast, match.
+Under the hood, `optimize!` uses SciBmad's automatic differentiation and parametric normal form to achieve an exact, and fast, match.
 
-`TwissExpr` enables powerful accelerator lattice design and optimization workflows. Outputs of `TwissExpr` (such as the optics functions) can be passed into other `TwissExpr`s as initial conditions. For example, after matching arc FODO cells, one can pass the output values easily into another `TwissExpr` that is then used to match the arc FODO cells to a straight section. Derivatives of various quantities including w.r.t. knobs can also be matched through the same interface, for example as done in the Linear Optics from Closed Orbits (LOCO) algorithm. For all details, see the [Matching and Optimization](optimize.md) section of the documentation.
+`lazy_twiss` enables powerful accelerator lattice design and optimization workflows. Outputs of a lazy twiss (such as the optics functions) can be passed into other lazy twisses as initial conditions. For example, after matching arc FODO cells, one can pass the output values easily into another lazy twiss that is then used to match the arc FODO cells to a straight section. Derivatives of various quantities including w.r.t. knobs can also be matched through the same interface, for example as done in the Linear Optics from Closed Orbits (LOCO) algorithm. For all details, see the [Matching and Optimization](optimize.md) section of the documentation.
 
 ### Track
 

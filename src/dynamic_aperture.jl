@@ -1,3 +1,111 @@
+"""
+    DynamicAperture
+
+The result of [`dynamic_aperture`](@ref) (and of each setting of [`batch_dynamic_aperture`](@ref)):
+the dynamic aperture on a polar grid in `x/sig_x` and `y/sig_y`, for each δ of `deltas`. Its
+arrays are indexed by position, by the angle `j` of the grid (`thetas[j]`) and `i` of `deltas`:
+
+- `da.x[j, i]`, `da.y[j, i]`: the starting position, in units of `sig_x` and `sig_y`, of the
+  first particle lost along angle `j`; `Inf` if none is lost, and zero for all angles if the
+  particle on the closed orbit itself is lost
+- `da.r[j, i]`: the same boundary as a fraction of the radius of the grid,
+  `min(sqrt((x/max_sig_x)^2 + (y/max_sig_y)^2), 1)` (1 if no particle along the angle is lost)
+- `da.area[i]`: the area inside the boundary as a fraction of the area of the grid (the mean of
+  `r^2` over the angles)
+- `da.reach`: the largest δ up to which the area stays at least `min_area`: the first δ where it
+  is smaller, interpolated linearly with the δ before, or `deltas[end]` if it never is (`deltas`
+  in increasing order of `|δ|` make this a reach in δ)
+- `da.resolution`: the change of `area` when the boundary along one angle moves by one radial
+  step of the grid at half its radius, `1/((n_r - 1)*n_theta)`, the smallest change the grid
+  resolves; the default `min_area`
+- `da.lost[k, j, i]`: whether the `k`-th particle along angle `j` (`k = 1` nearest the closed
+  orbit) was lost, and `da.orbit_lost[i]` whether the particle on the closed orbit was lost
+- `da.grid_x[k, j]`, `da.grid_y[k, j]`: the starting position of that particle relative to the
+  closed orbit, in units of `sig_x` and `sig_y`
+- `da.thetas`, `da.deltas`, `da.max_sig_x`, `da.max_sig_y`, `da.min_area`
+"""
+struct DynamicAperture
+  x::Matrix{Float64}
+  y::Matrix{Float64}
+  lost::Array{Bool,3}
+  orbit_lost::Vector{Bool}
+  grid_x::Matrix{Float64}
+  grid_y::Matrix{Float64}
+  thetas::Vector{Float64}
+  deltas::Vector{Float64}
+  max_sig_x::Float64
+  max_sig_y::Float64
+  min_area::Float64
+end
+
+function Base.getproperty(da::DynamicAperture, key::Symbol)
+  if key == :r
+    x, y = getfield(da, :x), getfield(da, :y)
+    return @. min(sqrt((x/da.max_sig_x)^2 + (y/da.max_sig_y)^2), 1)
+  elseif key == :area
+    r = da.r
+    return vec(sum(abs2, r; dims=1)) ./ size(r, 1)
+  elseif key == :reach
+    a, d = da.area, da.deltas
+    k = findfirst(<(da.min_area), a)
+    isnothing(k) && return d[end]
+    return k == 1 ? d[1] : d[k-1] + (d[k] - d[k-1])*(a[k-1] - da.min_area)/(a[k-1] - a[k])
+  elseif key == :resolution
+    lost = getfield(da, :lost)
+    return 1/(size(lost, 1)*size(lost, 2))
+  end
+  return getfield(da, key)
+end
+Base.propertynames(::DynamicAperture) = (fieldnames(DynamicAperture)..., :r, :area, :reach,
+                                         :resolution)
+
+function Base.show(io::IO, ::MIME"text/plain", da::DynamicAperture)
+  println(io, "DynamicAperture: ", length(da.thetas), " angles, ", length(da.deltas), " δ, ",
+          size(da.lost, 1) + 1, " radial points (up to ", da.max_sig_x, " sig_x, ", da.max_sig_y,
+          " sig_y)")
+  println(io, " δ     ", join((string(round(d; sigdigits=4)) for d in da.deltas), "  "))
+  println(io, " area  ", join((string(round(a; digits=4)) for a in da.area), "  "))
+  print(io, " reach ", round(da.reach; sigdigits=4), " (min_area ", round(da.min_area; sigdigits=4),
+        ")")
+end
+
+# For plotting the grid of deltas[i] (Makie and Plots extensions): the starting positions, in units
+# of sig_x and sig_y, of the particles that survived (including the closed orbit at 0) and of
+# those lost, and the boundary (r along each angle; at the edge of the grid where none is lost)
+function _da_plot_points(da::DynamicAperture, i::Integer)
+  lost = view(da.lost, :, :, i)
+  xs, ys = vec(da.grid_x), vec(da.grid_y)
+  alive = (Float64[0.0; xs[.!vec(lost)]], Float64[0.0; ys[.!vec(lost)]])
+  dead = (xs[vec(lost)], ys[vec(lost)])
+  if da.orbit_lost[i]
+    alive = (alive[1][2:end], alive[2][2:end])
+    dead = ([0.0; dead[1]], [0.0; dead[2]])
+  end
+  r = view(da.r, :, i)
+  boundary = (r .* da.max_sig_x .* cos.(da.thetas), r .* da.max_sig_y .* sin.(da.thetas))
+  return (; alive, lost=dead, boundary)
+end
+
+# The grid of a DynamicAperture, shared by those of batch_dynamic_aperture
+function _da_grid(rs, thetas, deltas, max_sig_x, max_sig_y, min_area)
+  min_area = isnothing(min_area) ? 1/(length(rs)*length(thetas)) : Float64(min_area)
+  return (grid_x=[max_sig_x*r*cos(theta) for r in rs, theta in thetas],
+          grid_y=[max_sig_y*r*sin(theta) for r in rs, theta in thetas],
+          thetas=collect(Float64, thetas), deltas=collect(Float64, deltas),
+          max_sig_x=Float64(max_sig_x), max_sig_y=Float64(max_sig_y), min_area)
+end
+
+# The DynamicAperture with the boundaries x and y, from the states of the tracked grid (state[1, i]:
+# the particle on the closed orbit of deltas[i]; state[1+(j-1)*nr+k, i]: the k-th particle along
+# angle j)
+function _dynamic_aperture(x, y, state, g)
+  nr, nt = size(g.grid_x)
+  lost = Bool[state[1+(j-1)*nr+k, i] != 0x1 for k in 1:nr, j in 1:nt, i in eachindex(g.deltas)]
+  orbit_lost = Bool[state[1, i] != 0x1 for i in eachindex(g.deltas)]
+  return DynamicAperture(x, y, lost, orbit_lost, g.grid_x, g.grid_y, g.thetas, g.deltas,
+                         g.max_sig_x, g.max_sig_y, g.min_area)
+end
+
 # True if the lattice has BatchParams (in its kernel chains, as tracking with coordinates of type T
 # sees them: strengths, lengths, the reference energy, also through deferred expressions)
 function _has_batches(bl, T)
@@ -16,16 +124,16 @@ function _has_batches(bl, T)
 end
 
 """
-    dynamic_aperture(ring::Beamline; kwargs...) -> NTuple{2,Matrix{Float64}}
+    dynamic_aperture(ring::Beamline; kwargs...) -> DynamicAperture
 
 Computes the acceptance of the ring by pushing a polar grid in `x/sig_x` and `y/sig_y` 
 space, for each of the provided `deltas`. The beam sizes `sig_x` and `sig_y` are those at the
-beginning of the beamline for the given emittances. Returns a tuple of two matrices `x_norm_da`,
-`y_norm_da`: `x_norm_da[j, i]`, `y_norm_da[j, i]` is the starting position, in units of
-`sig_x` and `sig_y`, of the first particle lost along the `j`-th angle of the grid for
-`deltas[i]`; `Inf` if no particle along that angle is lost, and the column `i` is zero if the
-particle on the closed orbit itself is lost. `BatchParam`s in the lattice are not supported (an
-error: each particle of the grid would see another entry).
+beginning of the beamline for the given emittances. Returns a [`DynamicAperture`](@ref): e.g.
+`da.x[j, i]`, `da.y[j, i]` is the starting position, in units of `sig_x` and `sig_y`, of the
+first particle lost along the `j`-th angle of the grid for `deltas[i]`; `Inf` if no particle
+along that angle is lost, and the column `i` is zero if the particle on the closed orbit itself
+is lost. `BatchParam`s in the lattice are not supported (an error: each particle of the grid
+would see another entry).
 
 ## Required Keyword arguments
 - `n_r::Int`: Number of radial points of the polar grid, from 0 to the maximum: each angle has
@@ -55,6 +163,8 @@ error: each particle of the grid would see another entry).
     is `(0, pi)`, the upper half plane (`y >= 0`)
 - `sig_pz::Real`: sigma-δ of the beam to assume, default is 0
 - `emit_3::Real`: Longitudinal-like emittance to assume [m]
+- `min_area::Real`: The area (a fraction of the area of the grid) below which the dynamic aperture
+    counts as closed, for `da.reach`. Default is `da.resolution`
 - `output_file`: If provided, then a file containing the initial particle coordinates (w.r.t. 
     the closed orbit(s)) as rows, with the last column specifying the particle state at the 
     end of tracking, will be written to the file. Default is `nothing`.
@@ -80,6 +190,7 @@ function dynamic_aperture(
     sig_pz::Real=0,
     emit_3::Real=0,
     delta_dependent_orbits::Bool=coast_check(bl),
+    min_area=nothing,
     output_file=nothing,
     theta_lims=(0, pi),
     track_kwargs... # Get passed to track
@@ -249,11 +360,12 @@ function dynamic_aperture(
     writedlm(output_file, hcat(v0, state), ';')
   end
 
-  return x_norm_da, y_norm_da
+  return _dynamic_aperture(x_norm_da, y_norm_da, reshape(state, :, n_deltas),
+                           _da_grid(rs, thetas, deltas, max_sig_x, max_sig_y, min_area))
 end
 
 """
-    batch_dynamic_aperture(ring::Beamline, names, X; kwargs...) -> NTuple{2,Array{Float64,3}}
+    batch_dynamic_aperture(ring::Beamline, names, X; kwargs...) -> Vector{DynamicAperture}
 
 Computes the dynamic aperture of the ring for many parameter settings at once, as
 `dynamic_aperture` does for one, in a single process (or on a single GPU). The parameters are the
@@ -264,15 +376,13 @@ setting `c` the variables `names` have the values `X[c, :]`. Each variable is se
 `find_closed_orbit` and the grids of all settings are tracked together as one bunch. Afterwards
 the variables have their previous values again.
 
-Returns a tuple of two arrays `x_norm_da`, `y_norm_da` of size
-`(size(X, 1), n_theta, length(deltas))`, with the settings first, as in `X`: `x_norm_da[c, :, :]`
-and `y_norm_da[c, :, :]` are what `dynamic_aperture` returns for setting `c`, with two
-differences:
+Returns a vector of [`DynamicAperture`](@ref)s, one for each setting, in the order of the rows of
+`X`: element `c` is what `dynamic_aperture` returns for setting `c`, with two differences:
 - The beam sizes `sig_x` and `sig_y` are those of the ring as it is when called, before any of
     the values in `X` are set, the same for all settings. If the linear optics change much
     between settings, the beam sizes do not fit them (a batched `twiss` is planned).
 - Where the closed orbit of a setting (or, with `delta_dependent_orbits`, of a setting and δ)
-    is not found, its boundaries are zero instead of an error.
+    is not found, its boundaries are zero and its particles count as lost, instead of an error.
 
 Other `BatchParam`s in the lattice are not supported (an error).
 
@@ -283,7 +393,7 @@ Other `BatchParam`s in the lattice are not supported (an error).
 ## Optional Keyword Arguments
 - All keyword arguments of `dynamic_aperture` except `output_file`: `backend`,
     `coordinates_number_type`, `delta_dependent_orbits`, `theta_lims`, `sig_pz`, `emit_3`,
-    `track_kwargs...`. On the CPU the closed orbits are found in `Float64`; on a GPU `backend`
+    `min_area`, `track_kwargs...`. On the CPU the closed orbits are found in `Float64`; on a GPU `backend`
     (e.g. `MetalBackend()`) they are found there too, in `coordinates_number_type`, to the
     round-off of that type
 """
@@ -308,6 +418,7 @@ function batch_dynamic_aperture(
     sig_pz::Real=0,
     emit_3::Real=0,
     delta_dependent_orbits::Bool=coast_check(bl),
+    min_area=nothing,
     theta_lims=(0, pi),
     track_kwargs... # Get passed to track
   )
@@ -456,5 +567,15 @@ function batch_dynamic_aperture(
     end
   end
 
-  return x_norm_da, y_norm_da
+  g = _da_grid(rs, thetas, deltas, max_sig_x, max_sig_y, min_area)
+  das = map(1:n_versions) do c
+    da = _dynamic_aperture(x_norm_da[c,:,:], y_norm_da[c,:,:], view(state, :, :, c), g)
+    for i in 1:n_deltas # (without a closed orbit, every particle counts as lost)
+      found[(c - 1)*n_deltas + i] && continue
+      da.orbit_lost[i] = true
+      da.lost[:,:,i] .= true
+    end
+    da
+  end
+  return das
 end
