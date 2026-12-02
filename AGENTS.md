@@ -24,13 +24,14 @@ All are local clones in `~/.julia/dev` (local branches may be ahead of GitHub):
 - PySciBmad (Python package `pyscibmad`, `import scibmad as sb`), in `python/` of SciBmad: SciBmad
   from Python, a thin generic layer on juliacall; see "PySciBmad" at the end of this file.
 
-Versions are coupled: SciBmad 0.8.1 needs BeamTracking 0.10.4, Beamlines 0.14.1, AtomicAndPhysicalConstants
-0.12, NonlinearNormalForm 0.5.5, GTPSA 1.5.6, TPSAInterface 0.3.1, BatchSolve 0.1.10, FundamentalFrequencies
-0.1.2 (SciBmad 0.7: BeamTracking 0.9, Beamlines 0.12). BeamTracking 0.10.3 works with Beamlines 0.13 and 0.14
-(its batch, time and Exact tests pass with 0.13.0, Nov 22 2026). Release order (Nov 30 2026): BeamTracking
-0.10.4 (PR #405, merged, registration requested) and BatchSolve 0.1.9 (PR #41, merged), BatchSolve 0.1.10
-(Metal extension, `stalltol`: PR mattsignorelli/BatchSolve.jl#42, open Dec 1), then SciBmad 0.8.1
-(PR #176, open; 0.8.0, BeamTracking 0.10.3, Beamlines 0.14.1 and BatchSolve 0.1.8 are registered).
+Versions are coupled: SciBmad 0.9.0 (as 0.8.1) needs BeamTracking 0.10.4, Beamlines 0.14.1,
+AtomicAndPhysicalConstants 0.12, NonlinearNormalForm 0.5.5, GTPSA 1.5.6, TPSAInterface 0.3.1,
+BatchSolve 0.1.10, FundamentalFrequencies 0.1.2 (SciBmad 0.7: BeamTracking 0.9, Beamlines 0.12).
+BeamTracking 0.10.3 works with Beamlines 0.13 and 0.14 (its batch, time and Exact tests pass with
+0.13.0, Nov 22 2026). Release order (Nov 30 2026): BeamTracking 0.10.4 (PR #405, merged,
+registration requested) and BatchSolve 0.1.9 (PR #41, merged), BatchSolve 0.1.10 (Metal extension,
+`stalltol`: PR mattsignorelli/BatchSolve.jl#42, open Dec 1), then SciBmad 0.8.1 (PR #176, open;
+0.8.0, BeamTracking 0.10.3, Beamlines 0.14.1 and BatchSolve 0.1.8 are registered).
 
 ## How to work here
 
@@ -1560,8 +1561,9 @@ docs_language=python`, done by `docs/build.py`), with a "Julia | Python" switch 
 `python/` of this repository (its README describes the layout). It was the repository
 bmad-sim/PySciBmad until Dec 2026 (moved with its history; its PRs are `bmad-sim/PySciBmad#n`).
 One PR changes SciBmad and its Python side together; `.github/workflows/Python.yml` tests the
-package against the checkout, and `docs/build.py` installs it from `python/`. Its license is
-GPL-3.0-or-later (`python/LICENSE`), the Julia package's LGPL-2.1-or-later. Facts and decisions
+package against the checkout, and `docs/build.py` installs it from `python/`. Both are
+GPL-3.0-or-later (maintainer, Dec 2026; SciBmad.jl was LGPL-2.1-or-later, and PySciBmad's LICENSE
+file was the LGPL-2.1 text while its metadata said GPL-3.0-or-later). Facts and decisions
 (Nov 2026):
 - Generic: no list of SciBmad's API. Proxies by category of the Julia value (number-like when
   `+(::T, ::Float64)` exists, array, collection, function/type, module); attributes are Julia
