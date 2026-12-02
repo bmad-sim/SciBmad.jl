@@ -33,9 +33,9 @@ def jl(code):
 # --- names -----------------------------------------------------------------------------------
 
 def test_names():
-    assert "twiss" in dir(sb) and "track_spin_" in dir(sb) and "match" in dir(sb)
+    assert "twiss" in dir(sb) and "track_spin_" in dir(sb) and "optimize" in dir(sb)
     assert sb.push_ is julia.Base.push_  # f! is f_
-    assert str(sb.match.__name__) == "match!"
+    assert str(sb.optimize.__name__) == "optimize!"
     with pytest.raises(AttributeError):
         sb.no_such_name_at_all
     assert "Quadrupole" in (sb.Quadrupole.__doc__ or "")
@@ -185,12 +185,147 @@ def test_number_like_values():
 
 
 def test_truth_values(fodo):
-    te = sb.TwissExpr(fodo["bl"])
+    te = sb.lazy_twiss(fodo["bl"])
     with pytest.raises(TypeError):
         bool(0.1 <= te.q1)
     with pytest.raises(TypeError):
         0.1 <= te.q1 <= 0.3  # a chained comparison is two targets
     assert bool(jl("true")) and not bool(jl("Dict()")) and bool(jl("Dict(1 => 2)"))
+
+
+# --- optimization ----------------------------------------------------------------------------
+
+_JL_RING = """
+function _pyring()
+  els = [Quadrupole(Kn1=DefExpr(c -> c.kf), L=0.5), Sextupole(Kn2=DefExpr(c -> c.ks), L=0.2),
+         SBend(L=1.2, angle=pi/132), Drift(L=0.1), Quadrupole(Kn1=-0.36, L=0.5),
+         Sextupole(Kn2=DefExpr(c -> -c.ks), L=0.2), SBend(L=1.2, angle=pi/132), Drift(L=0.1)]
+  bl = Beamline(els; species_ref=Species("electron"), pc_ref=18e9)
+  bl.context.kf = 0.36
+  bl.context.ks = 40.0
+  return bl
+end
+const _PYDA = (; n_turns=50, emit_1=1e-9, emit_2=1e-10, n_r=6, n_theta=5, max_sig_x=1e3,
+               max_sig_y=1e3, deltas=[0.0, 1e-3, 2e-3])
+"""
+_DA = dict(n_turns=50, emit_1=1e-9, emit_2=1e-10, n_r=6, n_theta=5, max_sig_x=1e3, max_sig_y=1e3,
+           deltas=[0.0, 1e-3, 2e-3])
+
+
+def ring():
+    """The ring of _JL_RING, built in Python."""
+    els = [sb.Quadrupole(Kn1=sb.DefExpr(lambda c: c.kf), L=0.5),
+           sb.Sextupole(Kn2=sb.DefExpr(lambda c: c.ks), L=0.2),
+           sb.SBend(L=1.2, angle=np.pi / 132), sb.Drift(L=0.1), sb.Quadrupole(Kn1=-0.36, L=0.5),
+           sb.Sextupole(Kn2=sb.DefExpr(lambda c: -c.ks), L=0.2),
+           sb.SBend(L=1.2, angle=np.pi / 132), sb.Drift(L=0.1)]
+    bl = sb.Beamline(els, species_ref=sb.Species("electron"), pc_ref=18e9)
+    bl.context.kf = 0.36
+    bl.context.ks = 40.0
+    return bl
+
+
+def test_optimize_gn():
+    # optimize (Julia's optimize!) with GN: bitwise as in Julia; a sum of squares written with
+    # sb.sum and sb.abs2 (Julia's sum(abs2, ...)), which GN needs for an objective
+    bl = sb.Beamline([sb.Quadrupole(Kn1=0.36, L=0.5), sb.Drift(L=1.0),
+                      sb.Quadrupole(Kn1=-0.36, L=0.5), sb.Drift(L=1.0)],
+                     species_ref=sb.Species("electron"), pc_ref=18e9)
+    jbl = julia.seval("bl -> deepcopy(bl)")(bl)
+    tw = sb.lazy_twiss(bl)
+    res = sb.optimize(vary=[sb.Knob(bl[1], "Kn1"), sb.Knob(bl[3], "Kn1")],
+                      targets=[tw.q1 == 0.2],
+                      minimize=2 * sb.sum(sb.abs2, [tw.beta1[1] - 10, tw.beta2[1] - 10]),
+                      solver=sb.GN(), maxiter=20)
+    jres = julia.seval("""bl -> (tw = lazy_twiss(bl);
+      optimize!(vary=[@knob(bl[1].Kn1), @knob(bl[3].Kn1)], targets=[tw.q1 == 0.2],
+                minimize=2*sum(abs2, [tw.beta1[1] - 10, tw.beta2[1] - 10]), solver=GN(),
+                maxiter=20))""")(jbl)
+    assert np.array_equal(res.x, jres.x) and res.status == jres.status
+    assert res.evaluations == jres.evaluations and np.array_equal(res.values, jres.values)
+    assert bl[1].Kn1 == res.x[0] and isinstance(res, sb.OptimizeResult)
+    # GN takes one objective, a sum of squares: a list of objectives is an error
+    with pytest.raises(sb.JuliaError, match="sum of squares"):
+        sb.optimize(vary=[sb.Knob(bl[1], "Kn1")], minimize=[tw.beta1[1], tw.beta2[1]])
+    sb.undo(res)
+    assert bl[1].Kn1 == 0.36
+
+
+def test_lazy_dynamic_aperture():
+    # The arrays of a lazy dynamic aperture are indexed as the NumPy arrays of the real result
+    # (from 0), and give their values
+    bl = ring()
+    d = sb.dynamic_aperture(bl, verbose=False, **_DA)
+    ld = sb.lazy_dynamic_aperture(bl, **_DA)
+    assert isinstance(d.area, np.ndarray) and isinstance(ld.area, sb.JuliaArray)
+    assert ld.x.shape == d.x.shape == (5, 3) and len(ld.area) == 3
+    for name, idx in (("x", (0, 0)), ("x", (4, 2)), ("x", (1, slice(None))),
+                      ("x", (slice(None), 0)), ("x", (-1, -1)), ("x", (slice(1, 3), [0, 2])),
+                      ("r", (2, 1)), ("r", (slice(None), -1)), ("area", 0), ("area", -1),
+                      ("area", slice(1, None)), ("area", [0, 2]),
+                      ("area", np.array([True, False, True]))):
+        a, b = getattr(ld, name)[idx], getattr(d, name)[idx]
+        v = sb.value(a)
+        np.testing.assert_array_equal(np.asarray(v), b)
+    assert sb.value(ld.reach) == d.reach and ld.resolution == d.resolution
+    np.testing.assert_array_equal(ld.deltas, d.deltas)
+    with pytest.raises(IndexError):
+        ld.area[3]
+    # Julia's ld.x[2, 3] is Python's ld.x[1, 2]
+    jx = julia.seval("ld -> ld.x[2, 3]")(ld)
+    assert repr(jx) == repr(ld.x[1, 2]) == "x[2, 3]"
+    assert [repr(e) for e in ld.area] == ["area[1]", "area[2]", "area[3]"]
+    np.testing.assert_array_equal(np.asarray(sb.value(list(ld.area))), d.area)
+
+
+def test_value_batch_cmaes():
+    # value(prob, X) with a NumPy X, fidelity levels as dictionaries, CMAES with a Julia RNG and
+    # a Python callback: bitwise as in Julia
+    julia.seval(_JL_RING)
+    julia.seval("import Random")
+    bl = ring()
+    jbl = julia.seval("_pyring()")
+    ld = sb.lazy_dynamic_aperture(bl, **_DA)
+    knobs = [sb.Knob(bl.context, "ks", lower=0, upper=60)]
+    prob = sb.OptimizeProblem(vary=knobs, targets=[ld.reach >= 2e-3],
+                              minimize=[-ld.area[0], -ld.area[-1]])
+    X = np.array([[30.0], [40.0], [55.0]])
+    F, G = sb.value(prob, X)
+    Fj, Gj = julia.seval("""(bl, X) -> (ld = lazy_dynamic_aperture(bl; _PYDA...);
+      value(SciBmad.OptimizeProblem(vary=[@knob(bl.context.ks, lower=0, upper=60)],
+                                    targets=[ld.reach >= 2e-3],
+                                    minimize=[-ld.area[1], -ld.area[end]]), X))""")(jbl, X)
+    assert np.array_equal(F, Fj) and np.array_equal(G, Gj) and F.shape == (3, 2)
+    F10, _ = sb.value(prob, X, fidelity={"n_turns": 10})
+    F10j, _ = julia.seval("(p, X) -> value(p, X; fidelity=(n_turns=10,))")(prob, X)
+    assert np.array_equal(F10, F10j) and not np.array_equal(F10, F)
+    assert bl.context.ks == 40.0
+    gens = []
+    Random = julia.package("Random")
+    res = sb.optimize(prob, maxiter=3, callback=lambda r: gens.append(len(r.archive.f)),
+                      solver=sb.CMAES(rng=Random.Xoshiro(1), lambda_=4,
+                                      fidelity=[{"n_turns": 10}, {"n_turns": 50}]))
+    jres = julia.seval("""(bl) -> (ld = lazy_dynamic_aperture(bl; _PYDA...);
+      optimize!(vary=[@knob(bl.context.ks, lower=0, upper=60)], targets=[ld.reach >= 2e-3],
+                minimize=[-ld.area[1], -ld.area[end]], maxiter=3,
+                solver=CMAES(rng=Random.Xoshiro(1), lambda=4,
+                             fidelity=[(n_turns=10,), (n_turns=50,)])))
+      """)(jbl)
+    for k in ("x", "f", "g", "level", "generation"):
+        assert np.array_equal(getattr(res.archive, k), getattr(jres.archive, k))
+    assert np.array_equal(res.x, jres.x) and gens == [4, 8, 12]
+    pf = sb.pareto_front(res)
+    assert np.array_equal(pf.f, sb.pareto_front(jres).f)
+    # Periodic knobs, solvers' settings given as strings (Symbols in Julia)
+    k = sb.Knob(bl.context, "ks", lower=0, upper=50, periodic=True)
+    assert k.periodic
+    p4 = sb.OptimizeProblem(vary=[k], minimize=[-ld.area[0]])
+    assert np.array_equal(sb.value(p4, np.array([[80.0]]))[0], sb.value(p4, np.array([[30.0]]))[0])
+    assert str(sb.CMAES(archive="feasible", restarts="none").archive) == "feasible"
+    assert sb.CMAES(lambda_=6).lambda_ == 6  # (Julia's `lambda`, a Python keyword)
+    # weight vectors as a list of lists (a Julia matrix: one vector per row)
+    w = sb.CMAES(weights=[[1, 1], [1, 0.5]]).weights
+    assert [list(np.asarray(v)) for v in w] == [[1.0, 1.0], [1.0, 0.5]]
 
 
 # --- DefExpr, contexts -----------------------------------------------------------------------

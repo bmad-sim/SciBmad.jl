@@ -20,9 +20,9 @@ tw = sb.twiss(fodo)
 tw.q1, tw.beta1[qd]                      # a summary value, a column at an element
 plt.plot(tw.s, tw.beta1)
 
-te = sb.TwissExpr(fodo)                  # match the tunes, with exact derivatives
-sb.match(vary=[sb.Knob(qf, "Kn1"), sb.Knob(qd, "Kn1")],
-         targets=[te.q1 == 0.2, te.q2 == 0.2])
+te = sb.lazy_twiss(fodo)                 # match the tunes, with exact derivatives
+sb.optimize(vary=[sb.Knob(qf, "Kn1"), sb.Knob(qd, "Kn1")],
+            targets=[te.q1 == 0.2, te.q2 == 0.2])
 
 res = sb.track(fodo, v0=np.random.rand(1000, 6) * 1e-4, n_turns=100)
 res.x(turn=100)                          # Julia's res.x[turn=100]
@@ -84,7 +84,7 @@ soon as SciBmad has it.
   `include` of Julia lattice files).
 - `src/scibmad/_gpu.py`: `device`.
 - `src/scibmad/__init__.py`: the names of SciBmad as attributes of the module (`f!` is `f_`;
-  `match`, `undo`, `setknobs`, `phase_trombone`, `scalarize` also without the underscore).
+  `optimize`, `undo`, `setknobs`, `phase_trombone`, `scalarize` also without the underscore).
 
 ## Development
 

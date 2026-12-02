@@ -12,7 +12,7 @@ using SciBmad
 # Names
 
 # The Julia name of a Python attribute name of module `m`: the name itself if `m` has it, else
-# `name!` for `name_` (`match_` -> `match!`), else nothing.
+# `name!` for `name_` (`optimize_` -> `optimize!`), else nothing.
 function jlname(m::Module, name::AbstractString)
   s = Symbol(name)
   isdefined(m, s) && return s
@@ -44,11 +44,16 @@ getname(m::Module, s::Symbol) = getproperty(m, s)
 #   5: module, 6: Symbol, 0: anything else
 const CATEGORY = IdDict{Any,Int}()
 
+# Lazy arrays of SciBmad (the quantities of `lazy_dynamic_aperture`, e.g. `da.area`): arrays, so
+# that they are indexed as the arrays of the real result (`dynamic_aperture(...).area`), which are
+# NumPy arrays in Python (from 0)
+const LAZY_ARRAY = isdefined(SciBmad, :_DAExprColumn) ? SciBmad._DAExprColumn : Union{}
+
 category(x) = get!(() -> _category(typeof(x)), CATEGORY, typeof(x))
 function _category(T)
   T <: Module && return 5
   (T <: Function || T <: Type) && return 4
-  T <: AbstractArray && return 2
+  (T <: AbstractArray || T <: LAZY_ARRAY) && return 2
   T <: Symbol && return 6
   T <: AbstractString && return 0
   (T <: Number || hasmethod(+, Tuple{T,Float64})) && return 1
@@ -86,6 +91,7 @@ function isdevice(x::AbstractArray)
 end
 collectvalues(x) = collect(x)
 vecvalues(x::AbstractArray) = vec(Array(x))
+vecvalues(x::LAZY_ARRAY) = [x[i] for i in 1:prod(size(x))]
 
 # ---------------------------------------------------------------------------------------------
 # Building Julia values from Python ones
@@ -177,8 +183,8 @@ funcname(f) = string(nameof(f))
 
 # A call of a function from Python. Python strings are Julia Strings; where the function has no
 # method for a String but one for a Symbol, they are Symbols (Python has no Symbols:
-# `rawget(ele, "Kn1")` is `rawget(ele, :Kn1)`, `match!(...; solver="levenberg_marquardt")` is
-# `solver=:levenberg_marquardt`).
+# `rawget(ele, "Kn1")` is `rawget(ele, :Kn1)`, `CMAES(archive="feasible")` is
+# `archive=:feasible`).
 function callfunc(f, args::Tuple; kwargs...)
   kw = values(kwargs)
   for _ in 0:length(kw)

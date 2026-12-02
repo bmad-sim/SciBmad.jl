@@ -2,14 +2,16 @@
 
 ``import scibmad as sb`` gives every name of the Julia package SciBmad (and of the packages it
 re-exports: Beamlines, BeamTracking, GTPSA, NonlinearNormalForm, ...): ``sb.Quadrupole``,
-``sb.Beamline``, ``sb.twiss``, ``sb.track``, ... Julia's ``f!`` is ``sb.f_`` (``sb.match`` and a
-few other functions also have their name without the ``!``). Julia starts on first use.
+``sb.Beamline``, ``sb.twiss``, ``sb.track``, ... Julia's ``f!`` is ``sb.f_`` (``sb.optimize`` and
+a few other functions also have their name without the ``!``). Julia starts on first use.
 
 What Python writes differently (all of it is described in the documentation, with the Julia
 form next to the Python one):
 
 * ``@elements`` is ``with sb.elements(): ...``; ``@knob(qf.Kn1)`` is ``sb.Knob(qf, "Kn1")``;
 * indexing with keywords is a call: Julia's ``res.x[qd, turn=2]`` is ``res.x(qd, turn=2)``;
+* keyword arguments and properties named like a Python keyword take a trailing underscore:
+  ``CMAES(lambda_=8)`` is Julia's ``CMAES(lambda=8)``;
 * ``end``/``begin`` in indexing are ``-1`` (or ``sb.end``, ``sb.end - 1``) and ``sb.begin``;
   ``:`` is ``:`` in brackets and ``...`` (or ``slice(None)``) elsewhere; an s-range ``(a, b)``
   is the slice ``a:b`` of floats;
@@ -39,7 +41,7 @@ except Exception as _e:  # reported when Julia is started
 
 # Python names of Julia functions named f! (also available as f_)
 ALIASES = {
-    "match": "match!",
+    "optimize": "optimize!",
     "undo": "undo!",
     "setknobs": "setknobs!",
     "phase_trombone": "phase_trombone!",

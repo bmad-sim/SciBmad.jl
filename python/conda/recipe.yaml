@@ -13,7 +13,7 @@
 # (src/scibmad/_runtime.py: SCIBMAD_VERSION, SUPPORTED): update both together.
 
 context:
-  version: "0.8.0"  # = src/scibmad/_version.py
+  version: "0.9.0"  # = src/scibmad/_version.py
 
 package:
   name: pyscibmad
@@ -36,7 +36,7 @@ requirements:
     - python >=3.10
     - numpy >=1.21
     - pyjuliacall >=0.9.24
-    - scibmad >=0.8,<0.9
+    - scibmad >=0.9,<0.10
 
 tests:
   - python:

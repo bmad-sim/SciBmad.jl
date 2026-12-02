@@ -16,6 +16,7 @@ are CPU arrays); other Julia arrays as :class:`JuliaArray`, which indexes like N
 
 from __future__ import annotations
 
+import keyword
 import re
 import shutil
 import sys
@@ -324,8 +325,16 @@ def _index_to_julia(k):
     return to_julia(k)
 
 
+def _julia_name(name):
+    """The Julia name of a keyword argument or property: names that are Python keywords are
+    written with a trailing underscore (PEP 8), e.g. ``CMAES(lambda_=8)`` for ``lambda=8``."""
+    if name.endswith("_") and keyword.iskeyword(name[:-1]):
+        return name[:-1]
+    return name
+
+
 def _kwargs_to_julia(kw):
-    return {k: to_julia(v) for k, v in kw.items()}
+    return {_julia_name(k): to_julia(v) for k, v in kw.items()}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -468,14 +477,14 @@ class JuliaObject:
         if name.startswith("_"):
             raise AttributeError(name)
         try:
-            return wrap(G.getprop(object.__getattribute__(self, "_jl"), name))
+            return wrap(G.getprop(object.__getattribute__(self, "_jl"), _julia_name(name)))
         except _JuliaCallError as e:
             raise _convert_error(e, "AttributeError") from None
 
     def __setattr__(self, name, value):
         if name.startswith("_"):
             raise AttributeError(f"cannot set {name!r}")
-        _jcall(G.setprop, self._jl, name, to_julia(value))
+        _jcall(G.setprop, self._jl, _julia_name(name), to_julia(value))
 
     def __dir__(self):
         try:
@@ -593,7 +602,7 @@ def _julia_function(name):
 
 class JuliaNumber(JuliaObject):
     """A number-like Julia value (Taylor series, deferred expressions, time-dependent and batch
-    parameters, expressions of TwissExpr, ...): arithmetic, comparisons and NumPy functions
+    parameters, expressions of a lazy twiss, ...): arithmetic, comparisons and NumPy functions
     (``np.sin(x)``) are those of Julia."""
 
     __slots__ = ()
