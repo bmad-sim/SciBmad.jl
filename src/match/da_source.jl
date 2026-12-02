@@ -51,6 +51,21 @@ struct _DAExprColumn
 end
 
 _source(l::_DALeaf) = l.da
+_fidelity_keys(::DAExpr) = (:n_turns, :n_r, :max_sig_x, :max_sig_y, :emit_1, :emit_2, :emit_3,
+                            :sig_pz, :backend, :coordinates_number_type, :delta_dependent_orbits,
+                            :min_area)
+
+# The resolution of the quantity of a leaf (its grid step), with the keyword arguments of the
+# fidelity level fid (nothing for the reach)
+function _resolution(l::_DALeaf, fid)
+  kw = merge(getfield(l.da, :kwargs), Dict{Symbol,Any}(pairs(something(fid, (;)))))
+  steps = kw[:n_r] - 1
+  l.name == :area && return 1/(steps*kw[:n_theta])
+  l.name == :r && return 1/steps
+  l.name == :x && return kw[:max_sig_x]/steps
+  l.name == :y && return kw[:max_sig_y]/steps
+  return nothing
+end
 _source_inputs(::DAExpr) = ()
 _source_order(::DAExpr, leaves) = 1
 _source_beamlines(da::DAExpr) = (getfield(da, :bl),)

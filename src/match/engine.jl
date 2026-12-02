@@ -329,7 +329,7 @@ function _knobs(ks)
     if x isa AbstractVector
       for i in eachindex(x)
         push!(knobs, Knob(k.obj, k.prop, i, nothing, nothing, string(k.name, "[", i, "]"),
-                          k.lower, k.upper, k.step))
+                          k.lower, k.upper, k.step, k.periodic))
       end
     else
       push!(knobs, k)
@@ -453,11 +453,40 @@ function _evaluate(exprs::Vector{Any}, vary::Vector{Knob}, jac::Bool; complex_ok
   return vals, J
 end
 
+# The keywords of a source that a fidelity level (see CMAES) can set
+_fidelity_keys(src) = ()
+
+# The sources of the expressions exprs
+function _sources(exprs)
+  c = _Collection()
+  for e in exprs
+    e isa Union{LatticeExpr,Real} && _collect!(c, e)
+  end
+  return [g.src for g in c.groups]
+end
+
+# An error unless some source of exprs takes each keyword of the fidelity level fid
+function _check_fidelity(exprs, fid)
+  srcs = _sources(exprs)
+  for k in keys(fid)
+    k in (:deltas, :n_theta, :theta_lims) && error("A fidelity level cannot set `$k`: it " *
+                                                   "changes the shape of the dynamic aperture")
+    any(src -> k in _fidelity_keys(src), srcs) ||
+      error("A fidelity level sets `$k`, which no source of the expressions takes")
+  end
+  return
+end
+
 # The values of the expressions for each candidate X[c, :] of the knobs (rows of vals), and
 # whether they could be computed (ok[c]). Sources that batch (_run_group_batch) are run once for
-# all candidates, the others once per candidate. The knobs are set back afterwards
-function _evaluate_batch(exprs::Vector{Any}, knobs::Vector{Knob}, X::AbstractMatrix)
+# all candidates, the others once per candidate. The knobs are set back afterwards. fidelity:
+# keyword arguments that replace those of the sources that take them, during the evaluation
+function _evaluate_batch(exprs::Vector{Any}, knobs::Vector{Knob}, X::AbstractMatrix;
+                         fidelity=nothing)
   size(X, 2) == length(knobs) || error("X must have a column for each of the $(length(knobs)) knobs")
+  if any(k -> k.periodic, knobs)
+    X = [_wrap(knobs[j], X[c, j]) for c in axes(X, 1), j in axes(X, 2)]
+  end
   c = _Collection()
   for e in exprs
     e isa Union{LatticeExpr,Real} || error("Expected expressions (LatticeExpr), got a $(typeof(e))")
@@ -468,7 +497,17 @@ function _evaluate_batch(exprs::Vector{Any}, knobs::Vector{Knob}, X::AbstractMat
   x0 = Float64[_knob_value(k) for k in knobs]
   vals = fill(NaN, n, length(exprs))
   ok = fill(true, n)
+  saved = Tuple{Dict{Symbol,Any},Symbol,Any}[] # (the keyword arguments replaced, and the old ones)
   try
+    if !isnothing(fidelity)
+      _check_fidelity(exprs, fidelity)
+      for g in c.groups, k in keys(fidelity)
+        k in _fidelity_keys(g.src) || continue
+        kw = getfield(g.src, :kwargs)
+        push!(saved, (kw, k, get(kw, k, _NoValue())))
+        kw[k] = fidelity[k]
+      end
+    end
     for g in c.groups
       b = _run_group_batch(g.src, g.leaves, knobs, X)
       isnothing(b) && continue
@@ -491,9 +530,13 @@ function _evaluate_batch(exprs::Vector{Any}, knobs::Vector{Knob}, X::AbstractMat
     end
   finally
     setknobs!(knobs, x0)
+    for (kw, k, v) in reverse(saved)
+      v isa _NoValue ? delete!(kw, k) : (kw[k] = v)
+    end
   end
   return vals, ok
 end
+struct _NoValue end
 
 # A source that batches: the values of its leaves for each candidate X[c, :] of the knobs, from
 # one run; nothing for the others
@@ -543,13 +586,13 @@ end
 """
     setknobs!(knobs, x)
 
-Sets the `knobs` to the values `x`.
+Sets the `knobs` to the values `x` (a periodic knob to its value wrapped into its bounds).
 """
 function setknobs!(knobs, x)
   ks = _knobs(knobs)
   length(ks) == length(x) || error("$(length(ks)) knobs but $(length(x)) values")
   for (k, xk) in zip(ks, x)
-    _setknob!(k, xk)
+    _setknob!(k, _wrap(k, xk))
   end
   return knobs
 end

@@ -171,3 +171,9 @@ as in the [orbit correction](#optimize.orbit) with the sextupoles turned on in s
 
 ```{docstring} LM
 ```
+
+```{docstring} CMAES
+```
+
+```{docstring} pareto_front
+```

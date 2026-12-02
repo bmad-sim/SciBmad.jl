@@ -466,6 +466,67 @@ values kept alive for the save). With it off the kernels' native code is identic
     `value(prob, X)` bitwise equal in all 7 columns for generation 40 (300 turns) and 160 (100
     turns), 96 candidates each. The ESR scripts use the 0.8 API (`TwissExpr`, `match!`): the
     check script shims them.
+- **Phase C (population solvers, Dec 2 2026, branch `optimize-population` from
+  `optimize-sources`; check scripts in `~/scibmad-benchmarks/optimize/cmaes/`):**
+  - Periodic knobs: `Knob(...; periodic=true)` (finite `lower < upper`). `setknobs!` wraps into
+    [lower, upper) (a value inside is left as is: `lower + mod(x - lower, w)` changes 0.1 in the
+    last bit; `mod(-1e-17, 1.0) == 1.0`, so a result equal to `upper` becomes `lower`). GN and
+    LM see no bounds for them (`_solver_bounds`) and report the wrapped value; GN predicts with
+    the unwrapped step. `_evaluate_batch` wraps `X` before batched sources. 188 matches bitwise.
+  - `src/match/cmaes.jl`. Core `_CMARun`, `_cma_ask`, `_cma_tell!`: the arithmetic of
+    `da-tools.jl`'s `cmaes`, bitwise (every generation, also continued); the key type is
+    generic. Solver `CMAES(; lambda, sigma=0.3, repeats, weights, reference, rng, archive,
+    restarts=:ipop, repair=true, fidelity, ftol)`: knobs scaled to [0, 1] (finite bounds
+    required), one `value(prob, X)` per generation and fidelity level. Key per candidate
+    `(infeasible::Bool, mean violation or max wᵢ(fᵢ - zᵢ) + penalty)` (NaN violation: Inf).
+    Bounds: evaluated at the clamped point plus γ d², γ = 2 IQR(values of the run's generation,
+    feasible and infeasible separately)/(σ² mean diag C) (Hansen's boundary handling): the
+    testset passes with γ ×0.2 and ×5. A run's best is recorded as the point computed (placed
+    into the bounds and the repaired targets; recording the raw sample made `res.x` 24.1 where
+    its values were those of 25, found by the fidelity test). The default rng (TaskLocalRNG)
+    gives a seed per call (copying it made consecutive calls identical); another rng is copied.
+    `OptimizeResult` got `archive` (x, f, g, t, run, generation, level), `runs` (statistics,
+    with `distance`: RMS of the scaled best knobs from the group's best run) and `state`
+    (continuation, bitwise); `res.x` is the best of the first weight vector's runs at their
+    highest level; `pareto_front` over the archive's highest level. `callback` only with CMAES.
+    Checked: constrained Rosenbrock 3D (x1 <= 0.5) 0.80693069 against SciPy SLSQP
+    0.806930693 (same from 100 starts; the 4D version has a local minimum 3.7014 that a single
+    run can end in); Chebyshev points exactly where expected; failed/NaN candidates rank last.
+  - Restarts (Hansen, BBOB-2009 BIPOP paper): TolX (σ max(|pc|, √diag C) < 1e-12 σ₀),
+    cond(C) > 1e14, or stagnation (window 20% of the generations, ≥ 120 + 30n/λ, ≤ 20000; the
+    median of the newest 30% of the best and of the median values not better than the oldest
+    30%); IPOP doubles λ, a run keeps its best and its level. Rastrigin 8D: IPOP 0, none 2.98-12.9 (all of :none and :same on 4D and 8D: 0.99-12.9).
+    λ grows without limit with IPOP (8192 after 10 restarts on Rastrigin 4D).
+  - Repair of linear targets: expressions of knobs, `lazy` getters and arithmetic, exact
+    Jacobian equal at the current knobs and two random points (Xoshiro(0)) and predicting the
+    values (1e-10); none with a periodic knob or a zero gradient. Dykstra in the scaled knobs,
+    stopped when neither x nor the corrections change (x alone repeats earlier: from (-1, 2) it
+    stopped at a violation of 0.4). Function knobs on a `Vector{Float64}` cannot hold Taylor
+    series: such targets are not detected (not repaired).
+  - Fidelity: `value(prob, X; fidelity)` sets the keywords on every source that takes them
+    (`_fidelity_keys`; DA: not `deltas`, `n_theta`, `theta_lims`) and restores them. Per-run
+    levels; a run moves up when (`_cma_moveup`) over W = 10 + ⌈30n/λ⌉ generations its best
+    improved by less than the ftol of the active objective (default: the resolution of a DA leaf,
+    its negative, min/max) and its generation's median candidate is feasible. The candidates of
+    that generation are computed at the new level (start its best; Spearman correlation in
+    `res.state.switches`, warning below 0.5). Replay of the ESR archive (`esr_replay.jl`): the
+    rule never moves up within the 160 cheap generations (best still improving 0.08-0.17 per
+    window; no feasible median), a flat best alone would have moved run 1 at generation 117 on
+    its plateau with 0-1 of 48 feasible (the lesson: the scheduled switch at 160 made run 1
+    infeasible again); Hansen's stagnation never fires (a fixed patience of 30 would have).
+  - Metal: CMAES on a lazy DA with `backend=MetalBackend()`, Float32 (test ring, fidelity
+    levels, 2 runs): the archive is bitwise `value(prob, X)` on Metal, the areas equal the CPU
+    Float64 ones for the candidates checked (`~/scibmad-benchmarks/optimize/cmaes/metal.jl`).
+  - Precompile workload (measured Dec 2 2026, Julia 1.10, M4, one build each): the current
+    workload 124 s, 14.5 GB peak, 668.9 MB; with a CMAES call added (2 generations, λ = 4, the
+    workload FODO, a linear knob target and a tune constraint) 127 s, 14.5 GB, 676.7 MB. First
+    CMAES calls in fresh processes: Rosenbrock 4D 2.6 -> 0.12 s, a lazy-twiss problem 3.1 ->
+    0.75 s (without any workload 8.2 s; a first GN call 0.08 s). Surprise, not investigated: with
+    CMAES in the workload the repeated Rosenbrock call took 0.16 s instead of 0.03 s (~50 instead
+    of 9 µs per candidate; overhead only toy problems see). Added to the workload (maintainer,
+    Dec 2 2026).
+  - Not done in phase C: a Metaheuristics extension (optional in the plan), docs pages (phase D;
+    `optimize-setup.md` only lists the docstrings).
 - User level: `tw = lazy_twiss(bl; twiss kwargs...)`; `tw.beta1[ele]` etc. are `LatticeExpr`s
   (nothing is computed), arithmetic builds trees, `==`/`<=`/`>=` make `Target`s;
   `optimize!(vary=[@knob(qf.Kn1), ...], targets=[...], minimize=..., solver=GN(), maxiter=50)`,
@@ -1096,6 +1157,12 @@ Open items:
   6D; other optics and orbits against `track` of the grid points; no closed orbit; reversal;
   Float32; restored context; errors); negative control (`outer` instead of `inner` for the
   versions of the tracking): 56 fail. Docs: `dynamic-aperture.md`, "Many versions of a ring".
+  **No code may rely on `BatchParam` indexing wrapping around** (particle i seeing entry
+  mod1(i, length) when there are more particles than entries; maintainer, Dec 2 2026: it may be
+  removed). Build every `BatchParam` with one entry per particle, as `batch_dynamic_aperture`
+  does (`repeat(X[:, j], inner=...)`). Only `track`'s reference saving (`_set_reference!`,
+  `_reference_result`), its batched `t_ref` (length of the batch) and the `batch_start`
+  docstrings mirror the wrap: update them if it goes.
   Idea, not done (maintainer, Dec 1 2026: leave it for now): batches through `Knob`s (element
   properties, vector entries) instead of context variables only. Element `BatchParam`s work
   (batched closed orbit and tracking; a version bitwise equal to the unbatched lattice), but

@@ -12,6 +12,7 @@ using Reexport
   using TPSAInterface: TPSAInterface as TI
   using DifferentiationInterface: DifferentiationInterface as DI
   using Statistics: Statistics, mean
+  using Random: Random, AbstractRNG
   using LinearAlgebra,
         DataFrames,
         OrderedCollections,
@@ -60,6 +61,8 @@ export  twiss,
         optimize!,
         GN,
         LM,
+        CMAES,
+        pareto_front,
         undo!,
         value,
         setknobs!,
@@ -92,6 +95,7 @@ include("match/expressions.jl")
 include("match/engine.jl")
 include("match/match.jl")
 include("match/da_source.jl")
+include("match/cmaes.jl")
 
 # Only precompile when not processing code coverage, and not during General registry
 # AutoMerge checks (the workload exceeds the memory of the AutoMerge CI runners).
@@ -223,6 +227,11 @@ if Base.JLOptions().code_coverage == 0 && get(ENV, "JULIA_REGISTRYCI_AUTOMERGE",
     optimize!(vary=[@knob(fodo.context.ksf), @knob(fodo.context.ksd)],
               targets=[tw.dq1 == 1, tw.dq2 == 1])
     value(tw.beta1[qd]^2 - 5*mean(tw.alpha1[[b], :]))
+    # CMA-ES with a linear target (repaired) and a constraint
+    kf = fodo.context.kqf
+    kk = @knob(fodo.context.kqf, lower=0.9*kf, upper=1.1*kf)
+    optimize!(vary=[kk], targets=[kk <= 1.05*kf, tw.q1 <= t0.q1 + 0.02], minimize=tw.beta1[qd],
+              solver=CMAES(rng=Random.Xoshiro(0), lambda=4), maxiter=2)
   end
 end
 end # if Base.JLOptions().code_coverage == 0

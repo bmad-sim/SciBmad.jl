@@ -15,9 +15,9 @@ Base.broadcastable(e::LatticeExpr) = Ref(e)
 Base.isequal(a::LatticeExpr, b::LatticeExpr) = a === b
 
 """
-    Knob(obj, property; lower=-Inf, upper=Inf, step=Inf, name)
-    Knob(obj, property, index; lower=-Inf, upper=Inf, step=Inf, name)
-    Knob(get, set; lower=-Inf, upper=Inf, step=Inf, name="knob")
+    Knob(obj, property; lower=-Inf, upper=Inf, step=Inf, periodic=false, name)
+    Knob(obj, property, index; lower=-Inf, upper=Inf, step=Inf, periodic=false, name)
+    Knob(get, set; lower=-Inf, upper=Inf, step=Inf, periodic=false, name="knob")
     @knob obj.property lower=... upper=...
     @knob obj.property[index] lower=... upper=...
 
@@ -25,6 +25,10 @@ Something that can be varied: the `property` of `obj` (a `LatElement`, a `Contex
 `Controller`, or anything else with `obj.property` to get and set a number), or a pair of
 functions `get()` and `set(value)`. `lower` and `upper` are the bounds used by `optimize!` and
 `step` the largest change per iteration.
+
+A `periodic` knob (e.g. a phase advance) has the same effect at `x` and at `x + (upper - lower)`:
+it is set to its value wrapped into `[lower, upper)`, which must both be finite, and the solvers
+move it across a bound instead of stopping there.
 
 If the property is a vector of numbers (e.g. a variable of a `Context` holding the strengths of
 several correctors), the knob stands for one knob per entry, named `property[1]`,
@@ -54,16 +58,22 @@ struct Knob <: LatticeExpr
   lower::Float64
   upper::Float64
   step::Float64
+  periodic::Bool
+  function Knob(obj, prop, index, get, set, name, lower, upper, step, periodic)
+    lower <= upper || error("Knob $name: lower must be <= upper")
+    periodic && !(isfinite(lower) && isfinite(upper) && lower < upper) &&
+      error("Knob $name: a periodic knob needs finite bounds lower < upper")
+    return new(obj, prop, index, get, set, name, lower, upper, step, periodic)
+  end
 end
 
 function Knob(obj, prop::Union{Symbol,AbstractString}, index::Integer=0; lower=-Inf, upper=Inf,
-              step=Inf, name=_knob_name(obj, Symbol(prop), index))
-  lower <= upper || error("Knob $name: lower must be <= upper")
-  return Knob(obj, Symbol(prop), Int(index), nothing, nothing, name, lower, upper, step)
+              step=Inf, periodic::Bool=false, name=_knob_name(obj, Symbol(prop), index))
+  return Knob(obj, Symbol(prop), Int(index), nothing, nothing, name, lower, upper, step, periodic)
 end
-function Knob(get::Function, set::Function; lower=-Inf, upper=Inf, step=Inf, name="knob")
-  lower <= upper || error("Knob $name: lower must be <= upper")
-  return Knob(nothing, nothing, 0, get, set, name, lower, upper, step)
+function Knob(get::Function, set::Function; lower=-Inf, upper=Inf, step=Inf,
+              periodic::Bool=false, name="knob")
+  return Knob(nothing, nothing, 0, get, set, name, lower, upper, step, periodic)
 end
 Knob(p::Pair; kwargs...) = Knob(p.first, p.second; kwargs...)
 Knob(k::Knob) = k
@@ -100,12 +110,19 @@ function _setknob!(k::Knob, v)
   end
   return nothing
 end
+# The value x of the knob k wrapped into [lower, upper) if k is periodic (unchanged if inside)
+function _wrap(k::Knob, x)
+  (!k.periodic || k.lower <= x < k.upper) && return x
+  y = k.lower + mod(x - k.lower, k.upper - k.lower)
+  return y < k.upper ? y : oftype(y, k.lower) # (mod(-1e-17, 1.0) rounds up to 1.0)
+end
+
 _sameknob(a::Knob, b::Knob) = isnothing(a.prop) ? a.set === b.set :
                               (a.obj === b.obj && a.prop === b.prop && a.index == b.index)
 
 """
-    @knob obj.property [lower=...] [upper=...] [step=...] [name=...]
-    @knob obj.property[index] [lower=...] [upper=...] [step=...] [name=...]
+    @knob obj.property [lower=...] [upper=...] [step=...] [periodic=...] [name=...]
+    @knob obj.property[index] [lower=...] [upper=...] [step=...] [periodic=...] [name=...]
 
 The same as `Knob(obj, :property; lower=..., upper=..., step=..., name=...)`, or with `index`,
 `Knob(obj, :property, index; ...)`.

@@ -215,18 +215,28 @@ function value(prob::OptimizeProblem, x)
 end
 
 """
-    value(prob::OptimizeProblem, X::AbstractMatrix) -> (F, G)
+    value(prob::OptimizeProblem, X::AbstractMatrix; fidelity=nothing) -> (F, G)
 
 `value(prob, x)` for each row `x = X[c, :]` (a candidate): `F[c, :]` and `G[c, :]`. Sources
 that can compute all candidates at once do so (e.g. a lazy dynamic aperture whose knobs are all
 variables of its ring's context, with [`batch_dynamic_aperture`](@ref)); the others are computed
 once per candidate. A candidate whose values cannot be computed has `Inf` in its rows. Afterwards
 the knobs have their values from before the call.
+
+`fidelity` (a `NamedTuple`) replaces keyword arguments of the sources that take them, for this
+call, e.g. `fidelity=(n_turns=100,)` computes a [`lazy_dynamic_aperture`](@ref) with 100 turns.
+It is an error if no source takes one of them, and for those that change the shape of a
+dynamic aperture (`deltas`, `n_theta`, `theta_lims`).
 """
-function value(prob::OptimizeProblem, X::AbstractMatrix)
+value(prob::OptimizeProblem, X::AbstractMatrix; fidelity=nothing) =
+  _value_batch(prob, X; fidelity)[1:2]
+
+# value(prob, X) and the values of the target expressions T[c, :] (NaN where they could not be
+# computed)
+function _value_batch(prob::OptimizeProblem, X::AbstractMatrix; fidelity=nothing)
   nt = length(prob.targets)
   vals, ok = _evaluate_batch(Any[(t.expr for t in prob.targets)..., prob.minimize...], prob.knobs,
-                             X)
+                             X; fidelity)
   F = fill(Inf, size(X, 1), length(prob.minimize))
   G = fill(Inf, size(X, 1), nt)
   for c in axes(X, 1)
@@ -236,7 +246,7 @@ function value(prob::OptimizeProblem, X::AbstractMatrix)
       G[c, i] = t.weight*(abs(vals[c, i] - clamp(vals[c, i], t.lower, t.upper)) - t.tol)
     end
   end
-  return F, G
+  return F, G, vals[:, 1:nt]
 end
 
 """
@@ -337,6 +347,15 @@ seconds), the knob values before and after (`x0`, `x`), the `values` of the targ
 and then of the objectives, the sum of squared residuals after each iteration (`history`), the
 `problem`, the `solver` and `maxiter`. `undo!(res)` sets the knobs back to `x0`;
 `optimize!(res)` continues with the same solver and `maxiter`, unless others are given.
+
+With [`CMAES`](@ref) the iterations are generations, `evaluations` counts the candidates, and
+`history` holds the best value so far after each generation (see `CMAES`). `archive` holds every
+evaluated candidate (empty for the other solvers): `archive.x[c, :]` the knob values, `archive.f[c,
+:]` the values of the objectives, `archive.g[c, :]` the target values as `g` of
+[`value`](@ref)`(prob, x)` (met where `<= 0`), `archive.t[c, :]` the values of the target
+expressions, `archive.run[c]`, `archive.generation[c]` and the fidelity level `archive.level[c]`.
+`runs` has the statistics of each run of `CMAES`, and `state` its state, from which `optimize!(res)`
+continues.
 """
 struct OptimizeResult
   problem::OptimizeProblem
@@ -352,7 +371,19 @@ struct OptimizeResult
   history::Vector{Float64}
   solver::Any
   maxiter::Int
+  archive::NamedTuple
+  runs::Vector{Any}
+  state::Any
 end
+OptimizeResult(prob, converged, status, iterations, evaluations, jacobians, elapsed, x0, x, values,
+               history, solver, maxiter) =
+  OptimizeResult(prob, converged, status, iterations, evaluations, jacobians, elapsed, x0, x,
+                 values, history, solver, maxiter, _empty_archive(prob), Any[], nothing)
+
+# An archive without candidates
+_empty_archive(prob) = (x=zeros(0, length(prob.knobs)), f=zeros(0, length(prob.minimize)),
+                        g=zeros(0, length(prob.targets)), t=zeros(0, length(prob.targets)),
+                        run=Int[], generation=Int[], level=Int[])
 
 # The values of the target expressions and of the objective from the values raw of the
 # expressions of _least_squares: the objective c*sum(abs2, terms) is c times the sum of the
@@ -383,7 +414,8 @@ Base.show(io::IO, res::OptimizeResult) = _show_result(io, res, typemax(Int))
 function Base.show(io::IO, ::MIME"text/plain", res::OptimizeResult)
   get(io, :limit, false) || return _show_result(io, res, typemax(Int))
   prob = res.problem
-  ntables = (isempty(prob.targets) ? 0 : 1) + (isempty(prob.minimize) ? 0 : 1) + 1
+  ntables = (isempty(prob.targets) ? 0 : 1) + (isempty(prob.minimize) ? 0 : 1) + 1 +
+            (isempty(res.runs) ? 0 : 1)
   # (the terminal less the first line, a header and a "more" line per table, and the prompt)
   maxrows = max(3, (displaysize(io)[1] - 4 - 2*ntables) ÷ ntables)
   return _show_result(io, res, maxrows)
@@ -409,6 +441,13 @@ function _show_result(io::IO, res::OptimizeResult, maxrows)
   rows = [(k.name, _num(res.x0[i]), _num(res.x[i]), _num(k.lower), _num(k.upper))
           for (i, k) in enumerate(prob.knobs)]
   _print_table(io, ("Knob", "before", "after", "lower", "upper"), rows, maxrows)
+  if !isempty(res.runs)
+    rows = [(string(r.run), string(r.weights), (r.feasible ? "" : "violation ") * _num(r.best),
+             string(r.nfeasible, " of ", r.lambda), _num(r.sigma), string(r.restarts),
+             _num(r.distance)) for r in res.runs]
+    _print_table(io, ("Run", "weights", "best", "feasible", "σ", "restarts", "distance"), rows,
+                 maxrows)
+  end
   return
 end
 function _print_table(io, header, rows, maxrows)
@@ -430,9 +469,11 @@ end
 const _REUSE_RATIO = 0.9
 
 """
-    optimize!(; vary, targets=[], minimize=[], solver=GN(), maxiter=50, verbose=false)
-    optimize!(prob::OptimizeProblem; solver=GN(), maxiter=50, verbose=false)
-    optimize!(res::OptimizeResult; solver=res.solver, maxiter=res.maxiter, verbose=false)
+    optimize!(; vary, targets=[], minimize=[], solver=GN(), maxiter=50, verbose=false,
+              callback=nothing)
+    optimize!(prob::OptimizeProblem; solver=GN(), maxiter=50, verbose=false, callback=nothing)
+    optimize!(res::OptimizeResult; solver=res.solver, maxiter=res.maxiter, verbose=false,
+              callback=nothing)
 
 Varies the [`Knob`](@ref)s `vary` (also `obj => :property` pairs) until the [`Target`](@ref)s
 `targets` are met and the objectives `minimize` are as small as possible, and leaves the lattice
@@ -471,26 +512,45 @@ are violated. Like every such method it finds a nearby solution: targets of very
 (a tune and a beta function) should get `weight`s that make their residuals comparable. To use
 another optimizer, see [`SciBmad.OptimizeProblem`](@ref).
 
+The solver [`CMAES`](@ref) (an evolution strategy) needs no derivatives and takes any targets and
+objectives: targets are constraints, and several objectives are minimized together (see there).
+
 ## Keyword arguments
-- `solver`: [`GN()`](@ref GN) (default) or [`LM()`](@ref LM), with their settings
-- `maxiter`: Maximum number of iterations, default is `50`
+- `solver`: [`GN()`](@ref GN) (default), [`LM()`](@ref LM) or [`CMAES()`](@ref CMAES), with their
+  settings
+- `maxiter`: Maximum number of iterations (generations of `CMAES`), default is `50`
 - `verbose`: If `true`, prints the progress of the solver at each iteration. Default is `false`
+- `callback`: With `CMAES`, called as `callback(res)` with the result so far after each
+  generation (e.g. to save it). Default is `nothing`
 
 Returns an [`OptimizeResult`](@ref). `optimize!(res)` continues from the current lattice, with
-the solver and `maxiter` of the optimization that returned `res` unless given.
+the solver and `maxiter` of the optimization that returned `res` unless given; with `CMAES` it
+continues from the state of the solver in `res`.
 """
 function optimize!(prob::OptimizeProblem; solver=GN(), maxiter::Integer=50,
-                   verbose::Bool=false)
+                   verbose::Bool=false, callback=nothing)
+  isnothing(callback) || solver isa CMAES ||
+    error("`callback` is only supported with the solver CMAES")
+  solver isa CMAES && return _optimize!(prob, solver, Int(maxiter), verbose, callback, nothing)
   return _optimize!(prob, solver, Int(maxiter), verbose)
 end
 function optimize!(; vary, targets=Target[], minimize=LatticeExpr[], kwargs...)
   return optimize!(OptimizeProblem(; vary, targets, minimize); kwargs...)
 end
-optimize!(res::OptimizeResult; solver=res.solver, maxiter::Integer=res.maxiter,
-          verbose::Bool=false) = optimize!(res.problem; solver, maxiter, verbose)
+function optimize!(res::OptimizeResult; solver=res.solver, maxiter::Integer=res.maxiter,
+                   verbose::Bool=false, callback=nothing)
+  # (CMAES continues from its state, the other solvers from the lattice as it is)
+  solver isa CMAES && solver === res.solver &&
+    return _optimize!(res.problem, solver, Int(maxiter), verbose, callback, res)
+  return optimize!(res.problem; solver, maxiter, verbose, callback)
+end
+
+# The bounds of the knobs for GN and LM: none for a periodic knob, which is wrapped when set
+_solver_bounds(knobs) = (Float64[k.periodic ? -Inf : k.lower for k in knobs],
+                         Float64[k.periodic ? Inf : k.upper for k in knobs])
 
 _optimize!(prob, solver, maxiter, verbose) =
-  error("Unknown solver $(repr(solver)): use GN() or LM()")
+  error("Unknown solver $(repr(solver)): use GN(), LM() or CMAES()")
 _optimize!(prob::OptimizeProblem, solver::LM, maxiter, verbose) =
   _optimize_levenberg_marquardt!(prob, solver, maxiter, verbose)
 
@@ -501,7 +561,7 @@ function _optimize!(prob::OptimizeProblem, solver::GN, maxiter, verbose)
   exprs, w = _least_squares(prob)
   t_start = time()
   knobs = prob.knobs
-  lower, upper = prob.lower, prob.upper
+  lower, upper = _solver_bounds(knobs)
   maxstep = Float64[k.step for k in knobs]
   nt = length(prob.targets)
   x0 = prob.x
@@ -665,7 +725,7 @@ function _optimize!(prob::OptimizeProblem, solver::GN, maxiter, verbose)
       rt, Jt = _residuals!(prob, vt, Jt, w)
     end
     small = f - ft <= 1e-13*f
-    x, r, J, raw, f = xt, rt, Jt, rawt, ft
+    x, r, J, raw, f = map(_wrap, knobs, xt), rt, Jt, rawt, ft
     iterations += 1
     push!(history, f)
     verbose && println("optimize!: iteration ", iterations, ", sum of squared residuals ", f,
@@ -695,7 +755,7 @@ function _optimize_levenberg_marquardt!(prob::OptimizeProblem, solver::LM, maxit
   t_start = time()
   knobs = prob.knobs
   x0 = prob.x
-  lower, upper = prob.lower, prob.upper
+  lower, upper = _solver_bounds(knobs)
   all(lower .<= x0 .<= upper) || error("A knob starts outside of its bounds")
   maxstep = Float64[k.step for k in knobs]
   evaluations = Ref(0)
@@ -747,9 +807,9 @@ function _optimize_levenberg_marquardt!(prob::OptimizeProblem, solver::LM, maxit
           final_jac=final_jacobian, initial, initial_fresh=false,
           lower=any(isfinite, lower) ? lower : nothing, upper=any(isfinite, upper) ? upper : nothing,
           maxstep=any(isfinite, maxstep) ? maxstep : nothing)
-  x = sol.u
+  x = map(_wrap, knobs, sol.u)
   setknobs!(prob, x)
-  k = findlast(==(x), seen_x)
+  k = findlast(==(sol.u), seen_x)
   raw = isnothing(k) ? _evaluate(exprs, knobs, false)[1] : seen_vals[k]
   met = all(abs(raw[i] - clamp(raw[i], t.lower, t.upper)) <= t.tol
             for (i, t) in enumerate(prob.targets))
