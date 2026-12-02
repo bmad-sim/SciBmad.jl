@@ -92,23 +92,23 @@ with sb.elements():
 mssf = [qff2, d1, db, d2, qdf2, d1, db, d2, qff3, d1, db, d2, qdf3, d1, db, d2]
 arc_to_ssf = [dispsupf; mssf]
 line_f = Beamline(arc_to_ssf, species_ref=electron, pc_ref=pc_ref)
-tw_f = TwissExpr(line_f, a_initial=tw_af.a[end])
+tw_f = lazy_twiss(line_f, a_initial=tw_af.a[end])
 ```
 
 ```{code-cell} python
 mssf = [qff2, d1, db, d2, qdf2, d1, db, d2, qff3, d1, db, d2, qdf3, d1, db, d2]
 arc_to_ssf = dispsupf + mssf
 line_f = sb.Beamline(arc_to_ssf, species_ref=electron, pc_ref=pc_ref)
-tw_f = sb.TwissExpr(line_f, a_initial=tw_af.a[-1])
+tw_f = sb.lazy_twiss(line_f, a_initial=tw_af.a[-1])
 tw_f
 ```
 
 4. The last four quadrupoles need to be matched so that at the end of `arc_to_ssf` the Twiss
    parameters are equal to the periodic ones of the straight section FODO cells. These are
-   computed by the `TwissExpr` `tw_ssf` of the straight section cell (chapter 1, exercise 2): its
+   computed by the lazy twiss `tw_ssf` of the straight section cell (chapter 1, exercise 2): its
    Twiss parameters at the beginning of the cell are
    {jl}`tw_ssf.beta1[begin]`{py}`tw_ssf.beta1[sb.begin]` and so on. The targets
-   therefore compare two quantities, one of each `TwissExpr`:
+   therefore compare two quantities, one of each lazy twiss:
 
 ```{code-cell} julia
 targets = [tw_f.beta1[end] == tw_ssf.beta1[begin], tw_f.alpha1[end] == tw_ssf.alpha1[begin],
@@ -127,17 +127,17 @@ targets
 5. Run the match. A matching problem like this one can have several solutions: the knobs that make
    the targets hold are not unique. Which solution is found depends on the starting point and on
    the method of the optimizer. From the strengths of the straight section,
-   {jl}`match!`{py}`sb.match` finds the
+   {jl}`optimize!`{py}`sb.optimize` finds the
    solution of the Bmad version of this tutorial:
 
 ```{code-cell} julia
-match!(vary=[@knob(qff2.Kn1), @knob(qdf2.Kn1), @knob(qff3.Kn1), @knob(qdf3.Kn1)],
-       targets=targets)
+optimize!(vary=[@knob(qff2.Kn1), @knob(qdf2.Kn1), @knob(qff3.Kn1), @knob(qdf3.Kn1)],
+          targets=targets)
 ```
 
 ```{code-cell} python
-sb.match(vary=[sb.Knob(q, "Kn1") for q in (qff2, qdf2, qff3, qdf3)],
-         targets=targets)
+sb.optimize(vary=[sb.Knob(q, "Kn1") for q in (qff2, qdf2, qff3, qdf3)],
+            targets=targets)
 ```
 
    The Levenberg-Marquardt method finds another solution (exercise 3).
@@ -198,7 +198,7 @@ sb.value([tw_f.beta1[-1], tw_ssf.beta1[sb.begin], tw_f.alpha2[-1], tw_ssf.alpha2
    optimization do?
 
 3. **Several solutions:** Start again with the unoptimized quadrupoles, and run the match with
-   the Levenberg-Marquardt method ({jl}`solver=:lm`{py}`solver="lm"`). Check that the solution
+   the Levenberg-Marquardt method ({jl}`solver=LM()`{py}`solver=sb.LM()`). Check that the solution
    is different, and that it meets the targets. Compare the maximum beta functions in the matching
    section for both solutions, for example with
    {jl}`value(maximum(tw_f.beta1["qff2:qdf3"]))`{py}`sb.value(sb.maximum(tw_f.beta1["qff2:qdf3"]))`.

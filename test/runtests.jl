@@ -2,6 +2,7 @@ using SciBmad
 using SciBmad: value_and_jacobian # (not exported: DifferentiationInterface exports one too)
 using GTPSA
 using DelimitedFiles
+using Random
 using Test
 
 @testset "SciBmad.jl" begin
@@ -557,7 +558,7 @@ using Test
     q1 = Quadrupole(Kn1=0.3, L=0.4); q2 = Quadrupole(Kn1=-0.35, L=0.4); dl = Drift(L=1.0)
     line = Beamline([dl, q1, dl, SBend(L=1.0, g_ref=0.04, angle=0.04), Quadrupole(Ks1=0.04, L=0.2),
                      q2, dl, q1, dl], E_ref=5e9, species_ref=Species("electron"))
-    te = TwissExpr(line; initial=ctx)
+    te = lazy_twiss(line; initial=ctx)
     exprs = [te.beta1[end], te.alpha1[end], te.c12[end], te.y[end]]
     cs = ["beta1", "alpha1", "c12", "y"]
     vals(t) = [t.beta1[end], t.alpha1[end], t.c12[end], t.y[end]]
@@ -573,8 +574,8 @@ using Test
       SciBmad._setknob!(kn, x0)
       @test J[:, k] ≈ (vp .- vm)/2h atol=2e-8
     end
-    res = match!(vary=[@knob(ctx.beta1), @knob(ctx.alpha1)],
-                 targets=[te.beta1[end] == 12.0, te.alpha1[end] == 0.0])
+    res = optimize!(vary=[@knob(ctx.beta1), @knob(ctx.alpha1)],
+                    targets=[te.beta1[end] == 12.0, te.alpha1[end] == 0.0])
     t1 = twiss(line; initial=nt(), cols=cs)
     @test t1.beta1[end] ≈ 12.0 atol=1e-8
     @test t1.alpha1[end] ≈ 0.0 atol=1e-8
@@ -678,7 +679,7 @@ using Test
                     E_ref=18e9)
     knobs = [@knob(qf.Kn1), Knob(qd, :Kn1), Knob(hk => :Kn0L), @knob(d.L)]
     for rf_on in (true, false)
-      tw = TwissExpr(ring; rf_on)
+      tw = lazy_twiss(ring; rf_on)
       e = [tw.q1, tw.q2, tw.beta1[qd], tw.beta2[end], tw.x[5],
            tw.dx[[b], :exit]..., mean(tw.beta1[3, :]), maximum(tw.beta2[:]),
            tw.phi1[7] - tw.phi1[2],
@@ -703,7 +704,7 @@ using Test
       # A single expression gives its gradient. With the kicked closed orbit, twiss with the
       # variables at order 1 agrees (it did not before the fixed point was refined, see "Chromatic
       # and parametric functions with a parameter dependent closed orbit")
-    tw = TwissExpr(ring)
+    tw = lazy_twiss(ring)
     D1 = Descriptor([1, 1, 1, 1, 1, 1], 2, [1], 1)
     qf.Kn1 = 0.36 + params(D1)[1]
     t1 = twiss(ring; GTPSA_descriptor=D1, at=[])
@@ -715,7 +716,7 @@ using Test
     @test grad(t1.q1)[1] ≈ gfd rtol=1e-7
 
       # Chromatic and amplitude-dependent terms (the orders are chosen from the quantities)
-    tc = TwissExpr(ring; rf_on=false)
+    tc = lazy_twiss(ring; rf_on=false)
     e = [tc.dq1, tc.dq2, tc.q1[delta=2], tc.dbeta1[qd], tc.dx_2[1], tc.q1[J1=1]]
     ks = [@knob(sf.Kn2), @knob(sd.Kn2), @knob(qf.Kn1)]
     v, J = value_and_jacobian(e, ks)
@@ -734,7 +735,13 @@ using Test
     vr, Jr = value_and_jacobian([real(tc.h3000[1]), imag(tc.h3000[1])],
                                 [@knob(sf.Kn2), @knob(qf.Kn1)])
     @test v ≈ vr[1] + im*vr[2] && J ≈ Jr[1, :] .+ im .* Jr[2, :] && abs(imag(v)) > 1e-3
-    @test_throws ErrorException match!(vary=[@knob(sf.Kn2)], targets=[tc.h3000[1] == 0])
+    @test_throws ErrorException optimize!(vary=[@knob(sf.Kn2)], targets=[tc.h3000[1] == 0])
+    @test_throws ErrorException optimize!(vary=[@knob(sf.Kn2)], minimize=sum(abs2, [tc.h3000[1]]))
+    hprob = SciBmad.OptimizeProblem(vary=[@knob(sf.Kn2)], minimize=[tc.h3000[1]])
+    @test_throws ErrorException value(hprob, [sf.Kn2]) # (an error, not Inf)
+      # (abs2 of an h term is real: a sum of squares of complex terms is a value, not residuals)
+    hprob = SciBmad.OptimizeProblem(vary=[@knob(sf.Kn2)], minimize=abs2(tc.h3000[1]))
+    @test value(hprob, [sf.Kn2])[1] ≈ [abs2(th.df.h3000[1])] rtol=1e-10
       # Their derivatives, also in knobs that change the linear optics (the quadrupole) and the
       # closed orbit (the kicker): the Courant-Snyder map of h depends on the parameters
     e = [real(tc.h3000[1]), imag(tc.h2100[5]), abs(tc.h2200[1]), real(tc.dh2000[1])]
@@ -745,7 +752,7 @@ using Test
     @test abs(J[1,2]) > 1 # (the derivative in the quadrupole was wrong, not small)
     v, J = value_and_jacobian(e, [Knob(hk, :Kn0L)])
     @test all(abs.(J .- fdjac(e, [Knob(hk, :Kn0L)]; h=3e-7)) .<= 1e-5 .* abs.(J))
-    t6 = TwissExpr(ring)
+    t6 = lazy_twiss(ring)
     e = [real(t6.h300000[1]), imag(t6.h210000[5]), real(t6.h200010[1])]
     v, J = value_and_jacobian(e, ks)
     @test all(abs.(J .- fdjac(e, ks; h=1e-5)) .<= 1e-5 .* (abs.(J) .+ 1e-3))
@@ -785,8 +792,8 @@ using Test
     cell = Beamline([qf, d, b, qd, d, b]; species_ref=Species("electron"), pc_ref=18e9)
     q3 = Quadrupole(Kn1=0.2, L=0.5)
     line = Beamline([q3, d, qd, d]; species_ref=Species("electron"), pc_ref=18e9)
-    tcell = TwissExpr(cell)
-    tl = TwissExpr(line; a_initial=tcell.a[1])
+    tcell = lazy_twiss(cell)
+    tl = lazy_twiss(line; a_initial=tcell.a[1])
     e = [tl.beta1[end], tl.alpha1[end], tl.beta2[3], tl.dx[end], tl.phi1[end], tcell.q1]
     ks = [@knob(qf.Kn1), @knob(qd.Kn1), @knob(q3.Kn1)]
     v, J = value_and_jacobian(e, ks)
@@ -794,7 +801,7 @@ using Test
     t = twiss(line, a_initial=a)
     @test v[1:5] ≈ [t.df.beta1[end], t.df.alpha1[end], t.df.beta2[3], t.df.dx[end], t.df.phi1[end]] rtol=1e-11
     @test close_to(J, fdjac(e, ks))
-    tf = TwissExpr(line; a_initial=a)
+    tf = lazy_twiss(line; a_initial=a)
     e = [tf.beta1[end], tf.alpha2[end]]
     v, J = value_and_jacobian(e, [@knob(q3.Kn1), @knob(qd.Kn1)])
     @test v ≈ [t.beta1[end], t.alpha2[end]] rtol=1e-11
@@ -806,7 +813,7 @@ using Test
     cells = Beamline(repeat([qf6, d, b, qd6, d, b], 6); species_ref=Species("electron"),
                      pc_ref=18e9)
     t = twiss(cells)
-    t6 = TwissExpr(cells)
+    t6 = lazy_twiss(cells)
     e = [t6.q1, t6.q2, t6.phi1[30] - t6.phi1[3]]
     ref = [t.q1, t.q2, t.df.phi1[findfirst(==(30), t.df.index)] -
            t.df.phi1[findfirst(==(3), t.df.index)]]
@@ -815,7 +822,7 @@ using Test
     v, J = value_and_jacobian(e, [@knob(qf6.Kn1), @knob(qd6.Kn1)])
     @test v ≈ ref rtol=1e-11
     @test close_to(J, fdjac(e, [@knob(qf6.Kn1), @knob(qd6.Kn1)]))
-    res = match!(vary=[@knob(qf6.Kn1), @knob(qd6.Kn1)], targets=[t6.q1 == 1.6, t6.q2 == 1.3])
+    res = optimize!(vary=[@knob(qf6.Kn1), @knob(qd6.Kn1)], targets=[t6.q1 == 1.6, t6.q2 == 1.3])
     t = twiss(cells)
     @test res.converged
     @test t.q1 ≈ 1.6 atol=1e-8
@@ -838,7 +845,7 @@ using Test
                       pc_ref=17.846262612447e9)
     tss = twiss(sscell)
     @test abs(tss.q1 - tss.q2) < 1e-15
-    _, J = value_and_jacobian([TwissExpr(sscell).beta1[1]], [@knob(qfs.Kn1), @knob(qds.Kn1)])
+    _, J = value_and_jacobian([lazy_twiss(sscell).beta1[1]], [@knob(qfs.Kn1), @knob(qds.Kn1)])
     b1(kf, kd) = (qfs.Kn1 = kf; qds.Kn1 = kd; β = twiss(sscell; at=[1]).beta1[1];
                   qfs.Kn1 = 0.35195746274130874; qds.Kn1 = -0.35195746274130874; β)
     h = 1e-7
@@ -855,7 +862,7 @@ using Test
     end
     zcell = Beamline([qfz, dz, qz, bz, dz, qdz, qzs, dz, bz, dz]; species_ref=Species("electron"),
                      pc_ref=18e9)
-    tz = TwissExpr(zcell)
+    tz = lazy_twiss(zcell)
     for (ele, prop) in ((qz, :Kn1), (qzs, :Ks1))
       _, J = value_and_jacobian([tz.q1, tz.beta1[1], tz.c12[1]], [Knob(ele, prop)])
       function f(x)
@@ -870,7 +877,7 @@ using Test
     end
   end
 
-  @testset "match!" begin
+  @testset "optimize!" begin
     @elements begin
       qf = Quadrupole(Kn1=0.36, L=0.5)
       sf = Sextupole(Kn2=1.2, L=0.2)
@@ -880,47 +887,43 @@ using Test
       sd = Sextupole(Kn2=-1.2, L=0.2)
     end
     cell = Beamline([qf, sf, b, d, qd, sd, b, d]; species_ref=Species("electron"), pc_ref=18e9)
-    tw = TwissExpr(cell)
+    tw = lazy_twiss(cell)
     kf, kd = @knob(qf.Kn1), @knob(qd.Kn1)
       # Tunes, checked with an ordinary twiss; undo!
-    res = match!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
+    res = optimize!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
     @test res.converged && res.status == "all targets met"
     t = twiss(cell; at=[])
     @test t.q1 ≈ 0.2 atol=1e-8
     @test t.q2 ≈ 0.15 atol=1e-8
     @test res.x == [qf.Kn1, qd.Kn1]
-    @test occursin("Match converged", sprint(show, res))
+    @test res.solver == GN() && res.maxiter == 50
+    @test occursin("Converged (all targets met) with Gauss-Newton", sprint(show, res))
     x_tunes = res.x
     undo!(res)
     @test [qf.Kn1, qd.Kn1] == [0.36, -0.36]
-      # The same given the Beamline and a function of its TwissExpr, and as a do block
-    res = match!(cell; vary=[qf => :Kn1, qd => :Kn1], targets = tw -> [tw.q1 == 0.2, tw.q2 == 0.15])
-    @test res.converged && res.x ≈ x_tunes
-    undo!(res)
-    res = match!(cell; vary=[kf, kd]) do tw
-      [tw.q1 == 0.2, tw.q2 == 0.15]
-    end
-    @test res.converged && res.x ≈ x_tunes
+      # The same with knobs given as pairs
+    res = optimize!(vary=[qf => :Kn1, qd => :Kn1], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
+    @test res.converged && res.x == x_tunes
     undo!(res)
       # Chromaticities (coasting), checked with twiss at order 2
-    tc = TwissExpr(cell; rf_on=false)
-    res = match!(vary=[@knob(sf.Kn2), @knob(sd.Kn2)], targets=[tc.dq1 == 1, tc.dq2 == 1])
+    tc = lazy_twiss(cell; rf_on=false)
+    res = optimize!(vary=[@knob(sf.Kn2), @knob(sd.Kn2)], targets=[tc.dq1 == 1, tc.dq2 == 1])
     t = twiss(cell; order=2, at=[])
     @test res.converged
     @test t.q1[delta=1] ≈ 1 atol=1e-8
     @test t.q2[delta=1] ≈ 1 atol=1e-8
     undo!(res)
-      # A bound stops the match with the knob on it
-    res = match!(vary=[Knob(qf, :Kn1; upper=0.5), kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
+      # A bound stops the optimization with the knob on it
+    res = optimize!(vary=[Knob(qf, :Kn1; upper=0.5), kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
     @test !res.converged && qf.Kn1 == 0.5 && x_tunes[1] > 0.5
     undo!(res)
       # An inequality that holds moves nothing; one that does not is brought to its limit
-    res = match!(vary=[kf, kd], targets=[tw.beta1[1] <= 20])
+    res = optimize!(vary=[kf, kd], targets=[tw.beta1[1] <= 20])
     @test res.converged && res.iterations == 0
       # (the weight makes the residual of the beta function comparable with that of the tune)
-    for solver in (:levenberg_marquardt, :gauss_newton)
-      res = match!(vary=[kf, kd]; solver, targets=[tw.q1 == 0.2,
-                   Target(maximum(tw.beta1[:]); upper=6, weight=0.02)])
+    for solver in (LM(), GN())
+      res = optimize!(vary=[kf, kd]; solver, targets=[tw.q1 == 0.2,
+                      Target(maximum(tw.beta1[:]); upper=6, weight=0.02)])
       t = twiss(cell)
       @test res.converged
       @test t.q1 ≈ 0.2 atol=1e-8
@@ -929,53 +932,53 @@ using Test
     end
       # More knobs than targets, and more targets than knobs (least squares: the gradient of the
       # squared residuals vanishes there, and not at the start)
-    res = match!(vary=[kf, kd, @knob(d.L)], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
+    res = optimize!(vary=[kf, kd, @knob(d.L)], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
     @test res.converged && d.L != 0.1
     undo!(res)
-    res = match!(vary=[kf], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
+    res = optimize!(vary=[kf], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
     @test !res.converged && res.status == "no further improvement possible"
-    r, J = value_and_jacobian(res.problem, res.x)
-    r0, J0 = value_and_jacobian(res.problem, res.x0)
+    r, J = SciBmad.residuals_and_jacobian(res.problem, res.x)
+    r0, J0 = SciBmad.residuals_and_jacobian(res.problem, res.x0)
     @test sqrt(sum(abs2, J'*r)) < 1e-5*sqrt(sum(abs2, J)*sum(abs2, r))
     @test sqrt(sum(abs2, J0'*r0)) > 0.1*sqrt(sum(abs2, J0)*sum(abs2, r0))
     undo!(res)
       # A step into an unstable lattice is rejected and a shorter one taken (the first step for
       # tunes of 0.49 overshoots: more evaluations than improvements), with both solvers
-    for solver in (:levenberg_marquardt, :gauss_newton)
-      res = match!(vary=[kf, kd]; solver, targets=[tw.q1 == 0.49, tw.q2 == 0.49])
+    for solver in (LM(), GN())
+      res = optimize!(vary=[kf, kd]; solver, targets=[tw.q1 == 0.49, tw.q2 == 0.49])
       @test res.converged && length(res.history) < res.evaluations
       undo!(res)
     end
       # The Levenberg-Marquardt method of BatchSolve gives the same tunes
-    res = match!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15], solver=:levenberg_marquardt)
+    res = optimize!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15], solver=LM())
     @test res.converged
     @test res.x ≈ x_tunes rtol=1e-7
     undo!(res)
-    @test_throws ErrorException match!(vary=[kf], targets=[tw.q1 == 0.2], solver=:newton)
-      # match!(res) continues with the settings of res (also the solver), except those given
-      # (:lm and :gn are short for :levenberg_marquardt and :gauss_newton)
-    res = match!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15], solver=:lm, maxiter=2,
-                 reuse_jacobian=false)
-    @test !res.converged && res.settings.solver == :levenberg_marquardt
+      # Solvers are GN() or LM() (the symbols of match! are errors)
+    @test_throws ErrorException optimize!(vary=[kf], targets=[tw.q1 == 0.2], solver=:gn)
+      # optimize!(res) continues with the solver and maxiter of res, except those given
+    res = optimize!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15],
+                    solver=LM(reuse_jacobian=false), maxiter=2)
+    @test !res.converged && res.solver == LM(reuse_jacobian=false) && res.maxiter == 2
     @test occursin("with Levenberg-Marquardt", sprint(show, res))
-    for (kw, ref) in (((;), (solver=:levenberg_marquardt,)),
-                      ((solver=:gn,), (solver=:gauss_newton,)))
+    for (kw, ref) in (((;), (solver=LM(reuse_jacobian=false),)),
+                      ((solver=GN(reuse_jacobian=false),), (solver=GN(reuse_jacobian=false),)))
       setknobs!(res.problem, res.x)
-      a = match!(res; kw...)
+      a = optimize!(res; kw...)
       setknobs!(res.problem, res.x)
-      b = match!(res.problem; ref..., maxiter=2, reuse_jacobian=false)
+      b = optimize!(res.problem; ref..., maxiter=2)
       @test all(isequal(getfield(a, f), getfield(b, f))
                 for f in (:status, :iterations, :evaluations, :jacobians, :x, :values, :history))
-      @test a.settings == b.settings
+      @test a.solver == b.solver && a.maxiter == b.maxiter == 2
     end
     undo!(res)
       # The Jacobian is kept while the steps do as well as it predicts (default): the same tunes
       # with fewer Jacobians, with both solvers. Without, one is computed after every step
-    for solver in (:gauss_newton, :levenberg_marquardt)
-      res = match!(vary=[kf, kd]; solver, targets=[tw.q1 == 0.2, tw.q2 == 0.15])
+    for solver in (GN, LM)
+      res = optimize!(vary=[kf, kd]; solver=solver(), targets=[tw.q1 == 0.2, tw.q2 == 0.15])
       undo!(res)
-      full = match!(vary=[kf, kd]; solver, targets=[tw.q1 == 0.2, tw.q2 == 0.15],
-                    reuse_jacobian=false)
+      full = optimize!(vary=[kf, kd]; solver=solver(reuse_jacobian=false),
+                       targets=[tw.q1 == 0.2, tw.q2 == 0.15])
       undo!(full)
       @test res.converged && full.converged
       @test res.x ≈ x_tunes rtol=1e-7
@@ -986,19 +989,21 @@ using Test
       @test occursin("evaluations ($(res.jacobians) with derivatives)", sprint(show, res))
     end
       # At a least-squares minimum the trials could only find the rounding of the residuals:
-      # continuing a converged match ends after the Jacobian, without trials
-    lsq = MatchProblem(vary=[kf, kd], minimize=[tw.beta1[1] - 8, tw.beta2[1] - 12,
-                                                tw.alpha1[1] - 0.5])
-    res = match!(lsq)
+      # continuing a converged optimization ends after the Jacobian, without trials
+    lsq = SciBmad.OptimizeProblem(vary=[kf, kd], minimize=sum(abs2, [tw.beta1[1] - 8,
+                                  tw.beta2[1] - 12, tw.alpha1[1] - 0.5]))
+    res = optimize!(lsq)
     @test res.status == "no further improvement possible"
-    again = match!(lsq; reuse_jacobian=false)
+    @test res.values[1] ≈ value(lsq.minimize[1]) rtol=1e-10 # (the objective, not 0)
+    @test res.values[1] > 1e-3
+    again = optimize!(lsq; solver=GN(reuse_jacobian=false))
     @test again.evaluations == 1 && again.iterations == 0 && again.x == res.x
     undo!(res)
-      # Matching the same problem again and again while the lattice changes slowly (here the
-      # sextupoles turned on in steps in a ring with misaligned quadrupoles): match!(prob) starts from the
-      # last Jacobian of prob. With targets that are met, no new Jacobian is needed; a minimum
-      # (the orbit at the BPMs, more BPMs than correctors) ends with a new one, unless
-      # final_jacobian=false (then it is the minimum according to the kept Jacobian)
+      # Optimizing the same problem again and again while the lattice changes slowly (here the
+      # sextupoles turned on in steps in a ring with misaligned quadrupoles): optimize!(prob)
+      # starts from the last Jacobian of prob. With targets that are met, no new Jacobian is
+      # needed; a minimum (the orbit at the BPMs, more BPMs than correctors) ends with a new one,
+      # unless final_jacobian=false (then it is the minimum according to the kept Jacobian)
     rels = LatElement[]
     rbpms = LatElement[]
     roff = 1e-4 .* [0.8, -1.2, 0.3, 1.5, -0.6, 0.9, -1.1, 0.2, 1.3, -0.4]
@@ -1017,17 +1022,18 @@ using Test
     rring.context.kicks = zeros(10)
     rring.context.kf = 0.36
     rring.context.kd = -0.36
-    tr = TwissExpr(rring)
+    tr = lazy_twiss(rring)
     ks_steps = 0.2:0.2:1.0
-    mktunes() = MatchProblem(vary=[@knob(rring.context.kf), @knob(rring.context.kd)],
-                             targets=[tr.q1 == 2.31, tr.q2 == 2.27])
-    mkorbit() = MatchProblem(vary=[@knob(rring.context.kicks)], minimize=[tr.x[b] for b in rbpms])
+    mktunes() = SciBmad.OptimizeProblem(vary=[@knob(rring.context.kf), @knob(rring.context.kd)],
+                                        targets=[tr.q1 == 2.31, tr.q2 == 2.27])
+    mkorbit() = SciBmad.OptimizeProblem(vary=[@knob(rring.context.kicks)],
+                                        minimize=sum(abs2, [tr.x[b] for b in rbpms]))
     function run_steps(mk, same; kw...)
       rring.context.kicks = zeros(10)
       rring.context.kf = 0.36
       rring.context.kd = -0.36
       prob = mk()
-      results = [(rring.context.ks = s; match!(same ? prob : mk(); kw...)) for s in ks_steps]
+      results = [(rring.context.ks = s; optimize!(same ? prob : mk(); kw...)) for s in ks_steps]
       return sum(r.jacobians for r in results), results
     end
     nfresh, fresh = run_steps(mktunes, false)
@@ -1036,40 +1042,92 @@ using Test
     @test nsame < nfresh/3
     nfresh, fresh = run_steps(mkorbit, false)
     nsame, same = run_steps(mkorbit, true)
-    nloose, loose = run_steps(mkorbit, true; final_jacobian=false)
+    nloose, loose = run_steps(mkorbit, true; solver=GN(final_jacobian=false))
     @test all(r.status == "no further improvement possible" for r in [fresh; same; loose])
     @test all(isapprox(a.history[end], b.history[end]; rtol=1e-8) for (a, b) in zip(fresh, same))
     @test all(isapprox(a.history[end], b.history[end]; rtol=1e-8) for (a, b) in zip(fresh, loose))
-      # (the counts at the end of a converged match depend on rounding, and so on the hardware:
-      # 3 of 13 on arm64 and x86-64 under Rosetta, 6 of 12 on the Windows CI runner; without the
-      # cache arm64 needs 6, so the cache itself is checked with the tunes above)
+      # (the counts at the end of a converged optimization depend on rounding, and so on the
+      # hardware: 3 of 13 on arm64 and x86-64 under Rosetta, 6 of 12 on the Windows CI runner;
+      # without the cache arm64 needs 6, so the cache itself is checked with the tunes above)
     @test nloose < 2nfresh/3
       # (Levenberg-Marquardt: the same, with BatchSolve's initial Jacobian and final_jac)
-    nfresh, fresh = run_steps(mkorbit, false; solver=:levenberg_marquardt)
-    nloose, loose = run_steps(mkorbit, true; solver=:levenberg_marquardt, final_jacobian=false)
+    nfresh, fresh = run_steps(mkorbit, false; solver=LM())
+    nloose, loose = run_steps(mkorbit, true; solver=LM(final_jacobian=false))
     @test all(isapprox(a.history[end], b.history[end]; rtol=1e-8) for (a, b) in zip(fresh, loose))
     @test nloose <= nfresh # (6 of 11 on arm64, 9 and 10 of 12 on the x86-64 CI runners)
     rring.context.ks = 0.0
-      # minimize
-    res = match!(vary=[kf, kd], minimize=[tw.beta1[1] - 8, tw.beta2[1] - 12])
+      # A sum of squares as the objective; its value is the last entry of values
+    res = optimize!(vary=[kf, kd], minimize=sum(abs2, [tw.beta1[1] - 8, tw.beta2[1] - 12]))
     t = twiss(cell; at=[1])
     @test t.beta1[1] ≈ 8 atol=1e-6
     @test t.beta2[1] ≈ 12 atol=1e-6
+    @test res.converged && length(res.values) == 1
+    @test occursin("sum(abs2, [beta1[qf#1] - 8, beta2[qf#1] - 12])", sprint(show, res))
     undo!(res)
-      # The functions for other optimizers
-    prob = MatchProblem(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15])
-    x0 = prob.x
-    @test x0 == [0.36, -0.36] && prob.lower == [-Inf, -Inf] && prob.upper == [Inf, Inf]
-    @test penalty(prob, x0) ≈ sum(abs2, value(prob, x0))
-    @test penalty(prob, [50.0, 50.0]) == Inf # unstable
-    @test penalty(prob, x_tunes) < 1e-15
+      # c*sum(abs2, e) (also abs2(e), and e/c) has the residuals √c e: the same steps, with the
+      # sum of squares c times as large
+    e = [tw.beta1[1] - 8, tw.beta2[1] - 12]
+    x0 = [qf.Kn1, qd.Kn1]
+    scaled = [(4*sum(abs2, e), sum(abs2, e), 2.0), (sum(abs2, e)*4, sum(abs2, e), 2.0),
+              (sum(abs2, e)/4, sum(abs2, e), 0.5), (2*(2*sum(abs2, e)), sum(abs2, e), 2.0),
+              (3*abs2(e[1]), abs2(e[1]), sqrt(3))]
+    for (obj, obj1, w) in scaled
+      p = SciBmad.OptimizeProblem(vary=[kf, kd], minimize=obj)
+      p1 = SciBmad.OptimizeProblem(vary=[kf, kd], minimize=obj1)
+      @test SciBmad.residuals(p, x0) == w .* SciBmad.residuals(p1, x0)
+      @test SciBmad.penalty(p, x0) ≈ w^2*SciBmad.penalty(p1, x0) rtol=1e-14
+      @test only(value(p, x0)[1]) ≈ w^2*only(value(p1, x0)[1]) rtol=1e-14
+    end
+    @test optimize!(vary=[kf, kd], minimize=4*sum(abs2, e), maxiter=0).values[1] ≈
+          4*value(sum(abs2, e)) rtol=1e-14
+    res4 = optimize!(vary=[kf, kd], minimize=4*sum(abs2, e))
+    undo!(res4)
+    res1 = optimize!(vary=[kf, kd], minimize=sum(abs2, e))
+    undo!(res1)
+    @test res4.x ≈ res1.x rtol=1e-12
+      # GN and LM minimize one sum of squares: several objectives, or one that is not a sum of
+      # squares, are errors (before anything is changed)
+    for solver in (GN(), LM()), minimize in (e, [sum(abs2, e), abs2(e[1])], tw.beta1[1],
+                                              -sum(abs2, e), sum(abs2, e) + 1, sum(abs, e),
+                                              0*sum(abs2, e), sum(abs2, e)*Inf)
+      @test_throws ErrorException optimize!(vary=[kf, kd]; minimize, solver)
+      @test [qf.Kn1, qd.Kn1] == x0
+    end
+    @test_throws ErrorException SciBmad.penalty(SciBmad.OptimizeProblem(vary=[kf], minimize=e),
+                                                [0.36])
+    @test_throws ErrorException SciBmad.OptimizeProblem(vary=[kf])
+    @test_throws ErrorException SciBmad.OptimizeProblem(vary=[kf], minimize=[1.0])
+      # The functions for other optimizers. value: the objectives and g = weight*(distance -
+      # tol) per target (met where g <= 0), Inf where the lattice is unstable
+    prob = SciBmad.OptimizeProblem(vary=[kf, kd], targets=[tw.q1 == 0.2,
+                                   Target(tw.q2; lower=0.15, tol=1e-6, weight=2)])
+    @test x0 == prob.x && prob.lower == [-Inf, -Inf] && prob.upper == [Inf, Inf]
+    q = value([tw.q1, tw.q2])
+    f, g = value(prob, x0)
+    @test isempty(f) && g == [abs(q[1] - 0.2) - 1e-8, 2*(0.15 - q[2] - 1e-6)]
+    @test all(>(0), g)
+    @test all(<=(0), value(prob, x_tunes)[2])
+    @test SciBmad.penalty(prob, x0) ≈ sum(abs2, SciBmad.residuals(prob, x0))
+    @test SciBmad.residuals(prob, x0) == [q[1] - 0.2, 2*(q[2] - 0.15)]
+    @test SciBmad.penalty(prob, [50.0, 50.0]) == Inf # unstable
+    @test value(prob, [50.0, 50.0]) == (Float64[], [Inf, Inf])
+    @test SciBmad.penalty(prob, x_tunes) < 1e-15
     setknobs!(prob, x0)
     @test [qf.Kn1, qd.Kn1] == x0
+      # Several objectives are values of their own
+    mprob = SciBmad.OptimizeProblem(vary=[kf, kd], targets=[tw.q1 == 0.2],
+                                    minimize=[tw.beta1[1], -tw.beta2[1]])
+    f, g = value(mprob, x0)
+    @test f ≈ [1, -1] .* value([tw.beta1[1], tw.beta2[1]]) rtol=1e-14
+    @test g[1] ≈ value(prob, x0)[2][1] rtol=1e-14
+    @test occursin("2 objectives", sprint(show, mprob))
+    @test value(mprob, [50.0, 50.0]) == ([Inf, Inf], [Inf])
+    setknobs!(prob, x0)
       # Vectors of targets
     @test (tw.beta1["q*"] <= 30) isa Vector{Target}
     @test length(tw.dx[[1, 5]] == [1.0, 2.0]) == 2
-    @test_throws ErrorException match!(vary=[kf], targets=[[tw.q1, tw.q2] == [0.2, 0.1]])
-    @test_throws ErrorException match!(vary=[kf, Knob(qf, :Kn1)], targets=[tw.q1 == 0.2])
+    @test_throws ErrorException optimize!(vary=[kf], targets=[[tw.q1, tw.q2] == [0.2, 0.1]])
+    @test_throws ErrorException optimize!(vary=[kf, Knob(qf, :Kn1)], targets=[tw.q1 == 0.2])
   end
 
   @testset "Orbit-only twiss" begin
@@ -1165,7 +1223,7 @@ using Test
     kick.Kn0L = 1e-5
     dx = [t[[0, 0, 0, 0, 0, 0, 1]] for t in tw.x]
     @test dx ≈ (xp .- xm) ./ (2h) rtol=1e-6
-    te = TwissExpr(ring)
+    te = lazy_twiss(ring)
     v, J = SciBmad.value_and_jacobian([te.x[qd]], [@knob(kick.Kn0L)])
     @test v[1] ≈ tw0.x[qd] atol=1e-15
     @test J[1, 1] ≈ dx[ring[qd].beamline_index] rtol=1e-10
@@ -1232,7 +1290,7 @@ using Test
     fd = (r12(0.36 + h) - r12(0.36 - h))/2h
     qf.Kn1 = 0.36
     @test dr12 ≈ fd rtol=1e-7
-    te = TwissExpr(ring)
+    te = lazy_twiss(ring)
     @test value_and_jacobian([te.r12[6]], [@knob(qf.Kn1)])[2][1] ≈ fd rtol=1e-7
       # The dependence on δ of a coasting beam (also with the variables at lower order)
     for kw in ((chrom=2,), (order=2,)), c in ("r11", "r12", "r16", "r56")
@@ -1304,8 +1362,8 @@ using Test
     sring = Beamline([qf2, d, b, qd2, d, b]; species_ref=Species("electron"), pc_ref=18e9)
     sring.context.kf = 0.36
     sring.context.kd = -0.36
-    tv = TwissExpr(vring)
-    ts = TwissExpr(sring)
+    tv = lazy_twiss(vring)
+    ts = lazy_twiss(sring)
     k = vring.context.k
     kv = @knob vring.context.k
     @test [x.name for x in SciBmad._knobs([kv])] == ["k[1]", "k[2]"]
@@ -1321,9 +1379,9 @@ using Test
     @test value_and_jacobian([tv.q1, tv.beta1[4]], [kv]) == (v, J)
     @test vring.context.k === ka && all(x -> x isa Float64, ka)
     vring.context.k = k
-    res = match!(vary=[kv], targets=[tv.q1 == 0.07, tv.q2 == 0.06])
-    ress = match!(vary=[@knob(sring.context.kf), @knob(sring.context.kd)],
-                  targets=[ts.q1 == 0.07, ts.q2 == 0.06])
+    res = optimize!(vary=[kv], targets=[tv.q1 == 0.07, tv.q2 == 0.06])
+    ress = optimize!(vary=[@knob(sring.context.kf), @knob(sring.context.kd)],
+                     targets=[ts.q1 == 0.07, ts.q2 == 0.06])
     @test res.converged && res.x == ress.x
     @test vring.context.k === k && k == ress.x
     @test occursin("k[2]", sprint(show, res))
@@ -1331,10 +1389,9 @@ using Test
 
       # The display in the REPL shows as many knobs as fit, print shows all of them
     vring.context.c = zeros(40)
-    prob = MatchProblem(vary=[@knob(vring.context.c)], targets=[tv.q1 == 0.07])
-    r = SciBmad.MatchResult(prob, true, "all targets met", 0, 1, 1, 0.0, zeros(40), zeros(40),
-                            [0.07], [0.0], (solver=:gauss_newton, maxiter=50, rcond=1e-10,
-                                            reuse_jacobian=true, final_jacobian=true))
+    prob = SciBmad.OptimizeProblem(vary=[@knob(vring.context.c)], targets=[tv.q1 == 0.07])
+    r = OptimizeResult(prob, true, "all targets met", 0, 1, 1, 0.0, zeros(40), zeros(40), [0.07],
+                       [0.0], GN(), 50)
     full = sprint(print, r)
     short = sprint(show, MIME"text/plain"(), r; context=(:limit=>true, :displaysize=>(20, 80)))
     @test occursin("c[40]", full) && !occursin("more", full)
@@ -1349,7 +1406,7 @@ using Test
     end
     fring = Beamline([qa, d, qc, d, qb, d, qc, d]; species_ref=Species("electron"), pc_ref=18e9)
     fam = Knob(() -> qa.Kn1, v -> (qa.Kn1 = v; qb.Kn1 = v); name="qa and qb")
-    v, J = value_and_jacobian([TwissExpr(fring).q1], [fam])
+    v, J = value_and_jacobian([lazy_twiss(fring).q1], [fam])
     @test qa.Kn1 isa Float64 && qb.Kn1 isa Float64
     @test twiss(fring).q1 ≈ v[1] rtol=1e-13 # (plain twiss runs: it aborted Julia before)
   end
@@ -1438,7 +1495,7 @@ using Test
     end
     cell = Beamline([qf, sf, b, d, qd, b, d]; species_ref=Species("electron"), pc_ref=18e9)
     tw = twiss(cell)
-    te = TwissExpr(cell)
+    te = lazy_twiss(cell)
     df = tw.df
     rows_of(i) = findall(==(i), df.index) # the rows of element i, in the order of its steps
     first_row(i) = first(rows_of(i))
@@ -1592,7 +1649,7 @@ using Test
       # Indexing gives a derivative (the coefficient of getterm times the factorials), in tables
       # and in TwissExpr alike; dq1_n is q1[delta=n]
     t5 = twiss(fodo; order=5, at=[])
-    te = TwissExpr(fodo)
+    te = lazy_twiss(fodo)
     @test t5.q1[delta=2] == 2*getterm(t5.q1; delta=2) && t5.q2[delta=3] == 6*getterm(t5.q2; delta=3)
     @test t5.q1[J1=2] == 2*getterm(t5.q1; J1=2) && t5.q1[J1=1, J2=1] == getterm(t5.q1; J1=1, J2=1)
     @test t5.dq1 == t5.dq1_1 == t5.q1[delta=1] && t5.dq1_2 == t5.q1[delta=2]
@@ -1602,7 +1659,7 @@ using Test
            t5.q1[delta=1, J1=1]] rtol=1e-8
     @test_throws ErrorException te.dq1[J1=1] # (it was q1[J1=1], without the δ)
       # TwissExpr takes the order a term needs, for the spin tune one less than for the tunes
-    tes = TwissExpr(fodo; spin=true)
+    tes = lazy_twiss(fodo; spin=true)
     t6s = twiss(fodo; order=6, at=[], spin=true)
     @test SciBmad._leaf_order(tes.qspin[delta=1, J1=1]) == 3 &&
           SciBmad._leaf_order(tes.q1[delta=1, J1=1]) == 4 &&
@@ -1703,7 +1760,7 @@ using Test
     @test_throws ErrorException tp.beta1[end, :exit] # (the exit of `stop`, outside the part)
     @test twiss(ring; start=n+1, stop=2n+1, at=[qd, 1, "sf", (0.0, 0.6)]).df.index == [n+2, n+5]
     @test twiss(ring; start=n+1, stop=2n+1, at=[qf]).df.index == [n+1, 2n+1]
-    tep = TwissExpr(ring; start=n+1, stop=2n+1)
+    tep = lazy_twiss(ring; start=n+1, stop=2n+1)
     @test value(tep.beta1[:]) ≈ tp.df.beta1 rtol=1e-13
     @test value(tep.beta1[qd]) ≈ tp.beta1[qd] rtol=1e-13
     @test value(tep.beta1[[qf]]) ≈ tp.beta1[[qf]] rtol=1e-13
@@ -1734,7 +1791,7 @@ using Test
     @test_throws ErrorException twiss(ring; start=5, stop=3)
     @test_throws ErrorException twiss(ring; start=qf) # placed several times
       # As expressions: [end] and [begin] are those of the part
-    tw = TwissExpr(ring; a_initial=full.a[i1], start=i1, stop=i2)
+    tw = lazy_twiss(ring; a_initial=full.a[i1], start=i1, stop=i2)
     e = [tw.beta1[end], tw.alpha1[end], tw.beta2[q4], tw.phi1[end] - tw.phi1[begin]]
     v, J = value_and_jacobian(e, [@knob(q3.Kn1), @knob(q4.Kn1)])
     @test v[1:2] ≈ [to.beta1[end], to.alpha1[end]] rtol=1e-12
@@ -1769,6 +1826,55 @@ using Test
     t2 = twiss(fodo)
     @test t2.q1 ≈ t0.q1 + 0.2
     @test t2.q2 ≈ t0.q2 - 0.05
+  end
+
+  @testset "Periodic knobs" begin
+      # The tune change of a phase trombone is periodic in [-0.5, 0.5). From 0.45, the targets
+      # (periodic in the tune) are met at 0.55, i.e. at -0.45: GN and LM reach it across the bound
+      # with a periodic knob, and stop at the bound without
+    tr = Marker()
+    fodo = Beamline([Quadrupole(Kn1=0.36, L=0.5), Drift(L=1.2), Quadrupole(Kn1=-0.36, L=0.5),
+                     Drift(L=1.2), tr]; species_ref=Species("electron"), pc_ref=18e9)
+    t = fodo[tr]
+    phase_trombone!(t; phi1=0.45)
+    get1() = t.transport_map_params[1]
+    set1(v) = (t.transport_map_params = Base.setindex(t.transport_map_params, v, 1))
+    tw = lazy_twiss(fodo)
+    set1(-0.45)
+    qt = value(tw.q1)
+    set1(0.45)
+    targets = [cos(2pi*tw.q1) == cos(2pi*qt), sin(2pi*tw.q1) == sin(2pi*qt)]
+    for solver in (GN(), LM())
+      k = Knob(get1, set1; lower=-0.5, upper=0.5, periodic=true)
+      res = optimize!(vary=[k]; targets, solver)
+      @test res.converged && res.x == [get1()]
+      @test res.x[1] ≈ -0.45 atol=1e-8
+      undo!(res)
+      @test get1() == 0.45
+      res = optimize!(vary=[Knob(get1, set1; lower=-0.5, upper=0.5)]; targets, solver)
+      @test !res.converged && res.x == [get1()] == [0.5]
+      undo!(res)
+    end
+      # value(prob, x) and value(prob, X) wrap the knob: 0.55 is -0.5 + mod(1.05, 1), which is
+      # -0.44999999999999996, and agrees with -0.45 to rounding (the trombone rotates by 2π times
+      # the knob)
+    k = Knob(get1, set1; lower=-0.5, upper=0.5, periodic=true)
+    w = -0.5 + mod(0.55 + 0.5, 1)
+    prob = SciBmad.OptimizeProblem(vary=[k]; targets, minimize=[tw.beta1[1]])
+    f, g = value(prob, [0.55])
+    @test get1() === w && (f, g) == value(prob, [w])
+    @test f ≈ value(prob, [-0.45])[1] && isapprox(g, value(prob, [-0.45])[2]; atol=1e-14)
+    set1(-0.45)
+    F, G = value(prob, [0.55; w; 1.55;;])
+    @test F[1, :] == F[2, :] && G[1, :] == G[2, :]
+    @test F[3, :] ≈ F[2, :] && isapprox(G[3, :], G[2, :]; atol=1e-14)
+    @test get1() == -0.45 # (set back)
+    value(prob, [0.1]) # (unchanged inside the bounds: 0.1 + 0.5 - 0.5 is not 0.1)
+    @test get1() === 0.1
+      # (mod(-1e-17, 1.0) rounds up to the period: the result is the lower bound)
+    @test SciBmad._wrap(Knob(get1, set1; lower=0, upper=1, periodic=true), -1e-17) === 0.0
+    @test_throws "finite bounds" Knob(get1, set1; upper=0.5, periodic=true)
+    @test_throws "finite bounds" @knob(t.L, lower=0, upper=0, periodic=true)
   end
 
   @testset "Phase trombone without synchrotron motion" begin
@@ -2006,7 +2112,9 @@ using Test
     kw = (; n_turns=50, emit_1=1e-9, emit_2=1e-10, n_r=5, max_sig_x=1e3, max_sig_y=1e3,
           verbose=false)
     bl = ring(40.0)
-    x, y = dynamic_aperture(bl; kw..., n_theta=5, deltas=[0.0])
+    da = dynamic_aperture(bl; kw..., n_theta=5, deltas=[0.0])
+    x, y = da.x, da.y
+    @test da isa DynamicAperture
     @test size(x) == size(y) == (5, 1) && any(isinf, x) && any(isfinite, x)
     E = twiss(bl; at=[1], cols=["E1", "E2"], rf_on=false)
     sx = sqrt(E.E1[1][1,1]*1e-9 + E.E2[1][1,1]*1e-10)
@@ -2015,14 +2123,28 @@ using Test
     rs = range(0, 1, length=5)[2:end]
     for (j, θ) in enumerate(range(0, pi, length=5))
       v0 = reduce(vcat, [co .+ [1e3*r*cos(θ)*sx 0 1e3*r*sin(θ)*sy 0 0 0] for r in rs])
-      k = findfirst(!=(BeamTracking.STATE_ALIVE), track(bl; v0, n_turns=50).state[turn=50])
+      state = track(bl; v0, n_turns=50).state[turn=50]
+      k = findfirst(!=(BeamTracking.STATE_ALIVE), state)
       @test isnothing(k) ? (x[j] == y[j] == Inf) :
             (x[j] ≈ 1e3*rs[k]*cos(θ) && y[j] ≈ 1e3*rs[k]*sin(θ))
+        # (every particle of the grid, also beyond the first one lost)
+      @test da.lost[:, j, 1] == (state .!= BeamTracking.STATE_ALIVE)
+      @test da.grid_x[:, j] ≈ 1e3 .* rs .* cos(θ) && da.grid_y[:, j] ≈ 1e3 .* rs .* sin(θ)
     end
-    xf, yf = dynamic_aperture(bl; kw..., n_theta=9, deltas=[0.0], theta_lims=(0, 2pi))
+    @test da.orbit_lost == [false] && da.deltas == [0.0] && da.thetas ≈ range(0, pi, length=5)
+      # (what the plot recipes draw: every particle once, the closed orbit as a survivor, and the
+      # boundary through the first particle lost along each angle)
+    q = SciBmad._da_plot_points(da, 1)
+    @test length(q.alive[1]) + length(q.lost[1]) == length(da.grid_x) + 1
+    @test length(q.lost[1]) == count(da.lost) && (0.0, 0.0) in zip(q.alive...)
+    @test q.boundary[1] ≈ [isinf(x[j]) ? 1e3*cos(θ) : x[j] for (j, θ) in enumerate(da.thetas)]
+    @test da.resolution == 1/(4*5) && da.min_area == da.resolution
+    @test dynamic_aperture(bl; kw..., n_theta=5, deltas=[0.0], min_area=0.3).min_area == 0.3
+    daf = dynamic_aperture(bl; kw..., n_theta=9, deltas=[0.0], theta_lims=(0, 2pi))
+    xf, yf = daf.x, daf.y
     @test xf[1:5] ≈ x && yf[1:5] ≈ y && xf[9] ≈ xf[1]
-    x32, y32 = dynamic_aperture(bl; kw..., n_theta=5, deltas=[0.0], coordinates_number_type=Float32)
-    @test x32 ≈ x && y32 ≈ y
+    da32 = dynamic_aperture(bl; kw..., n_theta=5, deltas=[0.0], coordinates_number_type=Float32)
+    @test da32.x ≈ x && da32.y ≈ y && da32.lost == da.lost
     out = mktemp() do path, io
       redirect_stdout(io) do
         dynamic_aperture(bl; kw..., n_theta=3, deltas=[0.0])
@@ -2033,6 +2155,21 @@ using Test
     @test isempty(out)
     @test_throws ErrorException dynamic_aperture(ring(BatchParam([40.0, 0.0])); kw..., n_theta=3,
                                                  deltas=[0.0])
+      # r, area and reach of a boundary at the fractions ρ[i] of the grid radius along every
+      # angle (r = ρ, area = ρ^2), Inf (r = 1) and 0 (r = 0); reach where the area falls below
+      # min_area, interpolated in δ
+    θs = range(0, pi, length=4)
+    ρ = [0.9, 0.5, 0.2, 0.0]
+    g = SciBmad._da_grid(range(0, 1, length=5)[2:end], θs, [0.0, 1e-3, 2e-3, 3e-3], 20, 30, 0.01)
+    xs = [20*ρi*cos(θ) for θ in θs, ρi in ρ]
+    ys = [30*ρi*sin(θ) for θ in θs, ρi in ρ]
+    syn = SciBmad._dynamic_aperture(xs, ys, fill(0x1, 1 + 4*4, 4), g)
+    @test syn.r ≈ repeat(ρ', 4) atol=1e-15
+    @test syn.area ≈ ρ.^2 atol=1e-15
+    @test syn.reach ≈ 2e-3 + 1e-3*(0.04 - 0.01)/0.04
+    syn = SciBmad._dynamic_aperture(fill(Inf, 4, 4), fill(Inf, 4, 4), fill(0x1, 1 + 4*4, 4), g)
+    @test syn.r == ones(4, 4) && syn.area == ones(4) && syn.reach == 3e-3
+    @test occursin("reach", sprint(show, MIME"text/plain"(), syn))
   end
 
   @testset "batch_dynamic_aperture" begin
@@ -2062,27 +2199,33 @@ using Test
     for rf in (false, true)
       bl = ring(rf)
       X = [30.0; 40.0; 55.0;;] # (rows: versions, columns: variables)
-      x, y = batch_dynamic_aperture(bl, [:ks], X; kw...)
-      @test size(x) == size(y) == (3, 5, 2) && any(isinf, x) && any(isfinite, x)
-      @test x[1, :, :] != x[3, :, :]
+      das = batch_dynamic_aperture(bl, [:ks], X; kw...)
+      @test das isa Vector{DynamicAperture} && length(das) == 3
+      @test all(size(d.x) == size(d.y) == (5, 2) for d in das)
+      @test any(d -> any(isinf, d.x) && any(isfinite, d.x), das)
+      @test das[1].x != das[3].x
+      @test das[1].grid_x === das[3].grid_x # (one grid for all settings)
       for c in 1:3
-        xs, ys = withvalues(bl.context; ks=X[c]) do
+        ds = withvalues(bl.context; ks=X[c]) do
           dynamic_aperture(bl; kw...)
         end
-        @test xs ≈ x[c, :, :] && ys ≈ y[c, :, :]
+        @test ds.x ≈ das[c].x && ds.y ≈ das[c].y && ds.lost == das[c].lost
       end
-      xr, yr = batch_dynamic_aperture(bl, [:ks], reverse(X; dims=1); kw...)
-      @test isequal(xr, reverse(x; dims=1)) && isequal(yr, reverse(y; dims=1))
+      dr = batch_dynamic_aperture(bl, [:ks], reverse(X; dims=1); kw...)
+      @test all(isequal(a.x, b.x) && isequal(a.y, b.y) && a.lost == b.lost
+                for (a, b) in zip(dr, reverse(das)))
       @test bl.context.ks == 40.0
-      x32, y32 = batch_dynamic_aperture(bl, [:ks], X; kw..., coordinates_number_type=Float32)
-      @test x32 ≈ x && y32 ≈ y
+      d32 = batch_dynamic_aperture(bl, [:ks], X; kw..., coordinates_number_type=Float32)
+      @test all(a.x ≈ b.x && a.y ≈ b.y for (a, b) in zip(d32, das))
 
       X = [0.36  0.0;
            0.37  2e-5;
            0.35 -1e-5;
            0.36  0.3] # (no closed orbit with a kick of 0.3)
-      x, y = batch_dynamic_aperture(bl, [:kf, :kick], X; kw...)
-      @test iszero(x[4, :, :]) && iszero(y[4, :, :])
+      das = batch_dynamic_aperture(bl, [:kf, :kick], X; kw...)
+      @test iszero(das[4].x) && iszero(das[4].y)
+      @test all(das[4].orbit_lost) && all(das[4].lost) && das[4].area == zeros(2)
+      @test !any(das[1].orbit_lost)
       @test bl.context.kf == 0.36 && bl.context.kick == 0.0
       E = twiss(bl; at=[1], cols=["E1", "E2"], rf_on=rf)
       sx = sqrt(E.E1[1][1,1]*1e-9 + E.E2[1][1,1]*1e-10)
@@ -2095,9 +2238,11 @@ using Test
           for i in 1:2, (j, θ) in enumerate(range(0, pi, length=5))
             v = reduce(vcat, [co[i:i, :] .+ [1e3*r*cos(θ)*sx 0 1e3*r*sin(θ)*sy 0 0 0]
                               for r in rs])
-            k = findfirst(!=(BeamTracking.STATE_ALIVE), track(bl; v0=v, n_turns=50).state[turn=50])
-            @test isnothing(k) ? (x[c, j, i] == y[c, j, i] == Inf) :
-                  (x[c, j, i] ≈ 1e3*rs[k]*cos(θ) && y[c, j, i] ≈ 1e3*rs[k]*sin(θ))
+            state = track(bl; v0=v, n_turns=50).state[turn=50]
+            k = findfirst(!=(BeamTracking.STATE_ALIVE), state)
+            @test isnothing(k) ? (das[c].x[j, i] == das[c].y[j, i] == Inf) :
+                  (das[c].x[j, i] ≈ 1e3*rs[k]*cos(θ) && das[c].y[j, i] ≈ 1e3*rs[k]*sin(θ))
+            @test das[c].lost[:, j, i] == (state .!= BeamTracking.STATE_ALIVE)
           end
         end
       end
@@ -2107,5 +2252,405 @@ using Test
     bl = ring(false)
     bl.context.kf = BatchParam([0.36, 0.37])
     @test_throws "other BatchParams" batch_dynamic_aperture(bl, [:ks], [40.0; 30.0;;]; kw...)
+  end
+
+  @testset "lazy_dynamic_aperture and batched values" begin
+      # The quantities of a lazy dynamic aperture are read by position exactly as the arrays of
+      # a DynamicAperture (Julia's indexing of an array of the same shape), and their values are
+      # those of dynamic_aperture; mixed with a lazy twiss; no derivatives (an error before any
+      # knob is changed)
+    function ring()
+      els = [Quadrupole(Kn1=DefExpr(c -> c.kf), L=0.5), Sextupole(Kn2=DefExpr(c -> c.ks), L=0.2),
+             SBend(L=1.2, angle=pi/132), Drift(L=0.1), Quadrupole(Kn1=-0.36, L=0.5),
+             Sextupole(Kn2=DefExpr(c -> -c.ks), L=0.2), SBend(L=1.2, angle=pi/132), Drift(L=0.1)]
+      bl = Beamline(els; species_ref=Species("electron"), pc_ref=18e9)
+      bl.context.kf = 0.36
+      bl.context.ks = 40.0
+      return bl
+    end
+    bl = ring()
+    kw = (; n_turns=50, emit_1=1e-9, emit_2=1e-10, n_r=6, n_theta=5, max_sig_x=1e3,
+          max_sig_y=1e3, deltas=[0.0, 1e-3, 2e-3])
+    d = dynamic_aperture(bl; kw..., verbose=false)
+    ld = lazy_dynamic_aperture(bl; kw...)
+    for (name, idxs) in ((:x, [(1, 1), (5, 3), (2, :), (:, 1), (:, :), (CartesianIndex(2, 2),),
+                               (7,), (2:3, [1, 3])]),
+                         (:r, [(3, 2), (:, 2), (1:2, 3)]),
+                         (:area, [(1,), (:,), (2:3,), ([1, 3],), ([true, false, true],)]))
+      for idx in idxs
+        @test isequal(value(getproperty(ld, name)[idx...]), getproperty(d, name)[idx...])
+      end
+    end
+    @test value(ld.area[end]) == d.area[end] && value(ld.x[end, end]) == d.x[end, end]
+    @test value(ld.x[end]) == d.x[end] && value(ld.r[2, end]) == d.r[2, end]
+    @test value(ld.reach) == d.reach
+    @test ld.resolution == d.resolution && ld.min_area == d.min_area && ld.deltas == d.deltas
+    @test ld.thetas == d.thetas
+    @test_throws BoundsError ld.area[4]
+    @test_throws "needs `n_turns`" lazy_dynamic_aperture(bl; kw[(:emit_1, :emit_2, :n_r, :n_theta,
+                                                         :max_sig_x, :max_sig_y, :deltas)]...)
+    tw = lazy_twiss(bl)
+    @test value([ld.area[1] - ld.area[end], tw.q1, maximum(ld.area[:])]) ==
+          [d.area[1] - d.area[end], value(tw.q1), maximum(d.area)]
+    @test_throws "no derivatives" SciBmad.value_and_jacobian([ld.area[1]], [@knob(bl.context.ks)])
+    @test_throws "no derivatives" optimize!(vary=[@knob(bl.context.ks)],
+                                            targets=[ld.area[1] >= 0.9])
+    @test bl.context.ks == 40.0
+      # value(prob, x) and value(prob, X): with knobs that are variables of the ring's context,
+      # the dynamic aperture of all candidates comes from one batch_dynamic_aperture (bitwise),
+      # and agrees with value(prob, x) of each candidate (the beam sizes from twiss differ in the
+      # last bits); the knobs are set back afterwards
+    prob = SciBmad.OptimizeProblem(vary=[@knob(bl.context.ks)],
+                                   targets=[ld.reach >= 2e-3, tw.q1 <= 0.2],
+                                   minimize=[-ld.area[1], -ld.area[end]])
+    X = [30.0; 40.0; 55.0;;]
+    F, G = value(prob, X)
+    @test bl.context.ks == 40.0
+    das = batch_dynamic_aperture(bl, [:ks], X; kw..., verbose=false)
+    @test F == [-[a.area[1] for a in das] -[a.area[end] for a in das]]
+    for c in 1:3
+      f, g = value(prob, X[c, :])
+      @test f ≈ F[c, :] && g ≈ G[c, :]
+    end
+    d30 = withvalues(bl.context; ks=30.0) do; dynamic_aperture(bl; kw..., verbose=false) end
+    f, g = value(prob, [30.0])
+    @test f == [-d30.area[1], -d30.area[end]] && g[1] == 2e-3 - d30.reach - 1e-8
+    bl.context.ks = 40.0
+      # A candidate without a closed orbit (unstable): Inf in its rows, the others as alone
+    prob2 = SciBmad.OptimizeProblem(vary=[@knob(bl.context.kf)], targets=[tw.q1 <= 0.2],
+                                    minimize=[-ld.area[1]])
+    F2, G2 = value(prob2, [0.36; 5.0; 0.37;;])
+    @test all(isinf, F2[2, :]) && all(isinf, G2[2, :]) && all(isfinite, F2[[1, 3], :])
+    @test bl.context.kf == 0.36
+      # Knobs that are not context variables: one dynamic_aperture per candidate, bitwise as alone
+    prob3 = SciBmad.OptimizeProblem(vary=[Knob(bl.line[5], :Kn1)], minimize=[-ld.area[1], tw.q1])
+    X3 = [-0.36; -0.37;;]
+    F3, _ = value(prob3, X3)
+    @test bl.line[5].Kn1 == -0.36
+    @test F3 == reduce(vcat, (value(prob3, X3[c, :])[1]' for c in 1:2))
+      # The batch gets the wrapped values of a periodic knob (ks is not periodic: this only checks
+      # what batch_dynamic_aperture is given)
+    prob4 = SciBmad.OptimizeProblem(vary=[@knob(bl.context.ks, lower=0, upper=50, periodic=true)],
+                                    minimize=[-ld.area[1]])
+    @test value(prob4, [80.0;;]) == value(prob4, [30.0;;]) && bl.context.ks == 40.0
+    @test_throws "a column for each" value(prob3, [1.0 2.0])
+      # CMAES on it: the archive holds what value(prob, X) gives for its candidates, and the ring
+      # is left at the best one
+    res = optimize!(vary=[@knob(bl.context.ks, lower=0, upper=60)], targets=[ld.reach >= 2e-3],
+                    minimize=-ld.area[end], solver=CMAES(rng=Xoshiro(1), lambda=4), maxiter=3)
+    a = res.archive
+    @test size(a.x) == (12, 1) && a.generation == repeat(1:3, inner=4)
+    F, G = value(res.problem, a.x)
+    @test F == a.f && G == a.g && G == max.(2e-3 .- a.t, 0) .- 1e-8
+    i = findfirst(==(res.x), collect(eachrow(a.x)))
+    @test bl.context.ks == res.x[1] && res.values == [a.t[i, :]; a.f[i, :]]
+    f, g = value(res.problem, res.x) # (one dynamic_aperture: beam sizes from twiss)
+    @test f ≈ a.f[i, :] && g ≈ a.g[i, :]
+    bl.context.ks = 40.0
+      # Fidelity levels: value(prob, X; fidelity) computes the dynamic aperture with those keyword
+      # arguments (bitwise batch_dynamic_aperture), and keeps the source's own
+    kw3 = merge(kw, (max_sig_x=3e3, max_sig_y=3e3)) # (an area that depends on ks)
+    ld3 = lazy_dynamic_aperture(bl; kw3...)
+    prob5 = SciBmad.OptimizeProblem(vary=[@knob(bl.context.ks, lower=0, upper=60)],
+                                    targets=[lazy(() -> bl.context.ks) >= 25],
+                                    minimize=-ld3.area[end])
+    X5 = [30.0; 45.0;;]
+    F5, _ = value(prob5, X5; fidelity=(n_turns=10,))
+    das = batch_dynamic_aperture(bl, [:ks], X5; kw3..., n_turns=10, verbose=false)
+    @test vec(F5) == -[d.area[end] for d in das]
+    @test getfield(ld3, :kwargs)[:n_turns] == 50 && !haskey(getfield(ld3, :kwargs), :min_area)
+    value(prob5, X5; fidelity=(n_turns=10, min_area=0.2))
+    @test !haskey(getfield(ld3, :kwargs), :min_area)
+    @test_throws "shape" value(prob5, X5; fidelity=(deltas=[0.0],))
+    @test_throws "no source" value(prob5, X5; fidelity=(n_turnz=10,))
+    @test_throws "give `ftol`" optimize!(vary=prob5.knobs, minimize=-2*ld3.area[end],
+                                         solver=CMAES(fidelity=[(n_turns=10,)]))
+      # CMAES moves a run to the next level once its best is flat (the area is in steps of the
+      # grid) for 10 + 30n/λ generations and its median candidate is feasible; the archive holds
+      # the values at the level of each candidate, also the candidates of the generation of the
+      # move computed at the new level; the result and the Pareto front are of the last level;
+      # continuing across the move is bitwise an uninterrupted optimization
+    s5 = CMAES(rng=Xoshiro(1), lambda=4, fidelity=[(n_turns=10,), (n_turns=50,)])
+    res = optimize!(prob5; solver=s5, maxiter=40)
+    sw = only(res.state.switches)
+    a = res.archive
+    @test sw.run == 1 && sw.level == 2 && sw.generation >= 1 + 10 + 30*1/4
+    @test all(a.level[a.generation .< sw.generation] .== 1)
+    @test all(a.level[a.generation .> sw.generation] .== 2)
+    @test count(a.generation .== sw.generation) == 8 && res.runs[1].level == 2
+    l1, l2 = findall(==(1), a.level)[1:4], findall(==(2), a.level)[1:4]
+    @test value(prob5, a.x[l1, :]; fidelity=(n_turns=10,))[1] == a.f[l1, :]
+    @test value(prob5, a.x[l2, :])[1] == a.f[l2, :]
+    @test all(i -> a.level[i] == 2, pareto_front(res).index)
+    @test bl.context.ks == res.x[1] && res.x[1] >= 25
+    r20 = optimize!(prob5; solver=s5, maxiter=20)
+    bl.context.ks = 40.0
+    r20b = optimize!(r20; maxiter=20)
+    @test isequal(r20b.archive, res.archive) && isequal(r20b.runs, res.runs)
+    bl.context.ks = 40.0
+  end
+
+  @testset "CMAES" begin
+      # Function knobs on a vector x and expressions of it (lazy getters)
+    rosen(x) = sum(100*(x[i+1] - x[i]^2)^2 + (1 - x[i])^2 for i in 1:length(x)-1)
+    x = zeros(4)
+    ks = [Knob(() -> x[i], v -> (x[i] = v); lower=-2, upper=2, name="x$i") for i in 1:4]
+    f = lazy(() -> rosen(x))
+      # The minimum of the Rosenbrock function; the lattice is left at the best candidate
+    res = optimize!(vary=ks, minimize=f, solver=CMAES(rng=Xoshiro(1)), maxiter=400)
+    @test res.converged && res.iterations == 400 && res.evaluations == size(res.archive.x, 1)
+    @test res.x ≈ ones(4) atol=1e-4
+    @test x == res.x && res.values == [rosen(x)]
+    @test occursin("with CMA-ES", sprint(show, res))
+      # Continuing from a result is bitwise an uninterrupted optimization (also with the lattice
+      # changed in between)
+    x .= 0
+    r60 = optimize!(vary=ks, minimize=f, solver=CMAES(rng=Xoshiro(2), repeats=2), maxiter=60)
+    x .= 0
+    r30 = optimize!(vary=ks, minimize=f, solver=CMAES(rng=Xoshiro(2), repeats=2), maxiter=30)
+    x .= 0.3
+    r30b = optimize!(r30)
+    @test isequal(r30b.archive, r60.archive) && isequal(r30b.runs, r60.runs)
+    @test r30b.x == r60.x && r30b.history == r60.history[31:end]
+      # A target is a constraint: in three dimensions (where the Rosenbrock function has no other
+      # local minimum) the minimum with x1 <= 0.5 is 0.806930693069303 (SciPy's SLSQP, the same
+      # from 100 random starts), here with x1 up to the target's tol above 0.5
+    x .= 0
+    res = optimize!(vary=ks[1:3], targets=[lazy(() -> x[1]) <= 0.5],
+                    minimize=lazy(() -> rosen(x[1:3])), solver=CMAES(rng=Xoshiro(3)), maxiter=400)
+    @test res.converged && res.values[1] <= 0.5 + 1e-8
+    @test res.values[2] ≈ 0.806930693069303 atol=1e-7
+      # Two objectives |x - a|² and |x - b|², whose Pareto front is the segment from a to b: with
+      # the weights (1, 1/r) the best has f2 = r*f1, at a + 2/3 (b - a) for r = 1/4. The front of
+      # the archive is not dominated
+    x2 = zeros(2)
+    ks2 = [Knob(() -> x2[i], v -> (x2[i] = v); lower=-2, upper=2) for i in 1:2]
+    a, b = [1.0, 0.0], [0.0, 1.0]
+    f1, f2 = lazy(() -> sum(abs2, x2 .- a)), lazy(() -> sum(abs2, x2 .- b))
+    res = optimize!(vary=ks2, minimize=[f1, f2], maxiter=150,
+                    solver=CMAES(rng=Xoshiro(4), weights=[[1, 1], [1, 4]], repeats=2))
+    @test [r.weights for r in res.runs] == [1, 1, 2, 2]
+    for r in res.runs
+      @test r.values[2] ≈ (r.weights == 1 ? 1 : 1/4)*r.values[1] rtol=1e-8
+      @test r.x ≈ (r.weights == 1 ? [1/2, 1/2] : [1/3, 2/3]) atol=1e-4
+      @test r.distance < 1e-4
+    end
+    @test res.x == res.runs[argmin([r.best for r in res.runs[1:2]])].x
+    fr = pareto_front(res)
+    F = fr.f
+    @test !any(all(F[j, :] .<= F[i, :]) && any(F[j, :] .< F[i, :])
+               for i in axes(F, 1), j in axes(F, 1))
+    @test fr.x == [res.archive.x[i, :] for i in fr.index]
+      # A candidate that cannot be computed ranks last and does not end the optimization
+    fail = lazy(() -> x2[1] > 1 ? error("no solution") : sum(abs2, x2 .- 1.5))
+    res = optimize!(vary=ks2, minimize=fail, solver=CMAES(rng=Xoshiro(5)), maxiter=100)
+    @test any(isinf, res.archive.f)
+    @test res.x[1] ≈ 1 atol=1e-4
+      # (and a target that is NaN is not met)
+    res = optimize!(vary=ks2, targets=[lazy(() -> x2[1] > 1 ? NaN : 0.0) <= 0],
+                    minimize=lazy(() -> sum(abs2, x2 .- 1.5)), solver=CMAES(rng=Xoshiro(5)),
+                    maxiter=100)
+    @test res.converged
+    @test res.x[1] ≈ 1 atol=1e-4
+      # The minimum outside the bounds: the best on the bound, and the mean stays there
+    res = optimize!(vary=ks2, minimize=lazy(() -> (x2[1] - 3)^2 + x2[2]^2),
+                    solver=CMAES(rng=Xoshiro(6)), maxiter=200)
+    @test res.x[1] == 2 && abs(res.x[2]) < 1e-6
+    @test abs(res.state.runs[1].m[1] - 1) < 1e-6
+      # Targets alone: done when they are met; the archive options; the callback after each
+      # generation
+    res = optimize!(vary=ks2, targets=[f1 <= 0.01], solver=CMAES(rng=Xoshiro(8), archive=:none))
+    @test res.converged && res.status == "all targets met" && res.values[1] <= 0.01 + 1e-8
+    @test size(res.archive.x, 1) == 0
+    seen = Int[]
+    res = optimize!(vary=ks2, targets=[f1 <= 0.5], minimize=f2, maxiter=5,
+                    solver=CMAES(rng=Xoshiro(7), archive=:feasible),
+                    callback=r -> push!(seen, r.iterations))
+    @test seen == 1:5 && all(<=(0), res.archive.g) && size(res.archive.x, 1) > 0
+      # The default generator: another start each time, reproducible with Random.seed!
+    Random.seed!(1)
+    ra = optimize!(vary=ks2, minimize=f1, solver=CMAES(), maxiter=3)
+    rb = optimize!(vary=ks2, minimize=f1, solver=CMAES(), maxiter=3)
+    Random.seed!(1)
+    rc = optimize!(vary=ks2, minimize=f1, solver=CMAES(), maxiter=3)
+    @test ra.archive.x != rb.archive.x && ra.archive.x == rc.archive.x
+      # Restarts: on the Rastrigin function (many local minima) a run without them ends in a
+      # local minimum, with IPOP (a new random mean and twice the candidates each time it has
+      # converged or stagnates) it finds the global one
+    rastrigin(x) = 10*length(x) + sum(xi^2 - 10*cos(2pi*xi) for xi in x)
+    x8 = zeros(8)
+    ks8 = [Knob(() -> x8[i], v -> (x8[i] = v); lower=-5.12, upper=5.12) for i in 1:8]
+    fr8 = lazy(() -> rastrigin(x8))
+    res = optimize!(vary=ks8, minimize=fr8, solver=CMAES(rng=Xoshiro(2), restarts=:none),
+                    maxiter=2000)
+    @test res.runs[1].best > 1 && res.runs[1].restarts == 0
+    res = optimize!(vary=ks8, minimize=fr8, solver=CMAES(rng=Xoshiro(2)), maxiter=2000)
+    @test res.runs[1].best < 1e-10 && res.runs[1].restarts > 0
+    @test res.runs[1].lambda == 10*2^res.runs[1].restarts
+      # (continued across restarts, bitwise)
+    s4 = CMAES(rng=Xoshiro(3), repeats=2)
+    r400 = optimize!(vary=ks8[1:4], minimize=lazy(() -> rastrigin(x8[1:4])), solver=s4,
+                     maxiter=400)
+    r200 = optimize!(vary=ks8[1:4], minimize=lazy(() -> rastrigin(x8[1:4])), solver=s4,
+                     maxiter=200)
+    r200b = optimize!(r200)
+    @test all(r -> r.restarts > 0, r400.runs) && any(r -> r.restarts == 0, r200.runs)
+    @test isequal(r200b.archive, r400.archive) && isequal(r200b.runs, r400.runs)
+      # The state of a result (e.g. saved to a file) continues the same way with the problem
+      # built again; a state of another problem or solver is an error
+    ks4 = [Knob(() -> x8[i], v -> (x8[i] = v); lower=-5.12, upper=5.12) for i in 1:4]
+    r200c = optimize!(vary=ks4, minimize=lazy(() -> rastrigin(x8[1:4])), solver=s4,
+                      maxiter=200, state=deepcopy(r200.state))
+    @test isequal(r200c.archive, r400.archive) && isequal(r200c.runs, r400.runs)
+    @test_throws "another problem" optimize!(vary=ks4[1:3], minimize=lazy(() -> x8[1]),
+                                             solver=s4, state=r200.state)
+    @test_throws "another problem" optimize!(vary=ks4,
+                                             minimize=[lazy(() -> x8[1]), lazy(() -> x8[2])],
+                                             solver=s4, state=r200.state)
+    @test_throws "only supported" optimize!(vary=ks4, targets=[lazy(() -> x8[1]) == 0],
+                                            state=r200.state)
+      # The rule: stagnation of the best and the median values over 120 + 30n/λ generations;
+      # converged; a degenerate covariance matrix
+    r = SciBmad._CMARun(zeros(4), 0.3, 8, (false, 0.0))
+    wmin = 120 + 15
+    flat = [(false, 1.0) for _ in 1:wmin]
+    better = [(false, 1.0 - k*1e-3) for k in 1:wmin]
+    feasible_later = [[(true, 0.5) for _ in 1:70]; [(false, 9.0) for _ in 1:wmin-70]]
+    @test SciBmad._cma_stop(r, flat, flat, 0.3) == "stagnation"
+    @test isnothing(SciBmad._cma_stop(r, flat[1:end-1], flat[1:end-1], 0.3))
+    @test isnothing(SciBmad._cma_stop(r, better, flat, 0.3))
+    @test isnothing(SciBmad._cma_stop(r, flat, better, 0.3))
+    @test isnothing(SciBmad._cma_stop(r, feasible_later, feasible_later, 0.3))
+    r.sigma = 1e-14
+    @test SciBmad._cma_stop(r, flat[1:3], flat[1:3], 0.3) == "converged"
+    r.sigma = 0.3
+    r.C[4, 4] = 1e-15
+    @test SciBmad._cma_stop(r, flat[1:3], flat[1:3], 0.3) == "degenerate covariance matrix"
+      # Linear targets are met by every candidate computed (moved to the closest point where they
+      # are): found with exact derivatives (the knobs hold Taylor series then, so the values are in
+      # a Vector{Any}); not a nonlinear one, nor one that depends on a periodic knob
+    y = Any[0.2, 0.3, 0.0] # (where no target has a zero gradient)
+    ky = [Knob(() -> y[1], v -> (y[1] = v); lower=0, upper=1),
+          Knob(() -> y[2], v -> (y[2] = v); lower=0, upper=1),
+          Knob(() -> y[3], v -> (y[3] = v); lower=-0.5, upper=0.5, periodic=true)]
+    fy = lazy(() -> (y[1] - 1)^2 + (y[2] - 1)^2 + sin(pi*y[3])^2)
+    prob = SciBmad.OptimizeProblem(vary=ky, targets=[lazy(() -> y[1] + y[2]) <= 1,
+                                   lazy(() -> y[1]^2 + y[2]^2) <= 0.8,
+                                   lazy(() -> y[1] + y[3]) <= 0.9], minimize=fy)
+    lin = SciBmad._cma_linear(prob)
+    @test lin.targets == [1] && lin.A == [1.0 1.0 0.0] && lin.s == [0.0] && lin.hi == [1.0]
+    res = optimize!(prob; solver=CMAES(rng=Xoshiro(1)), maxiter=200)
+    @test all(<=(0), res.archive.g[:, 1]) && any(>(0), res.archive.g[:, 2])
+    @test res.x ≈ [0.5, 0.5, 0] atol=1e-4
+    res = optimize!(prob; solver=CMAES(rng=Xoshiro(1), repair=false), maxiter=200)
+    @test any(>(0), res.archive.g[:, 1])
+    @test res.converged # (but not as close: an ordinary constraint)
+    @test res.x ≈ [0.5, 0.5, 0] atol=1e-2
+      # A sextupole that follows two context variables (as the arc sextupoles of the ESR follow
+      # its families): the bound on its strength is linear, its square is not
+    sbl = Beamline([Sextupole(Kn2=DefExpr(c -> c.a + 2*c.b), L=0.2), Drift(L=1.0)];
+                   species_ref=Species("electron"), pc_ref=1e9)
+    sbl.context.a = 1.0
+    sbl.context.b = 0.0
+    sx = sbl.line[1]
+    prob = SciBmad.OptimizeProblem(vary=[@knob(sbl.context.a, lower=-5, upper=5),
+                                         @knob(sbl.context.b, lower=-5, upper=5)],
+                                   targets=[lazy(() -> sx.Kn2) <= 3, lazy(() -> sx.Kn2)^2 <= 4],
+                                   minimize=-lazy(() -> sbl.context.a + sbl.context.b))
+    lin = SciBmad._cma_linear(prob)
+    @test lin.targets == [1] && lin.A == [10.0 20.0] && lin.s == [-15.0]
+    @test sbl.context.a == 1 && sbl.context.b == 0
+    res = optimize!(prob; solver=CMAES(rng=Xoshiro(2)), maxiter=150)
+    @test all(<=(0), res.archive.g[:, 1])
+    @test any(==(res.x), eachrow(res.archive.x)) # (the point computed, moved to the targets)
+    @test res.x ≈ [5, -1.5] atol=1e-4 # (where a + 2b = 2)
+      # Dykstra's projections: x can repeat while the corrections still change (from (-1, 2) it
+      # did after one pass, at a violation of 0.4)
+    v = SciBmad._cma_repair([-1.0, 2.0], [false, false], lin)
+    @test v ≈ [0, 0.9] atol=1e-14
+      # The rule for the next fidelity level: the best flat within the ftol of its objective over
+      # W generations, and the median candidate feasible (in the ESR's optimization, a run's best
+      # stayed flat for 30 generations while 0 or 1 of its 48 candidates were feasible: moving up
+      # then made it infeasible again)
+    W = 5
+    flatb = [[(false, -0.5)]; [(false, -0.495) for _ in 1:W]]
+    @test SciBmad._cma_moveup(flatb, fill((false, 0.0), W + 1), fill(0.01, W + 1), W)
+    @test !SciBmad._cma_moveup(flatb, fill((true, 0.01), W + 1), fill(0.01, W + 1), W)
+    @test !SciBmad._cma_moveup(flatb[2:end], fill((false, 0.0), W), fill(0.01, W), W)
+    impr = [[(false, -0.48)]; [(false, -0.5) for _ in 1:W]]
+    @test SciBmad._cma_moveup(impr, fill((false, 0.0), W + 1), fill(0.03, W + 1), W)
+    @test !SciBmad._cma_moveup(impr, fill((false, 0.0), W + 1), fill(0.01, W + 1), W)
+    @test isnan(SciBmad._rankcor([(false, 1.0), (false, 1.0)], [(false, 1.0), (false, 2.0)]))
+    @test SciBmad._rankcor([(false, 1.0), (true, 0.1), (false, 2.0)],
+                           [(false, 3.0), (true, 9.0), (false, 5.0)]) ≈ 1
+      # The candidates whose values at both levels are compared at a move up: earlier best
+      # candidates that meet the targets, each value once, at most 16 spread over their range,
+      # none if their values span less than 4 ftol (at the move up the candidates of the
+      # generation differ by about the resolution: their ranks are noise. Two cases of the
+      # two-cell beamline below, 50 -> 200 turns and 20 -> 50 turns, gave -0.62 and -0.47 from
+      # them, 0.94 and 0.96 from this sample; 2 -> 50 and 5 -> 50 turns gave 0.60 and 0.63)
+    pts = [([Float64(i)], (i > 30, -i/100)) for i in 1:40]
+    smp = SciBmad._cma_switch_sample(pts, 0.01)
+    @test length(smp) == 16 && all(p -> !p[2][1], smp) && issorted(smp; by=p -> p[2])
+    @test first(smp)[2] == (false, -0.3) && last(smp)[2] == (false, -0.01)
+    @test isempty(SciBmad._cma_switch_sample(pts, 0.1)) # (they span 0.29)
+    @test isempty(SciBmad._cma_switch_sample(pts[1:2], 0.0))
+    @test length(SciBmad._cma_switch_sample([pts[1:5]; pts[1:5]], 0.0)) == 5
+      # Errors
+    @test_throws "finite bounds" optimize!(vary=[Knob(() -> x2[1], v -> (x2[1] = v))],
+                                           minimize=f1, solver=CMAES())
+    @test_throws "one entry for each" optimize!(vary=ks2, minimize=f1, solver=CMAES(weights=[1, 2]))
+    @test_throws "only supported" optimize!(vary=ks2, minimize=abs2(f1), callback=identity)
+  end
+
+  @testset "CMAES on a dynamic aperture" begin
+      # Two cells of the ring of optimize-dynamic-aperture.md, each sextupole its own knob. The
+      # chromaticities must be at least 0.5 and the area at δ = 2% at least 0.1; the start meets
+      # the first but has small areas. Both runs meet all targets; the result is checked with
+      # dynamic_aperture and twiss of the lattice left at it. The runs agree in their best value
+      # (within 3 grid steps), not in the knobs: the chromaticities depend only on ksd1 + ksd2
+      # (and ksf1 + ksf2), and along ksd1 + ksd2 = -13 the area at δ = 2% changes by about as
+      # much as the noise of this coarse grid (0.20-0.26, not monotonic), so the runs end at
+      # different ksd1 - ksd2. (Checked for 12 seeds. Without the constraints in the ranking,
+      # dq1 = -0.61; with the sum of the objectives instead of their maximum, the best values
+      # are -0.58 instead of -0.22)
+    @elements begin
+      qf = Quadrupole(Kn1=1.2, L=0.4)
+      d = Drift(L=0.3)
+      b = SBend(L=1.5, angle=pi/16)
+      qd = Quadrupole(Kn1=-1.2, L=0.4)
+      sf1 = Sextupole(Kn2=DefExpr(c -> c.ksf1), L=0.2)
+      sd1 = Sextupole(Kn2=DefExpr(c -> c.ksd1), L=0.2)
+      sf2 = Sextupole(Kn2=DefExpr(c -> c.ksf2), L=0.2)
+      sd2 = Sextupole(Kn2=DefExpr(c -> c.ksd2), L=0.2)
+    end
+    cells = Beamline([qf, sf1, d, b, d, qd, sd1, d, b, d, qf, sf2, d, b, d, qd, sd2, d, b, d];
+                     species_ref=Species("electron"), pc_ref=3e9)
+    ctx = cells.context
+    ctx.ksf1, ctx.ksd1, ctx.ksf2, ctx.ksd2 = 9.0, -15.0, 0.0, 0.0
+    kw = (; n_turns=50, emit_1=1e-6, emit_2=1e-7, n_r=11, n_theta=5, max_sig_x=80,
+          max_sig_y=500, deltas=[0.0, 0.01, 0.02], min_area=0.1)
+    d0 = dynamic_aperture(cells; kw..., verbose=false)
+    tw = lazy_twiss(cells)
+    da = lazy_dynamic_aperture(cells; kw...)
+    vary = [@knob(ctx.ksf1, lower=-12, upper=12), @knob(ctx.ksd1, lower=-18, upper=18),
+            @knob(ctx.ksf2, lower=-12, upper=12), @knob(ctx.ksd2, lower=-18, upper=18)]
+    res = optimize!(; vary, targets=[tw.dq1 >= 0.5, tw.dq2 >= 0.5, da.reach >= 0.02],
+                    minimize=[-da.area[1], -da.area[end]],
+                    solver=CMAES(rng=Xoshiro(1), repeats=2), maxiter=60)
+    @test d0.reach < 0.02
+    @test res.converged && all(r -> r.feasible, res.runs)
+    @test [ctx.ksf1, ctx.ksd1, ctx.ksf2, ctx.ksd2] == res.x
+    d1 = dynamic_aperture(cells; kw..., verbose=false)
+    t1 = twiss(cells; chrom=2)
+    @test [t1.dq1, t1.dq2, d1.reach, -d1.area[1], -d1.area[end]] ≈ res.values
+    @test t1.dq1 >= 0.5 && t1.dq2 >= 0.5 && d1.reach >= 0.02
+    @test d1.area[1] > 1.5*d0.area[1] && d1.area[end] > 5*d0.area[end]
+    r1, r2 = res.runs
+    @test min(r1.best, r2.best) == max(-d1.area[1], -d1.area[end])
+    @test abs(r1.best - r2.best) <= 3*da.resolution
+      # (the distance of the knobs scaled to [0, 1], RMS, from those of the best run)
+    @test sqrt(sum(abs2, (r1.x - r2.x)./[24, 36, 24, 36])/4) ≈ max(r1.distance, r2.distance)
+    @test min(r1.distance, r2.distance) == 0
   end
 end

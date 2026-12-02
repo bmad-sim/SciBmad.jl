@@ -19,7 +19,7 @@ sextant11 = fodorf*2 + fodossr*2 + ss_to_arcr + fodoar*20 + arc_to_ssr + fodossr
 ring = sb.Beamline(sextant1 + sextant3 + sextant5 + sextant7 + sextant9 + sextant11,
                    species_ref=electron, pc_ref=pc_ref)
 
-tw_ring = sb.TwissExpr(ring)
+tw_ring = sb.lazy_twiss(ring)
 
 # Above transition, the synchrotron tune q3 is negative
-sb.match(vary=[sb.Knob(rf0, "voltage")], targets=[tw_ring.q3 == -0.05])
+sb.optimize(vary=[sb.Knob(rf0, "voltage")], targets=[tw_ring.q3 == -0.05])

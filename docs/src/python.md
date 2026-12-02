@@ -35,10 +35,13 @@ page describes what Python writes differently, and why.
 | `tw.beta1[(0, 1.23)]` | `tw.beta1[0:1.23]` | an s-range is a slice of floats (a tuple in brackets would be two indexes) |
 | `tw.beta1[2:4]` | `tw.beta1[2:5]` | a Python slice does not include its stop |
 | `:exit`, `rawget(qf, :Kn1)` | `"exit"`, `sb.rawget(qf, "Kn1")` | strings are Symbols where a function needs one (or `sb.Symbol("exit")`) |
-| `match!`, `push!` | `sb.match`, `sb.push_` | `f!` is `f_`; `match`, `undo`, `setknobs`, `phase_trombone`, `scalarize` also have their name without `!` |
+| `optimize!`, `push!` | `sb.optimize`, `sb.push_` | `f!` is `f_`; `optimize`, `undo`, `setknobs`, `phase_trombone`, `scalarize` also have their name without `!` |
+| `CMAES(lambda=8)` | `sb.CMAES(lambda_=8)` | a keyword argument or property named like a Python keyword takes a trailing underscore |
+| `sum(abs2, exprs)` | `sb.sum(sb.abs2, exprs)` | Julia's functions build an expression (see [Values and operators](#python.values)) |
 | `true`, `false`, `nothing` | `True`, `False`, `None` | |
 | `[1e-3 0 0 0 0 0]` | `[[1e-3, 0, 0, 0, 0, 0]]` | a list of lists of numbers, or a NumPy array, is a matrix |
-| `(beta1=10, alpha1=0)` | `dict(beta1=10, alpha1=0)` | |
+| `(beta1=10, alpha1=0)` | `dict(beta1=10, alpha1=0)` | also `fidelity` levels of `CMAES` |
+| `Xoshiro(1)` | `sb.julia.package("Random").Xoshiro(1)` | a Julia random number generator, e.g. `rng` of `CMAES` |
 | `x -> x.kind == "Quadrupole"` | `lambda x: x.kind == "Quadrupole"` | |
 | `r"q.*"i` | `re.compile("q.*", re.I)` | |
 | `DefExpr(c -> -c.kq)` | `sb.DefExpr(lambda c: -c.kq)` | see [Deferred expressions](#python.defexpr) |
@@ -68,15 +71,22 @@ tables of SciBmad, so that the same element has the same number everywhere (for 
 `beamline_index` of an element is its index in the beamline). The lists that SciBmad returns
 start at 0 as always in Python: `fodo[[d]][0]` is the first placement of `d`.
 
+The quantities of a lazy dynamic aperture (`sb.lazy_dynamic_aperture`) are indexed as the arrays
+of the result of `sb.dynamic_aperture`, which are NumPy arrays: `lda.area[0]` is the expression
+for `da.area[0]`, the area at the first δ. The rows of `res.archive` of an optimization are also
+NumPy rows, from 0, but `sb.pareto_front(res).index` holds Julia's row numbers (from 1) of the
+candidates in the archive: use `sb.pareto_front(res).x` and `.f`.
+
+(python.values)=
 ## Values and Operators
 
 A SciBmad value without a Python equivalent (an element, a beamline, a `twiss` result, a Taylor
-series, an expression of `TwissExpr`, ...) is a proxy of the Julia value. Its attributes are the
+series, an expression of a lazy twiss, ...) is a proxy of the Julia value. Its attributes are the
 Julia properties (`ele.Kn1`, also to set them), `repr` and Jupyter show it as Julia does,
 `help(sb.twiss)` shows the Julia documentation, and `dir()` lists the properties.
 
 The operators of SciBmad's own values are Julia's, so that Taylor series, deferred expressions,
-time-dependent parameters, batch parameters and the expressions of `TwissExpr` combine as in
+time-dependent parameters, batch parameters and the expressions of a lazy twiss combine as in
 Julia: `1e-4*np.sin(1e6*sb.Time())` is a time-dependent parameter, and `tw.q1 == 0.25` a target.
 NumPy's functions (`np.sin`, `np.sqrt`, ...) of these values are the Julia functions. A
 comparison of expressions is a target, not a truth value: `0.1 <= tw.q1 <= 0.3` is an error
@@ -85,7 +95,9 @@ comparison of expressions is a target, not a truth value: `0.1 <= tw.q1 <= 0.3` 
 The columns of `twiss` and `track` results behave as NumPy arrays of their values in arithmetic
 (`tw.dx / np.sqrt(tw.beta1)`), with NumPy (`np.max(tw.beta1)`), and with Matplotlib
 (`plt.plot(tw.s, tw.beta1)`); `np.asarray(tw.beta1)` is the array. Julia's functions such as
-`sb.maximum` and `sb.mean` act on expressions of `TwissExpr`, which NumPy cannot.
+`sb.maximum`, `sb.mean` and `sb.sum` act on expressions of a lazy twiss, which NumPy cannot.
+The solvers `sb.GN` and `sb.LM` take a sum of squares written as Julia's `sum(abs2, exprs)`,
+`sb.sum(sb.abs2, exprs)`: Python's `sum(e**2 for e in exprs)` is an ordinary expression to them.
 
 Errors in Julia are raised as `sb.JuliaError` with Julia's message, also as the matching Python
 exception (`IndexError`, `KeyError`, `TypeError`, `ValueError`, `AttributeError`, ...).
@@ -102,8 +114,8 @@ does more with the variables, for example `math.sin(c.kq)` or an `if` on them, i
 Julia every time instead, which is much slower and works only on the CPU (with a
 `PerformanceWarning`).
 
-Python functions given to SciBmad elsewhere (`fodo[lambda e: ...]`, targets as a function of a
-`TwissExpr`, `sb.lazy(f)`, function knobs) are called from Julia, with the arguments as proxies.
+Python functions given to SciBmad elsewhere (`fodo[lambda e: ...]`, `sb.lazy(f)`, function knobs,
+the `callback` of `sb.optimize`) are called from Julia, with the arguments as proxies.
 
 (python.gpu)=
 ## GPUs
@@ -148,4 +160,4 @@ These follow from Python and Julia themselves, and are not expected to change:
 - **New Julia functionality** is available in Python as soon as SciBmad has it, with the rules
   of this page. Only two of them could change meaning if SciBmad changed: a call of a value that
   cannot be called is indexing (if a type of result became callable, `x(...)` would call it),
-  and the names without `!` above (`sb.match` stays `match!`).
+  and the names without `!` above (`sb.optimize` stays `optimize!`).

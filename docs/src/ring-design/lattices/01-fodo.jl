@@ -32,12 +32,12 @@ cell_ar = Beamline(fodoar, species_ref=electron, pc_ref=pc_ref)
 cell_ssf = Beamline(fodossf, species_ref=electron, pc_ref=pc_ref)
 cell_ssr = Beamline(fodossr, species_ref=electron, pc_ref=pc_ref)
 
-tw_af = TwissExpr(cell_af)
-tw_ar = TwissExpr(cell_ar)
-tw_ssf = TwissExpr(cell_ssf)
-tw_ssr = TwissExpr(cell_ssr)
+tw_af = lazy_twiss(cell_af)
+tw_ar = lazy_twiss(cell_ar)
+tw_ssf = lazy_twiss(cell_ssf)
+tw_ssr = lazy_twiss(cell_ssr)
 
 # 90° phase advance per cell in both planes. The reverse cells use the same quadrupoles, and
 # have the same phase advances (exercise 5).
-match!(vary=[@knob(qf.Kn1), @knob(qd.Kn1)], targets=[tw_af.q1 == 0.25, tw_af.q2 == 0.25])
-match!(vary=[@knob(qfss.Kn1), @knob(qdss.Kn1)], targets=[tw_ssf.q1 == 0.25, tw_ssf.q2 == 0.25])
+optimize!(vary=[@knob(qf.Kn1), @knob(qd.Kn1)], targets=[tw_af.q1 == 0.25, tw_af.q2 == 0.25])
+optimize!(vary=[@knob(qfss.Kn1), @knob(qdss.Kn1)], targets=[tw_ssf.q1 == 0.25, tw_ssf.q2 == 0.25])

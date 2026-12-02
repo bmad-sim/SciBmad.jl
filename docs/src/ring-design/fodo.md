@@ -237,21 +237,20 @@ follow the optics inside the elements.
 
 ### Matching
 
-Given our arbitrary choice of quadrupole strengths, the phase advance through our FODO cell is
-not 90°. In order to determine which strengths produce the desired phase advance, the optimizer
-of SciBmad, {jl}`match!`{py}`sb.match`, can be used. It needs to know the targets (what should be
-achieved) and the
-knobs (what may be changed).
+Given our arbitrary choice of quadrupole strengths, the phase advance through our FODO cell is not
+90°. In order to determine which strengths produce the desired phase advance, the optimizer of
+SciBmad, {jl}`optimize!`{py}`sb.optimize`, can be used. It needs to know the targets (what should be
+achieved) and the knobs (what may be changed).
 
-The targets are written with the quantities of `twiss`. A `TwissExpr` gives access to all of them
+The targets are written with the quantities of `twiss`. `lazy_twiss` gives access to all of them
 in the same way as the result of `twiss` does, but computes nothing until it is needed:
 
 ```{code-cell} julia
-tw_af = TwissExpr(cell_af)
+tw_af = lazy_twiss(cell_af)
 ```
 
 ```{code-cell} python
-tw_af = sb.TwissExpr(cell_af)
+tw_af = sb.lazy_twiss(cell_af)
 tw_af
 ```
 
@@ -280,8 +279,8 @@ vary = [sb.Knob(qf, "Kn1"), sb.Knob(qd, "Kn1")]
 vary
 ```
 
-Optimization involves the minimization of a merit function, which {jl}`match!`{py}`match` evaluates
-as
+Optimization involves the minimization of a merit function, which {jl}`optimize!`{py}`optimize`
+evaluates as
 
 $$
 \mathcal{M} = \sum_i \left( w_i \, \delta D_i \right)^2
@@ -289,26 +288,25 @@ $$
 
 where the sum is over the targets, $w_i$ are their weights (1 by default) and $\delta D_i$ is the
 difference of the value of target $i$ from its goal. For `tw_af.q1 == 0.25`, this is the value of
-`tw_af.q1` (computed from the lattice) minus 0.25. A target counts as met when $\delta D_i$ is within
-its tolerance, `1e-8` by default. Weights and tolerances are set by writing a target as, e.g.,
+`tw_af.q1` (computed from the lattice) minus 0.25. A target counts as met when $\delta D_i$ is
+within its tolerance, `1e-8` by default. Weights and tolerances are set by writing a target as,
+e.g.,
 {jl}`Target(tw_af.q1, 0.25; weight=10, tol=1e-10)`{py}`sb.Target(tw_af.q1, 0.25, weight=10, tol=1e-10)`.
-Weights can have a large effect on optimizations
-when the targets cannot all be met. Often the best way to choose them is by trial and error: is
-the optimization converging well or not?
+Weights can have a large effect on optimizations when the targets cannot all be met. Often the best
+way to choose them is by trial and error: is the optimization converging well or not?
 
 Now the match is run:
 
 ```{code-cell} julia
-match!(vary=vary, targets=targets)
+optimize!(vary=vary, targets=targets)
 ```
 
 ```{code-cell} python
-sb.match(vary=vary, targets=targets)
+sb.optimize(vary=vary, targets=targets)
 ```
 
-{jl}`match!`{py}`match` reports whether the match converged, the value of each target and its goal,
-and the
-values of the knobs before and after. The knobs are now set to their new values:
+{jl}`optimize!`{py}`optimize` reports whether the match converged, the value of each target and its
+goal, and the values of the knobs before and after. The knobs are now set to their new values:
 
 ```{code-cell} julia
 qf.Kn1, qd.Kn1
@@ -330,21 +328,19 @@ tw = sb.twiss(cell_af)
 tw.q1, tw.q2
 ```
 
-Most optimizers need the derivatives of the targets with respect to the knobs. Other codes, such
-as Tao, compute them with finite differences, which are approximate, need a step size, and need
-one more calculation for each knob. SciBmad computes the exact derivatives with respect to all
-knobs at once, with automatic differentiation (see
-[Matching and Optimization](../optimize.md)). {jl}`match!`{py}`match` takes Gauss-Newton steps (the
-smallest
-change of the knobs that meets the targets to first order), and shorter or damped steps where those
-do not improve the match. It finds a nearby solution, and converges to a local optimum. For a global search, see
-[Using Other Optimizers](../optimize.md).
+Most optimizers need the derivatives of the targets with respect to the knobs. Other codes, such as
+Tao, compute them with finite differences, which are approximate, need a step size, and need one
+more calculation for each knob. SciBmad computes the exact derivatives with respect to all knobs at
+once, with automatic differentiation (see [Matching and Optimization](../optimize.md)).
+{jl}`optimize!`{py}`optimize` takes Gauss-Newton steps (the smallest change of the knobs that meets
+the targets to first order), and shorter or damped steps where those do not improve the match. It
+finds a nearby solution, and converges to a local optimum. For a global search, see [Using Other
+Optimizers](../optimize-external.md).
 
-There is no need to save the optimized lattice to a file: the strengths of `qf` and `qd` have
-been changed, and every beamline in which they are placed now has them. In your lattice file,
-keep the {jl}`match!`{py}`match` call after the definitions. It runs each time the file is included,
-so the file
-records how the strengths were found.
+There is no need to save the optimized lattice to a file: the strengths of `qf` and `qd` have been
+changed, and every beamline in which they are placed now has them. In your lattice file, keep the
+{jl}`optimize!`{py}`optimize` call after the definitions. It runs each time the file is included, so
+the file records how the strengths were found.
 
 ## Exercises
 
@@ -376,8 +372,8 @@ records how the strengths were found.
    Explain why this is so.
 
 6. **Arc and chord lengths:** What is the difference between the arc length `L` of the bends and
-   their chord length? Check with the geometry: the chord of an arc of length $L$ and radius
-   $\rho = L/\theta$ is $2\rho\sin(\theta/2)$. The curvature of the reference trajectory in a bend is
+   their chord length? Check with the geometry: the chord of an arc of length $L$ and radius $\rho =
+   L/\theta$ is $2\rho\sin(\theta/2)$. The curvature of the reference trajectory in a bend is
    `b.g_ref` (in 1/m).
 
 7. **Finding elements:** What do the following lines give? See
@@ -400,7 +396,7 @@ records how the strengths were found.
 9. **Fewer targets:** Run the match with only the target `tw_af.q1 == 0.25`, starting from
    `qf.Kn1 = 0.4` and `qd.Kn1 = -0.4` again. Is the match successful? What is the vertical phase
    advance afterwards? With more knobs than targets, many solutions exist, and
-   {jl}`match!`{py}`match` returns one
+   {jl}`optimize!`{py}`optimize` returns one
    near the starting point.
 
 :::{only} julia

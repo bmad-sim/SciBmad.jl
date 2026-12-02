@@ -219,7 +219,8 @@ plainly what was not verified and what could be wrong. Never present unverified 
 - `src/match/`: matching and optimization (see "Matching" below). `expressions.jl`
   (`LatticeExpr` nodes, `Knob`/`@knob`, `TwissExpr` and its locations, `ExprVector`, `lazy`,
   `deriv`), `engine.jl` (`value`, `value_and_jacobian`: plan, seed, one `twiss` per
-  `TwissExpr`, extract, restore), `match.jl` (`Target`, `MatchProblem`, `match!`, `MatchResult`).
+  `TwissExpr`, extract, restore), `match.jl` (`Target`, `OptimizeProblem`, `optimize!`, `GN`,
+  `LM`, `OptimizeResult`).
 - `src/dynamic_aperture.jl`, `src/trombone.jl` (`phase_trombone!`: a `MapParams` map from the 
   linear normal form), `src/adv.jl` (`AmplitudeDependentValue`), `src/utils.jl` (`grad`, `jac`, `val`), 
   `src/experimental/` (submodule `Experimental`).
@@ -424,13 +425,206 @@ values kept alive for the save). With it off the kernels' native code is identic
 
 ### Matching (`src/match/`)
 
-- User level: `tw = TwissExpr(bl; twiss kwargs...)`; `tw.beta1[ele]` etc. are `LatticeExpr`s
-  (nothing is computed), arithmetic builds trees, `==`/`<=`/`>=` make `Target`s; `match!(vary=
-  [@knob(qf.Kn1), ...], targets=[...])`; `value(exprs)`, `value_and_jacobian(exprs, knobs)`;
-  `MatchProblem` gives `value(prob, x)`, `value_and_jacobian(prob, x)`, `penalty(prob, x)` for
-  other optimizers (checked with NonlinearSolve, Optim LBFGS, Metaheuristics DE). Everything has a
-  function form (`Knob(obj, :prop)`, `Target(expr, value)`) for a later Python wrapper. Docs:
-  `docs/src/optimize.md`.
+- **Redesign settled with the maintainer (Dec 2 2026):** `optimize!` replaces `match!`
+  (removed), `minimize` holds objectives (the old least squares is `minimize=sum(abs2, exprs)`),
+  solver types `GN()`/`LM()` (later `CMAES()`), lazy sources `lazy_twiss`/`lazy_dynamic_aperture`
+  indexed like the real results (phase B). Plan, phases and verification:
+  `~/scibmad-handoff-optimize.md`. **Phase A (the API) is done** (Dec 2 2026, branch
+  `da-optimize`); bullets below that say `match!`, `MatchProblem` or `solver=:gauss_newton`
+  describe the same solvers, now `optimize!` with `GN()`/`LM()` and `OptimizeProblem`.
+- **Phase B (sources, Dec 2 2026, branch `optimize-sources` from `da-optimize`):**
+  - Engine: `_Group(src, leaves)` for any source. A source type has `_source(leaf)`,
+    `_source_inputs` (keyword arguments that are expressions), `_source_order`,
+    `_source_beamlines`, `_leaf_vector`, `_run_group!(st, src, leaves, D, dzero, pzero)`, and
+    optionally `_run_group_batch(src, leaves, knobs, X)` (all candidates from one run).
+    `_evaluate(...; known)` skips sources whose leaf values are given. A/B against phase A (ESR,
+    5 rows, two alternating fresh processes): `value` 68.9/68.6 ms, `value_and_jacobian` 2/10/40
+    knobs 164.5/166.2, 241.8/243.4, 517.3/516.9 ms, first calls equal: within the 1.5% spread;
+    results bitwise.
+  - `lazy_twiss(bl; ...)` replaces the constructor `TwissExpr(bl; ...)`; `TwissExpr` (the type)
+    is not exported. In prose: "a lazy twiss".
+  - `dynamic_aperture` returns a `DynamicAperture` (`x`, `y`, `r`, `area`, `reach`,
+    `resolution`, `lost[k, θ, δ]`, `orbit_lost`, `grid_x`/`grid_y`, `thetas`, `deltas`,
+    `min_area`), with the definitions of the ESR's `da-pareto.jl`: r = min(√((x/max_sig_x)² +
+    (y/max_sig_y)²), 1), area = mean of r² over the angles, reach = the δ where area first falls
+    below `min_area`, interpolated (default `min_area = resolution = 1/((n_r - 1) n_theta)`,
+    maintainer). `batch_dynamic_aperture` returns a `Vector{DynamicAperture}` sharing one grid
+    (maintainer, after weighing array of structures against structure of arrays). x and y
+    bitwise as before (11 cases). `plot(da; delta=i)` with Makie or Plots (both checked by
+    rendering; Makie's `axislegend` does not see labels inside a recipe): survivors green, lost
+    red, the boundary; the data comes from `_da_plot_points`.
+  - `lazy_dynamic_aperture(ring; kw...)` (`DAExpr`, `_DALeaf`): indexed by position with Julia's
+    own rules (the linear indexes of an array of the same shape are indexed), values only (a
+    Jacobian, `deriv`, GN or LM: an error before any knob is set). Batched `value(prob, X)`
+    (`_evaluate_batch`): a DA source runs `batch_dynamic_aperture` once when every knob is a
+    variable of its ring's context, else one `dynamic_aperture` per candidate; a failing
+    candidate is `Inf`; the knobs are set back. The batched path is exactly
+    `batch_dynamic_aperture` (maintainer: the same code, so that its beam sizes, those of the
+    ring as called, change in one place when `batch_twiss` exists). Measured: the 34 ESR DA knobs
+    change β1, β2, η at the start by ~2e-12 relative over their ranges (round-off: zero orbit there,
+    and trombones keep the lattice functions outside themselves).
+  - Verified against the ESR archive (`da-cmaes-state.jld2`, Metal Float32): `da-pareto.jl`'s F
+    and G written as expressions of two lazy dynamic apertures (rings sharing one Context),
+    `value(prob, X)` bitwise equal in all 7 columns for generation 40 (300 turns) and 160 (100
+    turns), 96 candidates each. The ESR scripts use the 0.8 API (`TwissExpr`, `match!`): the
+    check script shims them.
+- **Phase C (population solvers, Dec 2 2026, branch `optimize-population` from
+  `optimize-sources`; check scripts in `~/scibmad-benchmarks/optimize/cmaes/`):**
+  - Periodic knobs: `Knob(...; periodic=true)` (finite `lower < upper`). `setknobs!` wraps into
+    [lower, upper) (a value inside is left as is: `lower + mod(x - lower, w)` changes 0.1 in the
+    last bit; `mod(-1e-17, 1.0) == 1.0`, so a result equal to `upper` becomes `lower`). GN and
+    LM see no bounds for them (`_solver_bounds`) and report the wrapped value; GN predicts with
+    the unwrapped step. `_evaluate_batch` wraps `X` before batched sources. 188 matches bitwise.
+  - `src/match/cmaes.jl`. Core `_CMARun`, `_cma_ask`, `_cma_tell!`: the arithmetic of
+    `da-tools.jl`'s `cmaes`, bitwise (every generation, also continued); the key type is
+    generic. Solver `CMAES(; lambda, sigma=0.3, repeats, weights, reference, rng, archive,
+    restarts=:ipop, repair=true, fidelity, ftol)`: knobs scaled to [0, 1] (finite bounds
+    required), one `value(prob, X)` per generation and fidelity level. Key per candidate
+    `(infeasible::Bool, mean violation or max wᵢ(fᵢ - zᵢ) + penalty)` (NaN violation: Inf).
+    Bounds: evaluated at the clamped point plus γ d², γ = 2 IQR(values of the run's generation,
+    feasible and infeasible separately)/(σ² mean diag C) (Hansen's boundary handling): the
+    testset passes with γ ×0.2 and ×5. A run's best is recorded as the point computed (placed
+    into the bounds and the repaired targets; recording the raw sample made `res.x` 24.1 where
+    its values were those of 25, found by the fidelity test). The default rng (TaskLocalRNG)
+    gives a seed per call (copying it made consecutive calls identical); another rng is copied.
+    `OptimizeResult` got `archive` (x, f, g, t, run, generation, level), `runs` (statistics,
+    with `distance`: RMS of the scaled best knobs from the group's best run) and `state`
+    (continuation, bitwise); `res.x` is the best of the first weight vector's runs at their
+    highest level; `pareto_front` over the archive's highest level. `callback` only with CMAES.
+    Checked: constrained Rosenbrock 3D (x1 <= 0.5) 0.80693069 against SciPy SLSQP
+    0.806930693 (same from 100 starts; the 4D version has a local minimum 3.7014 that a single
+    run can end in); Chebyshev points exactly where expected; failed/NaN candidates rank last.
+  - Restarts (Hansen, BBOB-2009 BIPOP paper): TolX (σ max(|pc|, √diag C) < 1e-12 σ₀),
+    cond(C) > 1e14, or stagnation (window 20% of the generations, ≥ 120 + 30n/λ, ≤ 20000; the
+    median of the newest 30% of the best and of the median values not better than the oldest
+    30%); IPOP doubles λ, a run keeps its best and its level. Rastrigin 8D: IPOP 0, none 2.98-12.9 (all of :none and :same on 4D and 8D: 0.99-12.9).
+    λ grows without limit with IPOP (8192 after 10 restarts on Rastrigin 4D).
+  - Repair of linear targets: expressions of knobs, `lazy` getters and arithmetic, exact
+    Jacobian equal at the current knobs and two random points (Xoshiro(0)) and predicting the
+    values (1e-10); none with a periodic knob or a zero gradient. Dykstra in the scaled knobs,
+    stopped when neither x nor the corrections change (x alone repeats earlier: from (-1, 2) it
+    stopped at a violation of 0.4). Function knobs on a `Vector{Float64}` cannot hold Taylor
+    series: such targets are not detected (not repaired).
+  - Fidelity: `value(prob, X; fidelity)` sets the keywords on every source that takes them
+    (`_fidelity_keys`; DA: not `deltas`, `n_theta`, `theta_lims`) and restores them. Per-run
+    levels; a run moves up when (`_cma_moveup`) over W = 10 + ⌈30n/λ⌉ generations its best
+    improved by less than the ftol of the active objective (default: the resolution of a DA leaf,
+    its negative, min/max) and its generation's median candidate is feasible. The candidates of
+    that generation are computed at the new level (start its best; Spearman correlation in
+    `res.state.switches`, warning below 0.5; since phase D from earlier candidates, see there).
+    Replay of the ESR archive (`esr_replay.jl`): the
+    rule never moves up within the 160 cheap generations (best still improving 0.08-0.17 per
+    window; no feasible median), a flat best alone would have moved run 1 at generation 117 on
+    its plateau with 0-1 of 48 feasible (the lesson: the scheduled switch at 160 made run 1
+    infeasible again); Hansen's stagnation never fires (a fixed patience of 30 would have).
+  - Metal: CMAES on a lazy DA with `backend=MetalBackend()`, Float32 (test ring, fidelity
+    levels, 2 runs): the archive is bitwise `value(prob, X)` on Metal, the areas equal the CPU
+    Float64 ones for the candidates checked (`~/scibmad-benchmarks/optimize/cmaes/metal.jl`).
+  - Precompile workload (measured Dec 2 2026, Julia 1.10, M4, one build each): the current
+    workload 124 s, 14.5 GB peak, 668.9 MB; with a CMAES call added (2 generations, λ = 4, the
+    workload FODO, a linear knob target and a tune constraint) 127 s, 14.5 GB, 676.7 MB. First
+    CMAES calls in fresh processes: Rosenbrock 4D 2.6 -> 0.12 s, a lazy-twiss problem 3.1 ->
+    0.75 s (without any workload 8.2 s; a first GN call 0.08 s). Surprise, not investigated: with
+    CMAES in the workload the repeated Rosenbrock call took 0.16 s instead of 0.03 s (~50 instead
+    of 9 µs per candidate; overhead only toy problems see). Added to the workload (maintainer,
+    Dec 2 2026).
+  - Not done in phase C: a Metaheuristics extension (optional in the plan; still not done, the
+    docs show NSGA-II with `value(prob, X)` instead), docs pages (phase D).
+- **Phase D (docs and validation, Dec 2 2026, branch `optimize-docs` from
+  `optimize-population`):**
+  - Test case (testset "CMAES on a dynamic aperture"; also the docs example): two cells of the
+    ring of `optimize-dynamic-aperture.md` (Kn1 ±1.2, bends π/16, 3 GeV electrons; q 0.459/0.422,
+    natural dq -0.42/-0.44), one context variable per sextupole (±12 sf, ±18 sd), dq ≥ 0.5,
+    reach ≥ 2% (min_area 0.1), objectives -area at δ = 0 and 2%; 50 turns, n_r 11, n_theta 5
+    (resolution 0.02); start (9, -15, 0, 0): areas 0.118/0.070/0.026. `CMAES(repeats=2)`, 60
+    generations: 7 s; 10.9 s in the suite. All assertions hold for 12 seeds (results checked
+    with `dynamic_aperture` and `twiss` of the lattice left at `res.x`). Negative controls:
+    constraints left out of the ranking dq1 = -0.61; the sum of the objectives instead of their
+    maximum: best -0.58 against max(-areas) -0.22. With bounds ±20/±30, 2 of 8 seeds left a run
+    stuck where area(δ=0) < min_area (reach 0 for every candidate: a flat violation); 25 turns:
+    repeats disagree more. **The repeats agree in value, not in knobs** (distance 0.006-0.19):
+    the cells are identical, so the chromaticities depend only on ksf1 + ksf2 and ksd1 + ksd2;
+    along ksd1 - ksd2 (sum -13, ksf 3.8) the area at 2% is 0.20-0.26 on the test grid, not
+    monotonic (grid noise), and 0.16-0.20 (smooth, flat top for ksd1 -2.5 to -7) on 41 radii,
+    15 angles, 200 turns. A second kind of solution has all |k| ≈ 8.5 and dq1 ≈ 2. The grid's
+    resolution does not shrink during a run (σ does): a fidelity level with a larger `n_r`
+    refines it (`n_theta` and `deltas` cannot change).
+  - **Rank correlation at a move up (fix):** computed from the generation's candidates, it was
+    noise by construction (the rule moves a run up when its best is flat, so they differ by
+    about the resolution): -0.62 with a false warning in the docs case (50 -> 200 turns and
+    n_r 21) and -0.47 (20 -> 50 turns), where samples from the run's history give 0.97/0.99.
+    Now (`_cma_switch_sample`): the best candidate inside the bounds of each generation of the
+    run at its level (`_CMAState.hpoints`), only those feasible (infeasible ones rank by
+    violations that need not depend on the level, e.g. the chromaticity: with them 2 -> 50
+    turns gave 0.78), each value once, up to 16 spread over their range, computed at the new
+    level (≤ 16 more evaluations per move); NaN, no warning, if fewer than 3 or their values
+    span < 4 ftol (a two-knob case and the existing fidelity test: their feasible history spans
+    1-2 grid steps, where the old code gave -1.0 ... 1.0). Results: good proxies 0.94/0.96,
+    poor ones (2 -> 50, 5 -> 50 turns) 0.60/0.63, max_sig 20/100 -> 80/500 0.83; threshold left
+    at 0.5. Trajectories bitwise unchanged (archive, runs, x, values, history, continuation;
+    two fidelity cases).
+  - **Saving (`state`):** JLD2 stores an `OptimizeResult` only with warnings: the problem holds
+    the lattice, whose deferred expressions are anonymous functions (stored by name, not
+    restorable). `res.state` (`_CMAState`) is plain data (runs, rng, archive, linear-target
+    matrices, switches). `optimize!(...; state)` (CMAES only; checked against the knob, target
+    and objective counts, weight vectors and levels) continues from it with the problem built
+    again: saved with JLD2 at generation 30 by `callback`, continued in a new process, bitwise
+    equal to 60 uninterrupted generations (with fidelity levels and a repaired linear target);
+    without `state`: different. Test in "CMAES" (from `deepcopy(res.state)`, a new problem).
+    `optimize!(res)` now passes `res.state` (`_optimize!`'s `from` is the state).
+  - Docs: `optimize-dynamic-aperture.md` built on the two-cell beamline (~80 s), sections
+    first run, targets, repeats (finer-grid check), objectives (`pareto_front`), fidelity
+    levels, linear targets and periodic knobs, restarts, saving; `SciBmad.OptimizeProblem`
+    only on `optimize-external.md` (maintainer: users should basically never need it; the
+    stepwise orbit correction uses `optimize!(sres)`); GN/LM-only wording fixed in
+    `optimize.md`, `optimize-setup.md`, `optimize-external.md` and the docstrings of `Knob`
+    (`step`: GN/LM only), `Target` (`weight`), `OptimizeResult` (`converged`). NSGA-II
+    (Metaheuristics) with `value(prob, X)`: N candidates first, then 2N per generation; with
+    the default `f_calls_limit` it stopped after 9 of 15 iterations.
+  - ESR on the API: `cpu-errors/da-optimize.jl` (the target example of the handoff; `esr-main.jl`
+    moved to `lazy_twiss`/`optimize!`, the other ESR scripts are still 0.8). Its problem
+    reproduces F and G of `da-cmaes-state.jld2` bitwise (96 candidates of generation 40 at 300
+    turns and of generation 160 at 100 turns, Metal Float32; 611 s and 201 s;
+    `~/scibmad-benchmarks/optimize/esr/api_archive.jl`). A real run not started.
+  - Trap: `lazy(() -> sf1.Kn2)` with `sf1` from `@elements` reads the element as defined, which
+    is in no Beamline: its `DefExpr` is evaluated in `DEFAULT_CONTEXT` ("Variable kf is not
+    defined"), every candidate fails (Inf). Read the placement, `cells[sf1].Kn2`.
+  - Docs results depend on the lattice's history in the last bits: the beam sizes for the batch
+    come from the lattice as called (sextupole strengths change them in the last bits), so the
+    same CMAES run after another optimization diverges (-0.252 vs -0.270 for the Targets
+    example run alone). Quoted numbers on the page may need a check after the CI docs build.
+- User level: `tw = lazy_twiss(bl; twiss kwargs...)`; `tw.beta1[ele]` etc. are `LatticeExpr`s
+  (nothing is computed), arithmetic builds trees, `==`/`<=`/`>=` make `Target`s;
+  `optimize!(vary=[@knob(qf.Kn1), ...], targets=[...], minimize=..., solver=GN(), maxiter=50)`,
+  `optimize!(prob)`, `optimize!(res)` (continues with `res.solver`, `res.maxiter`);
+  `value(exprs)`, `value_and_jacobian(exprs, knobs)`. Exports (maintainer, Dec 2 2026):
+  `optimize!`, `GN`, `LM`, `OptimizeResult`, `Target`, `Knob`, `@knob`, `TwissExpr`, `lazy`,
+  `value`, `setknobs!`, `undo!`; not exported: `OptimizeProblem` (Optimization.jl has an
+  `OptimizationProblem`), `LatticeExpr`, `ExprVector` (engine internals), `residuals`,
+  `residuals_and_jacobian`, `penalty` (as `value_and_jacobian`). JuMP and Metaheuristics also
+  export `optimize!`: users of both qualify it (maintainer: fine). For other optimizers
+  `SciBmad.OptimizeProblem` gives `value(prob, x) -> (f, g)` (objective values; per target g =
+  weight × (distance − tol), met where g ≤ 0; `Inf` where the evaluation fails, but a complex
+  objective is an error) and, for least-squares problems, `residuals`, `residuals_and_jacobian`,
+  `penalty` (checked with NonlinearSolve, Optim LBFGS, Metaheuristics DE). Everything has a
+  function form (`Knob(obj, :prop)`, `Target(expr, value)`) for a later Python wrapper. Docs: the
+  "Optimization" section, `docs/src/optimize.md` (first match, quantities, derivatives),
+  `optimize-setup.md` (targets, objectives, knobs, solvers), `optimize-applications.md` (orbit
+  correction, LOCO, open lines), `optimize-external.md` (other optimizers, how it works).
+- Least squares (phase A): GN and LM take targets and at most one objective that is a sum of
+  squares. There is no node type for it: `sum(f, a::AbstractArray{<:LatticeExpr})` is
+  `sum(map(f, a))`, so `sum(abs2, v)` is `_Call(_esum, [_Call(_eabs2, [e])...])` (the same tree,
+  and bitwise the same value, as the old `sum(map(abs2, v))`), and `_sum_of_squares` recognizes
+  it, `abs2(e)`, and `c*`, `*c`, `/c` with a finite `c > 0` (residuals √c·e). Anything else (a
+  vector `minimize`, two objectives, `-sum`, `sum + 1`, `sum(abs, …)`, `0*sum`) is an error of
+  `_least_squares` before any knob is set. `OptimizeResult.values` holds the target values, then
+  the objective (c times the sum of the squared terms from the last evaluation). Verified: 188
+  benchmark results (33 problems × GN/LM × reuse on/off, 8 sequences of 5 steps, the docs'
+  orbit loop, 3 continuations; scripts in `~/scibmad-benchmarks/optimize/`) bitwise equal to `match!`
+  with `minimize=sum(abs2, old)`; the tutorial chain to chapter 14 bitwise (14,308 element
+  strengths and context variables); negative controls on the testset (no √c: 10 fail; c ≤ 0
+  accepted: 4; g without tol: 2; objective without c: 1). The docs' comments `3e-15` and `8e-13`
+  were stale on `main` already (4.5e-15, 4e-12 there too; updated).
 - Engine (`_evaluate_once`): collect the leaves per `TwissExpr` (dependencies such as
   `a_initial=tw.a[end]` first); the knobs that carry derivatives are those varied (order 1) plus
   those of `deriv` (their own orders); one Descriptor for all `twiss` calls with **all six
@@ -503,12 +697,9 @@ values kept alive for the save). With it off the kernels' native code is identic
   ESR tunes 5 vs 4+5; a tune with max β <= 6: met vs not met; three problems neither solves. It
   evaluates the residual at the trial point and then residual and Jacobian again at the same
   point; it has no bounds and no step limits.
-- `solver` takes `:gn`/`:lm` as short for `:gauss_newton`/`:levenberg_marquardt` (maintainer,
-  Dec 1 2026; the docs use the short names). `MatchResult.settings` holds the settings of the
-  call (solver normalized to the long name, `maxiter`, `rcond`, `reuse_jacobian`,
-  `final_jacobian`; not `verbose`), and `match!(res; kw...)` continues with them, `kw`
-  overriding (before, it fell back to the defaults: an LM match continued with GN). The display
-  names the solver. Test in "match!" (old forwarding: 4 fail); the 29 matches bitwise unchanged.
+- (Before phase A, Dec 1 2026: `solver` took `:gn`/`:lm` and `MatchResult.settings` held the
+  settings for `match!(res)`. Now the solver object holds them and `OptimizeResult` stores it and
+  `maxiter`.)
 - `match!` defaults to the own method below (`solver=:gauss_newton`, maintainer's decision Nov
   23 2026); BatchSolve's `levenberg_marquardt!` is `solver=:levenberg_marquardt`. Evidence: on the
   11 problems of the "match!" test set plus ESR tunes and the four-quadrupole waist, Gauss-Newton
@@ -1032,6 +1223,12 @@ Open items:
   6D; other optics and orbits against `track` of the grid points; no closed orbit; reversal;
   Float32; restored context; errors); negative control (`outer` instead of `inner` for the
   versions of the tracking): 56 fail. Docs: `dynamic-aperture.md`, "Many versions of a ring".
+  **No code may rely on `BatchParam` indexing wrapping around** (particle i seeing entry
+  mod1(i, length) when there are more particles than entries; maintainer, Dec 2 2026: it may be
+  removed). Build every `BatchParam` with one entry per particle, as `batch_dynamic_aperture`
+  does (`repeat(X[:, j], inner=...)`). Only `track`'s reference saving (`_set_reference!`,
+  `_reference_result`), its batched `t_ref` (length of the batch) and the `batch_start`
+  docstrings mirror the wrap: update them if it goes.
   Idea, not done (maintainer, Dec 1 2026: leave it for now): batches through `Knob`s (element
   properties, vector entries) instead of context variables only. Element `BatchParam`s work
   (batched closed orbit and tracking; a version bitwise equal to the unbatched lattice), but

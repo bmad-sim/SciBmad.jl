@@ -57,22 +57,21 @@ The DA for the emittances $\varepsilon_1 = 2\cdot10^{-8}$ m and $\varepsilon_2 =
 deltas = 0:0.002:0.01
 da_settings = (n_turns=200, emit_1=2e-8, emit_2=1e-8, n_r=21, n_theta=9, max_sig_x=30,
                max_sig_y=60, deltas=deltas, verbose=false)
-x0, y0 = dynamic_aperture(ring; da_settings...);
+da0 = dynamic_aperture(ring; da_settings...);
 ```
 
 ```{code-cell} python
 deltas = np.linspace(0, 0.01, 6)
 da_settings = dict(n_turns=200, emit_1=2e-8, emit_2=1e-8, n_r=21, n_theta=9, max_sig_x=30,
                    max_sig_y=60, deltas=deltas, verbose=False)
-x0, y0 = sb.dynamic_aperture(ring, **da_settings)
+da0 = sb.dynamic_aperture(ring, **da_settings)
 ```
 
-`x0[j, i]` and `y0[j, i]` are the boundary along the angle `j` for
-`deltas[i]`{pytext}` (NumPy indexes, from 0)`, in units of the beam
-sizes. A column of zeros means that already the particle on the closed orbit is lost. Radiation
-is left out here (see exercise 4). DA
-calculations can be slow, so it is sometimes advisable to reduce the accuracy (here 1.5σ in $x$ and
-3σ in $y$), the number of turns, or the number of angles to get faster results between
+`da0.x[j, i]` and `da0.y[j, i]` are the boundary along the angle `j` for
+`deltas[i]`{pytext}` (NumPy indexes, from 0)`, in units of the beam sizes. A column of zeros means
+that already the particle on the closed orbit is lost. Radiation is left out here (see exercise 4).
+DA calculations can be slow, so it is sometimes advisable to reduce the accuracy (here 1.5σ in $x$
+and 3σ in $y$), the number of turns, or the number of angles to get faster results between
 optimizations, and then come back with a more accurate run to verify.
 
 ```{code-cell} julia
@@ -80,7 +79,7 @@ using CairoMakie
 fig = Figure(size=(700, 380))
 ax = Axis(fig[1, 1], xlabel="x/σx", ylabel="y/σy", title="No sextupoles", limits=(-30, 30, 0, 60))
 for i in eachindex(deltas)
-  lines!(ax, x0[:, i], y0[:, i], label="δ = $(100*deltas[i])%")
+  lines!(ax, da0.x[:, i], da0.y[:, i], label="δ = $(100*deltas[i])%")
 end
 Legend(fig[1, 2], ax)
 fig
@@ -91,7 +90,7 @@ from matplotlib.figure import Figure
 fig = Figure(figsize=(7, 3.8), layout="constrained")
 ax = fig.subplots()
 for i in range(len(deltas)):
-    ax.plot(x0[:, i], y0[:, i], label=f"δ = {100*deltas[i]:g}%")
+    ax.plot(da0.x[:, i], da0.y[:, i], label=f"δ = {100*deltas[i]:g}%")
 ax.set(xlabel="x/σx", ylabel="y/σy", title='No sextupoles', xlim=(-30, 30), ylim=(0, 60))
 ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1))
 fig
@@ -237,40 +236,40 @@ Instead of setting the chromaticity to zero, it is usually set to a small positi
 transition (or a small negative number below transition), to avoid the head-tail instability. Here
 it is set to 1 in both planes.
 
-The chromaticities are only defined without synchrotron motion, so the `TwissExpr` is computed with
+The chromaticities are only defined without synchrotron motion, so the lazy twiss is computed with
 the RF cavities off:
 
 ```{code-cell} julia
-tw_chrom = TwissExpr(ring, rf_on=false)
-match!(vary=[@knob(ring.context.k2f), @knob(ring.context.k2d)],
-       targets=[tw_chrom.dq1 == 1, tw_chrom.dq2 == 1])
+tw_chrom = lazy_twiss(ring, rf_on=false)
+optimize!(vary=[@knob(ring.context.k2f), @knob(ring.context.k2d)],
+          targets=[tw_chrom.dq1 == 1, tw_chrom.dq2 == 1])
 ```
 
 ```{code-cell} python
-tw_chrom = sb.TwissExpr(ring, rf_on=False)
-sb.match(vary=[sb.Knob(ring.context, "k2f"), sb.Knob(ring.context, "k2d")],
-         targets=[tw_chrom.dq1 == 1, tw_chrom.dq2 == 1])
+tw_chrom = sb.lazy_twiss(ring, rf_on=False)
+sb.optimize(vary=[sb.Knob(ring.context, "k2f"), sb.Knob(ring.context, "k2d")],
+            targets=[tw_chrom.dq1 == 1, tw_chrom.dq2 == 1])
 ```
 
 The DA now:
 
 ```{code-cell} julia
-x1, y1 = dynamic_aperture(ring; da_settings...);
+da1 = dynamic_aperture(ring; da_settings...);
 fig = Figure(size=(700, 380))
 ax = Axis(fig[1, 1], xlabel="x/σx", ylabel="y/σy", title="Chromaticity corrected", limits=(-30, 30, 0, 60))
 for i in eachindex(deltas)
-  lines!(ax, x1[:, i], y1[:, i], label="δ = $(100*deltas[i])%")
+  lines!(ax, da1.x[:, i], da1.y[:, i], label="δ = $(100*deltas[i])%")
 end
 Legend(fig[1, 2], ax)
 fig
 ```
 
 ```{code-cell} python
-x1, y1 = sb.dynamic_aperture(ring, **da_settings)
+da1 = sb.dynamic_aperture(ring, **da_settings)
 fig = Figure(figsize=(7, 3.8), layout="constrained")
 ax = fig.subplots()
 for i in range(len(deltas)):
-    ax.plot(x1[:, i], y1[:, i], label=f"δ = {100*deltas[i]:g}%")
+    ax.plot(da1.x[:, i], da1.y[:, i], label=f"δ = {100*deltas[i]:g}%")
 ax.set(xlabel="x/σx", ylabel="y/σy", title='Chromaticity corrected', xlim=(-30, 30), ylim=(0, 60))
 ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1))
 fig
@@ -432,24 +431,24 @@ sb.phase_trombone(ring[tr_m], phi1=sb.DefExpr(lambda c: -c.x1 - c.x2),
    targets: 8 targets, and 8 knobs.
 
 ```{code-cell} julia
-match!(vary=[@knob(ring.context.xf[3]), @knob(ring.context.xd[3]),
-             @knob(ring.context.xf[4]), @knob(ring.context.xd[4]),
-             @knob(ring.context.x1), @knob(ring.context.x2),
-             @knob(ring.context.y1), @knob(ring.context.y2)],
-       targets=[tw_chrom.w1a[ip6] == 0, tw_chrom.w1b[ip6] == 0,
-                tw_chrom.w2a[ip6] == 0, tw_chrom.w2b[ip6] == 0,
-                tw_chrom.w1a[end_7] == 0, tw_chrom.w1b[end_7] == 0,
-                tw_chrom.w2a[end_7] == 0, tw_chrom.w2b[end_7] == 0])
+optimize!(vary=[@knob(ring.context.xf[3]), @knob(ring.context.xd[3]),
+                @knob(ring.context.xf[4]), @knob(ring.context.xd[4]),
+                @knob(ring.context.x1), @knob(ring.context.x2),
+                @knob(ring.context.y1), @knob(ring.context.y2)],
+          targets=[tw_chrom.w1a[ip6] == 0, tw_chrom.w1b[ip6] == 0,
+                   tw_chrom.w2a[ip6] == 0, tw_chrom.w2b[ip6] == 0,
+                   tw_chrom.w1a[end_7] == 0, tw_chrom.w1b[end_7] == 0,
+                   tw_chrom.w2a[end_7] == 0, tw_chrom.w2b[end_7] == 0])
 ```
 
 ```{code-cell} python
 # (the entries 3 and 4 of xf and xd, numbered from 1 by Knob as by Julia: the arcs of the
 # sextants 5 and 7)
-sb.match(vary=[sb.Knob(ring.context, "xf", 3), sb.Knob(ring.context, "xd", 3),
+sb.optimize(vary=[sb.Knob(ring.context, "xf", 3), sb.Knob(ring.context, "xd", 3),
                sb.Knob(ring.context, "xf", 4), sb.Knob(ring.context, "xd", 4),
                sb.Knob(ring.context, "x1"), sb.Knob(ring.context, "x2"),
                sb.Knob(ring.context, "y1"), sb.Knob(ring.context, "y2")],
-         targets=[tw_chrom.w1a[ip6] == 0, tw_chrom.w1b[ip6] == 0,
+            targets=[tw_chrom.w1a[ip6] == 0, tw_chrom.w1b[ip6] == 0,
                   tw_chrom.w2a[ip6] == 0, tw_chrom.w2b[ip6] == 0,
                   tw_chrom.w1a[end_7] == 0, tw_chrom.w1b[end_7] == 0,
                   tw_chrom.w2a[end_7] == 0, tw_chrom.w2b[end_7] == 0])
@@ -481,22 +480,22 @@ fig
 and the DA is much larger for particles with an energy deviation:
 
 ```{code-cell} julia
-x2, y2 = dynamic_aperture(ring; da_settings...);
+da2 = dynamic_aperture(ring; da_settings...);
 fig = Figure(size=(700, 380))
 ax = Axis(fig[1, 1], xlabel="x/σx", ylabel="y/σy", title="Chromaticity and W corrected", limits=(-30, 30, 0, 60))
 for i in eachindex(deltas)
-  lines!(ax, x2[:, i], y2[:, i], label="δ = $(100*deltas[i])%")
+  lines!(ax, da2.x[:, i], da2.y[:, i], label="δ = $(100*deltas[i])%")
 end
 Legend(fig[1, 2], ax)
 fig
 ```
 
 ```{code-cell} python
-x2, y2 = sb.dynamic_aperture(ring, **da_settings)
+da2 = sb.dynamic_aperture(ring, **da_settings)
 fig = Figure(figsize=(7, 3.8), layout="constrained")
 ax = fig.subplots()
 for i in range(len(deltas)):
-    ax.plot(x2[:, i], y2[:, i], label=f"δ = {100*deltas[i]:g}%")
+    ax.plot(da2.x[:, i], da2.y[:, i], label=f"δ = {100*deltas[i]:g}%")
 ax.set(xlabel="x/σx", ylabel="y/σy", title='Chromaticity and W corrected', xlim=(-30, 30),
        ylim=(0, 60))
 ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1))
@@ -507,22 +506,22 @@ fig
 
 1. **Other phase advances:** With the phase advance $\mu$ per cell in both planes, the $k$-th
    sextupole of a family (every second cell) has the phase $2k\mu$, and its contribution to
-   $h_{3000}$ the factor $e^{-6ik\mu}$. For which $\mu$ do the contributions of the ten sextupoles of a
-   family add up to zero? For which do they add up instead? Which values of $\mu$ also make the
+   $h_{3000}$ the factor $e^{-6ik\mu}$. For which $\mu$ do the contributions of the ten sextupoles
+   of a family add up to zero? For which do they add up instead? Which values of $\mu$ also make the
    contributions to $h_{2100}$ and $h_{1020}$ add up to zero (see [Twiss](#twiss.h))?
 
-2. **Phases around the IP:** Instead of the phase trombones, the phase advances from the arcs to
-   the IP can be changed with quadrupoles. For example, the phase advance from the end of arc 5 to
-   the IP can be set with the quadrupoles of the IR (`qef1` to `qef4`) and the last three quadrupoles
-   of the matching section before it, if these get their own copies in sextant 5 (as the tune cell
-   did in [chapter 7](tune-cell.md)), while keeping the Twiss parameters at the IP. Set up this match.
+2. **Phases around the IP:** Instead of the phase trombones, the phase advances from the arcs to the
+   IP can be changed with quadrupoles. For example, the phase advance from the end of arc 5 to the
+   IP can be set with the quadrupoles of the IR (`qef1` to `qef4`) and the last three quadrupoles of
+   the matching section before it, if these get their own copies in sextant 5 (as the tune cell did
+   in [chapter 7](tune-cell.md)), while keeping the Twiss parameters at the IP. Set up this match.
    Note that the W correction is then slightly disrupted; this sometimes requires an iterative
    process.
 
 3. **Resonance driving terms:** The harmonic sextupoles `sfss` and `sdss` in the straight sections
    are off. Use them, with deferred expressions for their strengths, to make $|h_{3000}|$ and
    $|h_{2100}|$ at the IP smaller, while keeping the chromaticities: e.g. with `minimize` (see
-   [Matching and Optimization](../optimize.md)).
+   [Targets, Knobs and Solvers](../optimize-setup.md)).
 
 4. **Radiation:** Turn on radiation damping in all elements (`ele.rad_damping = true` for every
    `ele` in `ring.line`), and compute the DA again. How does it change? Why must radiation damping

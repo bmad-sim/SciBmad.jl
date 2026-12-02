@@ -49,8 +49,9 @@ for tr in (tr_f, tr_r, tr_m):
 for ele in ring.line:
     ele.rad_damping = True
 
-tw_orbit = sb.TwissExpr(ring)
-sb.match(vary=[sb.Knob(kicker, "Kn0L") for kicker in hkickers], minimize=tw_orbit.x[[bpm]])
+tw_orbit = sb.lazy_twiss(ring)
+sb.optimize(vary=[sb.Knob(kicker, "Kn0L") for kicker in hkickers],
+            minimize=sb.sum(sb.abs2, tw_orbit.x[[bpm]]))
 
 sb.phase_trombone(ring[tr_f], phi1=sb.DefExpr(lambda c: c.x1), phi2=sb.DefExpr(lambda c: c.y1))
 sb.phase_trombone(ring[tr_r], phi1=sb.DefExpr(lambda c: c.x2), phi2=sb.DefExpr(lambda c: c.y2))

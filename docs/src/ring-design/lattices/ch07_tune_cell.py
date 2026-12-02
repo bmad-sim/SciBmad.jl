@@ -32,12 +32,12 @@ ring = sb.Beamline(sextant1 + sextant3 + sextant5 + sextant7 + sextant9 + sextan
 cell_ss2 = sb.Beamline(fodossf_2, species_ref=electron, pc_ref=pc_ref)
 line_2 = sb.Beamline(arc_to_ssf_2, species_ref=electron, pc_ref=pc_ref)
 
-tw_ss2 = sb.TwissExpr(cell_ss2)
-tw_2 = sb.TwissExpr(line_2, a_initial=tw_af.a[-1])
-tw_ring = sb.TwissExpr(ring)
+tw_ss2 = sb.lazy_twiss(cell_ss2)
+tw_2 = sb.lazy_twiss(line_2, a_initial=tw_af.a[-1])
+tw_ring = sb.lazy_twiss(ring)
 
-sb.match(vary=[sb.Knob(q, "Kn1") for q in (qfss_2, qdss_2, qff2_2, qdf2_2, qff3_2, qdf3_2)],
-         targets=[tw_2.beta1[-1] == tw_ss2.beta1[sb.begin],
+sb.optimize(vary=[sb.Knob(q, "Kn1") for q in (qfss_2, qdss_2, qff2_2, qdf2_2, qff3_2, qdf3_2)],
+            targets=[tw_2.beta1[-1] == tw_ss2.beta1[sb.begin],
                   tw_2.alpha1[-1] == tw_ss2.alpha1[sb.begin],
                   tw_2.beta2[-1] == tw_ss2.beta2[sb.begin],
                   tw_2.alpha2[-1] == tw_ss2.alpha2[sb.begin],

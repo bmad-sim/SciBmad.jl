@@ -54,9 +54,9 @@ ring.context.xf = np.zeros(6)
 ring.context.xd = np.zeros(6)
 
 # Chromaticities of +1, without synchrotron motion
-tw_chrom = sb.TwissExpr(ring, rf_on=False)
-sb.match(vary=[sb.Knob(ring.context, "k2f"), sb.Knob(ring.context, "k2d")],
-         targets=[tw_chrom.dq1 == 1, tw_chrom.dq2 == 1])
+tw_chrom = sb.lazy_twiss(ring, rf_on=False)
+sb.optimize(vary=[sb.Knob(ring.context, "k2f"), sb.Knob(ring.context, "k2d")],
+            targets=[tw_chrom.dq1 == 1, tw_chrom.dq2 == 1])
 
 # Phase trombones: tr_f and tr_r change the phase advances on both sides of the interaction
 # region, and tr_m takes their sum off again, so that the tunes stay the same. They are built
@@ -75,11 +75,11 @@ sb.phase_trombone(ring[tr_m], phi1=sb.DefExpr(lambda c: -c.x1 - c.x2),
 # The chromatic beta beat: W = 0 at the IP and at the end of arc 7. W = √(A² + B²) is zero
 # when both of its components are. (The entries 3 and 4 of xf and xd, numbered from 1 as Julia
 # does, are the arcs 3 and 4: those of the sextants 5 and 7.)
-sb.match(vary=[sb.Knob(ring.context, "xf", 3), sb.Knob(ring.context, "xd", 3),
+sb.optimize(vary=[sb.Knob(ring.context, "xf", 3), sb.Knob(ring.context, "xd", 3),
                sb.Knob(ring.context, "xf", 4), sb.Knob(ring.context, "xd", 4),
                sb.Knob(ring.context, "x1"), sb.Knob(ring.context, "x2"),
                sb.Knob(ring.context, "y1"), sb.Knob(ring.context, "y2")],
-         targets=[tw_chrom.w1a[ip6] == 0, tw_chrom.w1b[ip6] == 0,
+            targets=[tw_chrom.w1a[ip6] == 0, tw_chrom.w1b[ip6] == 0,
                   tw_chrom.w2a[ip6] == 0, tw_chrom.w2b[ip6] == 0,
                   tw_chrom.w1a[end_7] == 0, tw_chrom.w1b[end_7] == 0,
                   tw_chrom.w2a[end_7] == 0, tw_chrom.w2b[end_7] == 0])

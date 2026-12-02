@@ -35,10 +35,10 @@ sb.options.display_height = 30
 **Exercise 4:** For a FODO cell of thin quadrupoles with the focal length $f$ and the length $L$
 between them (half the cell length $L_c = 2L$), the phase advance $\mu$ per cell is given by
 $\sin(\mu/2) = L/(2f)$. For $\mu = 90°$ and $L = 9.21$ m, $f = L/\sqrt{2} = 6.513$ m, i.e. an
-integrated strength $1/f = 0.1535$ m⁻¹, close to $K_1 L$ of the thick quadrupoles,
-$0.3128 \cdot 0.5 = 0.1564$ m⁻¹. The beta functions at the quadrupoles are
-$\beta_\pm = L_c (1 \pm \sin(\mu/2))/\sin\mu$: 31.44 m and 5.395 m, compared to 30.63 m and 5.549 m at
-the beginnings of the thick quadrupoles:
+integrated strength $1/f = 0.1535$ m⁻¹, close to $K_1 L$ of the thick quadrupoles, $0.3128 \cdot 0.5
+= 0.1564$ m⁻¹. The beta functions at the quadrupoles are $\beta_\pm = L_c (1 \pm
+\sin(\mu/2))/\sin\mu$: 31.44 m and 5.395 m, compared to 30.63 m and 5.549 m at the beginnings of the
+thick quadrupoles:
 
 ```{code-cell} julia
 using SciBmad
@@ -93,7 +93,8 @@ respect to δ at $p_x = p_y = 0$ (on the closed orbit of our ring) is
 $d\eta_x/ds = \partial p_x/\partial\delta$, the column `dpx`. With an orbit, the two differ, by the
 derivative of the denominator.
 
-**Exercise 5:** `maxiter`, e.g. {jl}`match!(...; maxiter=100)`{py}`sb.match(..., maxiter=100)`.
+**Exercise 5:** `maxiter`, e.g.
+{jl}`optimize!(...; maxiter=100)`{py}`sb.optimize(..., maxiter=100)`.
 
 ## Chapter 4: Machine Coordinates
 
@@ -153,17 +154,16 @@ X, Z, θ  # Bmad: -0.43292, 1.93274, 0.28540
 
 **Exercise 1:** The phase space momenta $p_x$, $p_y$ and $p_z$ do not change through a drift, and
 therefore have the same values at the end of the drift as at the beginning. Since $p_y$ is zero, $y$
-stays zero. The horizontal momentum is $P_x = (1 + p_z)\,p_x P_0 = 0.4\,P_0$, not to be confused with
-the phase space momentum $p_x = 0.2$. The longitudinal momentum is
-$P_s = \sqrt{(1 + p_z)^2 - p_x^2}\,P_0 = 3.97994974842648\,P_0$. With the starting position $x_0 = 0$,
-the position at the end is $x = x_0 + L P_x/P_s = 0.20100756305184242$ m, where $L$ is the length of
-the drift.
+stays zero. The horizontal momentum is $P_x = (1 + p_z)\,p_x P_0 = 0.4\,P_0$, not to be confused
+with the phase space momentum $p_x = 0.2$. The longitudinal momentum is $P_s = \sqrt{(1 + p_z)^2 -
+p_x^2}\,P_0 = 3.97994974842648\,P_0$. With the starting position $x_0 = 0$, the position at the end
+is $x = x_0 + L P_x/P_s = 0.20100756305184242$ m, where $L$ is the length of the drift.
 
-The reference time at the end is $t_\mathrm{ref} = L/(\beta_\mathrm{ref} c) = 2/c$, with the reference
-velocity approximated as the speed of light. The time of the particle is
-$t = L\sqrt{1 + (P_x/P_s)^2}/(\beta c) = 2.010075630518424/c$, also with $\beta = 1$. So
-$z = -\beta c\,(t - t_\mathrm{ref}) = -0.010075630518424$ m. The exact result of SciBmad differs
-slightly, due to the approximation $\beta = \beta_\mathrm{ref} = 1$:
+The reference time at the end is $t_\mathrm{ref} = L/(\beta_\mathrm{ref} c) = 2/c$, with the
+reference velocity approximated as the speed of light. The time of the particle is $t = L\sqrt{1 +
+(P_x/P_s)^2}/(\beta c) = 2.010075630518424/c$, also with $\beta = 1$. So $z = -\beta c\,(t -
+t_\mathrm{ref}) = -0.010075630518424$ m. The exact result of SciBmad differs slightly, due to the
+approximation $\beta = \beta_\mathrm{ref} = 1$:
 
 ```{code-cell} julia
 drift = Beamline([Drift(L=2.0)], species_ref=Species("proton"), E_ref=1e12)
@@ -200,9 +200,9 @@ def β(pc):
 v[4]/1e-3, β(1e9*(1 + v[5]))/β(1e9)  # The ratio of z, and the ratio of the velocities
 ```
 
-The two ratios differ by $1.4\cdot10^{-4}$: inside the cavity, the particle and the reference particle
-move with different velocities, which changes $t - t_\mathrm{ref}$ a little. This is proportional to
-the length of the cavity: with `L = 1e-9`, the ratios agree to $1.4\cdot10^{-7}$.
+The two ratios differ by $1.4\cdot10^{-4}$: inside the cavity, the particle and the reference
+particle move with different velocities, which changes $t - t_\mathrm{ref}$ a little. This is
+proportional to the length of the cavity: with `L = 1e-9`, the ratios agree to $1.4\cdot10^{-7}$.
 
 ## Chapter 11: Deferred Expressions and Contexts
 
