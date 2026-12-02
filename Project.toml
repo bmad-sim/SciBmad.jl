@@ -1,7 +1,7 @@
 name = "SciBmad"
 uuid = "7bf6e793-a2ec-421f-8700-d1465381ee80"
 authors = ["mattsignorelli <mgs255@cornell.edu> and contributors"]
-version = "0.8.0"
+version = "0.8.1"
 
 [deps]
 ADTypes = "47edcb42-4c32-4615-8424-f2b9edc5f35b"
@@ -38,8 +38,8 @@ SciBmadRecipesBaseExt = "RecipesBase"
 [compat]
 ADTypes = "1"
 AtomicAndPhysicalConstants = "0.12"
-BatchSolve = "0.1.8"
-BeamTracking = "0.10.3"
+BatchSolve = "0.1.10"
+BeamTracking = "0.10.4"
 Beamlines = "0.14.1"
 DataFrames = "1.8.2"
 DelimitedFiles = "1"

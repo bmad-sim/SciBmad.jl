@@ -151,7 +151,10 @@ end
 _co_bunch(v, ::Nothing) = Bunch(v)
 _co_bunch(v, (p, t)) = Bunch(v; p_over_q_ref=p, t_ref=t)
 
-function coast_check(bl, v0t=zeros(1,6), autodiff=AutoForwardDiff(), rf_on::Bool=true, batch_start=1, tol=1e-14, ref=_co_reference(bl))
+coast_check(args...) = first(_coast_check(args...))
+
+# Also the residual and its Jacobian at the zero orbit (Newton's first ones from a zero guess)
+function _coast_check(bl, v0t=zeros(1,6), autodiff=AutoForwardDiff(), rf_on::Bool=true, batch_start=1, tol=1e-14, ref=_co_reference(bl))
   if isnothing(autodiff)
     autodiff=AutoForwardDiff()
   end
@@ -163,7 +166,8 @@ function coast_check(bl, v0t=zeros(1,6), autodiff=AutoForwardDiff(), rf_on::Bool
   set_kernel! = set_v!(KA.get_backend(v))
   sub_kernel! = sub_v!(KA.get_backend(v))
   DI.value_and_jacobian!(_co_res!, v, jac, autodiff, v0, DI.Constant(bl), DI.Constant(set_kernel!), DI.Constant(sub_kernel!), DI.Cache(v_cache), DI.Constant(rf_on), DI.Constant(batch_start), DI.Constant(ref))
-  return all(x-> abs(x) < tol, view(jac, 6, :))
+  t = convert(eltype(jac), tol) # (a Float64 constant does not compile on Metal)
+  return all(x-> abs(x) < t, view(jac, 6, :)), v, jac
 end
 
 # v0 is the array of initial particles
@@ -209,7 +213,8 @@ will use CUBLAS's batched linear system solvers for the Newton solve.
 - `coast_tol`: Tolerance for the first-order delta dependences on each of the phase space variables below 
     which coasting beam is assumed. Default is `1e-14`.
 - `coasting_beam`: Bool that can be optionally specified as `true` or `false` to bypass the coasting-
-    beam check and save some computation time.
+    beam check and save some computation time. (With the check and the default zero guess for one
+    particle, its evaluation of the one-turn map is also the first step of the Newton solver.)
 - `batch`: Optionally specify if batched-solution is used as `Val{true}()` or `Val{false}()` to improve 
     type-stability of this function.
 - `prep`: A `DifferentiationInterface.JacobianPrep` object to use for the automatic-differentation backend.
@@ -259,7 +264,7 @@ function find_closed_orbit(
     v0=zeros(1,6), 
     coast_tol=1e-14,
     ref=_co_reference(bl), # (internal: computed once)
-    coasting_beam=coast_check(bl, v0, autodiff, rf_on, batch_start, coast_tol, ref),
+    coasting_beam=nothing,
     batch::Val{_batch} = Val{size(v0, 1) > 1}(), # You can avoid type instabiltiy by specifying this
     warn=true,
   ) where {_batch}
@@ -275,20 +280,31 @@ function find_closed_orbit(
   
   newton_kwargs = filter(x->!isnothing(x), (; reltol, abstol, maxiter, autodiff, prep, batchdim))
 
+  # The coasting-beam check evaluates the residual and its Jacobian at the zero orbit: from a zero
+  # guess for one particle, the first ones of the Newton solver (the transverse block for a
+  # coasting beam), which then does not evaluate them again
+  initial = nothing
+  if isnothing(coasting_beam)
+    coasting_beam, y0, jac0 = _coast_check(bl, v0, autodiff, rf_on, batch_start, coast_tol, ref)
+    if !_batch && all(iszero, v0)
+      initial = coasting_beam ? (y0[:, 1:4], jac0[1:4, 1:4]) : (y0, jac0)
+    end
+  end
+
   if coasting_beam
     v = similar(v0, (n_particles, 4))
     v_coast = similar(v0, (n_particles, 4))
     v_coast .= view(v0, :, 1:4) 
     set_kernel! = set_v_coast!(device)
     sub_kernel! = sub_v!(device)
-    sol = newton!(_co_res_coast!, v, v_coast, DI.Constant(bl), DI.Constant(set_kernel!), DI.Constant(sub_kernel!), DI.Cache(v0_cache), DI.Constant(v0), DI.Constant(rf_on), DI.Constant(batch_start), DI.Constant(ref); newton_kwargs...)
+    sol = newton!(_co_res_coast!, v, v_coast, DI.Constant(bl), DI.Constant(set_kernel!), DI.Constant(sub_kernel!), DI.Cache(v0_cache), DI.Constant(v0), DI.Constant(rf_on), DI.Constant(batch_start), DI.Constant(ref); initial, newton_kwargs...)
     set_v_coast_final!(device)(v0, v_coast; ndrange=n_particles)
     KA.synchronize(device)
   else
     v = similar(v0)
     set_kernel! = set_v!(device)
     sub_kernel! = sub_v!(device)
-    sol = newton!(_co_res!, v, v0, DI.Constant(bl), DI.Constant(set_kernel!), DI.Constant(sub_kernel!), DI.Cache(v0_cache), DI.Constant(rf_on), DI.Constant(batch_start), DI.Constant(ref); newton_kwargs...)
+    sol = newton!(_co_res!, v, v0, DI.Constant(bl), DI.Constant(set_kernel!), DI.Constant(sub_kernel!), DI.Cache(v0_cache), DI.Constant(rf_on), DI.Constant(batch_start), DI.Constant(ref); initial, newton_kwargs...)
   end
 
   if warn

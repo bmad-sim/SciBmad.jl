@@ -1,6 +1,6 @@
 
 """
-    phase_trombone!(ele::LatElement; phi1=0, phi2=0, phi3=0, rf_on=true)
+    phase_trombone!(ele::LatElement; phi1=0.0, phi2=0.0, phi3=0.0, rf_on=true)
 
 Makes `ele` into a phase trombone - a matrix expanded around the _current_ closed orbit
 (at the time of calling this function) which applies a linear rotation in normal form
@@ -27,7 +27,7 @@ Spin tracking is NOT currently compatible with phase trombones.
     If the closed orbit and/or linear optics at `ele` are changed *after* calling 
     this function, then the phase trombone map is no longer valid.
 """
-function phase_trombone!(ele::LatElement; phi1=0, phi2=0, phi3=0, rf_on=true)
+function phase_trombone!(ele::LatElement; phi1=0.0, phi2=0.0, phi3=0.0, rf_on=true)
   bl = ele.beamline
   i = ele.beamline_index
   tw = twiss(bl, base_cols=["index"], cols=["a", "x", "px", "y", "py", "z", "pz"], at=[i],
@@ -42,9 +42,11 @@ end
 
 function _make_trombone_map()
   return (v, q::Nothing, p) -> begin
-    nu1 = 2*pi*p[1]
-    nu2 = 2*pi*p[2]
-    nu3 = 2*pi*p[3]
+    # (π in the number type of the phase: 2*pi*p is Float64 for a Float32 p, which Metal can't
+    # compute)
+    nu1 = 2*(convert(float(eltype(p[1])), pi)*p[1])
+    nu2 = 2*(convert(float(eltype(p[2])), pi)*p[2])
+    nu3 = 2*(convert(float(eltype(p[3])), pi)*p[3])
     a   = p[4]
     ai  = p[5]
     x   = p[6]
