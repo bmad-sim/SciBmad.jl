@@ -74,12 +74,12 @@ if result.returncode != 0:
 # has a Python version (docs/_ext/dual_language.py), which runs in a Python kernel with the Python
 # package scibmad. It runs SciBmad in the docs Julia environment, so that both versions document
 # this checkout. SCIBMAD_DOCS_LANGUAGES=julia skips it; PYSCIBMAD gives the pip requirement of
-# scibmad (default: the PySciBmad repository; e.g. a local clone, `-e ../PySciBmad`).
+# scibmad (default: the package in `python/` of this checkout).
 if "python" in os.environ.get("SCIBMAD_DOCS_LANGUAGES", "julia,python").split(","):
     try:
         import scibmad  # noqa: F401
     except ImportError:
-        spec = os.environ.get("PYSCIBMAD", "git+https://github.com/bmad-sim/PySciBmad.git")
+        spec = os.environ.get("PYSCIBMAD", str(project_root / "python"))
         print(f"\nInstalling the Python package scibmad ({spec})...")
         result = subprocess.run([sys.executable, "-m", "pip", "install", *spec.split()])
         if result.returncode != 0:

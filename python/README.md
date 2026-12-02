@@ -1,6 +1,7 @@
 # PySciBmad
 
-SciBmad from Python. The package `pyscibmad` (`import scibmad as sb`) runs
+SciBmad from Python. The package `pyscibmad` (`import scibmad as sb`), in the directory `python/`
+of the SciBmad.jl repository, runs
 [SciBmad.jl](https://github.com/bmad-sim/SciBmad.jl), the Julia toolkit for charged particle
 beam dynamics, inside Python: every function and type of SciBmad is a name of `scibmad`, with
 the same arguments, and the results are Python objects (NumPy arrays where they are numbers).
@@ -88,17 +89,19 @@ soon as SciBmad has it.
 
 ## Development
 
-With your own Julia environment, e.g. one that develops the SciBmad packages:
+From this directory, with a Julia environment that develops this checkout of SciBmad.jl (and the
+other SciBmad packages, if you change them too):
 
 ```bash
-julia --project=myenv -e 'using Pkg; Pkg.develop(path="path/to/SciBmad"); Pkg.add("PythonCall")'
+julia --project=myenv -e 'using Pkg; Pkg.develop(path=".."); Pkg.add("PythonCall")'
 pip install -e ".[test]"
 SCIBMAD_JULIA=$(which julia) SCIBMAD_PROJECT=myenv pytest
 ```
 
-The tests compare each feature with the same computation done in Julia. The examples of the
-SciBmad documentation are the larger test: every Python cell of its pages runs (see the
-SciBmad repository's `docs/_ext/dual_language.py`).
+The tests compare each feature with the same computation done in Julia
+(`.github/workflows/Python.yml` runs them on the checkout). The examples of the SciBmad
+documentation are the larger test: every Python cell of its pages runs (see
+`docs/_ext/dual_language.py`).
 
 ## License
 

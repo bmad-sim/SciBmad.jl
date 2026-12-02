@@ -21,8 +21,8 @@ All are local clones in `~/.julia/dev` (local branches may be ahead of GitHub):
 - `NonlinearNormalForm` (NNF): `DAMap`, `normal`, `factorise`, vector fields.
 - `GTPSA` (+ `GTPSA_jll`), `TPSAInterface`: truncated power series.
 - `BatchSolve` (batched Newton), `FundamentalFrequencies` (NAFF), `AtomicAndPhysicalConstants`.
-- `PySciBmad` (Python package `pyscibmad`, `import scibmad as sb`): SciBmad from Python, a thin
-  generic layer on juliacall; see "PySciBmad" at the end of this file.
+- PySciBmad (Python package `pyscibmad`, `import scibmad as sb`), in `python/` of SciBmad: SciBmad
+  from Python, a thin generic layer on juliacall; see "PySciBmad" at the end of this file.
 
 Versions are coupled: SciBmad 0.8.1 needs BeamTracking 0.10.4, Beamlines 0.14.1, AtomicAndPhysicalConstants
 0.12, NonlinearNormalForm 0.5.5, GTPSA 1.5.6, TPSAInterface 0.3.1, BatchSolve 0.1.10, FundamentalFrequencies
@@ -1557,7 +1557,12 @@ docs_language=python`, done by `docs/build.py`), with a "Julia | Python" switch 
 
 ## PySciBmad
 
-`~/.julia/dev/PySciBmad` (README there describes the layout). Facts and decisions (Nov 2026):
+`python/` of this repository (its README describes the layout). It was the repository
+bmad-sim/PySciBmad until Dec 2026 (moved with its history; its PRs are `bmad-sim/PySciBmad#n`).
+One PR changes SciBmad and its Python side together; `.github/workflows/Python.yml` tests the
+package against the checkout, and `docs/build.py` installs it from `python/`. Its license is
+GPL-3.0-or-later (`python/LICENSE`), the Julia package's LGPL-2.1-or-later. Facts and decisions
+(Nov 2026):
 - Generic: no list of SciBmad's API. Proxies by category of the Julia value (number-like when
   `+(::T, ::Float64)` exists, array, collection, function/type, module); attributes are Julia
   properties, `obj[...]` Julia indexing (negative integers from `end`, `sb.end`/`sb.begin`,
@@ -1598,7 +1603,7 @@ docs_language=python`, done by `docs/build.py`), with a "Julia | Python" switch 
   `CMAES(weights=...)` as a matrix with a weight vector per row (a Python list of lists is a
   matrix). `pareto_front(res).index` holds Julia row numbers of the archive (from 1): the docs
   use `.x` and `.f` (decision to confirm with the other index-like values above).
-- Tests: `PySciBmad/tests` (each feature against Julia), with `SCIBMAD_JULIA`/`SCIBMAD_PROJECT`
+- Tests: `python/tests` (each feature against Julia), with `SCIBMAD_JULIA`/`SCIBMAD_PROJECT`
   pointing to a Julia project with the dev'd packages and PythonCall. In this sandbox, Pkg
   operations that need the network hang when run in the background: run them in the foreground.
 
