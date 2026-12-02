@@ -34,6 +34,7 @@ const BTBL = Base.get_extension(BeamTracking, :BeamTrackingBeamlinesExt)
 export  twiss, 
         find_closed_orbit,
         dynamic_aperture,
+        batch_dynamic_aperture,
         track,
         track_spin,
         track_spin!,
@@ -100,15 +101,17 @@ if Base.JLOptions().code_coverage == 0 && get(ENV, "JULIA_REGISTRYCI_AUTOMERGE",
     # We want to compile drift-kick-drift, matrix-kick-matrix
     # and solenoid kick for different numbers of multipoles
     # and bend-kick, for each kind of element
-    qf = Quadrupole(Kn1=0.36, L=0.25); # Matrix kick, 1 multipole
-    qf1 = Quadrupole(Kn1=0.36, Kn20=1e-3, L=0.25) # Matrix kick, 2 multipoles
+    qf = Quadrupole(Kn1=0.36, L=0.25); # Matrix kick, upright, 1 multipole
+    qf1 = Quadrupole(Kn1=0.36, Kn20=1e-3, L=0.25) # Matrix kick, upright, 2 multipoles
     sf = Sextupole(Kn2=0.1, L=0.2);   # Drift kick, 1 multipole
     d1 = Drift(L=0.3, Kn3=1e-4, Kn4=1e-5); # Drift kick, 2 multipoles
     d2 = Drift(L=0.3, Ksol=1e-6, tracking_method=SolenoidKick()); # Solenoid kick, 1 multipole
     b1  = SBend(L=6.0/2, angle=pi/132/2); # Bend
     b2  = SBend(L=6.0/2, angle=pi/132/2, e1=1e-5, e2=1e-4); # Bend
-    qd1 = Quadrupole(Kn1=-0.36, L=0.25); # matrix kick, 1 multipole
-    qd = Quadrupole(Kn1=-0.36, Ks20=1e-3,L=0.25); # matrix kick w/ rotation, 2 multipoles
+    # (MatrixKick tracks an upright quadrupole, also a defocusing one, plane by plane, and one with
+    # a skew component, from a skew strength or a tilt, with the coupled solution)
+    qd1 = Quadrupole(Kn1=-0.36, tilt1=1e-3, L=0.25); # matrix kick, coupled, 1 multipole
+    qd = Quadrupole(Kn1=-0.36, Ks1=1e-4, Ks20=1e-3, L=0.25); # matrix kick, coupled, 2 multipoles
     sd = Sextupole(Kn2=-0.1, Ksol=1e-6, L=0.2, tracking_method=SolenoidKick()); # solenoid-kick, 2 multipoles
     kicker = Sextupole(Kn0=1e-5, L=0.01)
     rf = RFCavity(L=1e-2, voltage=1e6, rf_frequency=1e6, zero_phase=PhaseRef.AboveTransition);

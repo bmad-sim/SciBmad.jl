@@ -70,7 +70,7 @@ twiss(fodo, at=[])
 ```
 
 `undo!(res)` would set the knobs back to where they were, and `match!(res)` continues a match
-that stopped early.
+that stopped early, with the same settings (e.g. the solver).
 
 If only one beamline is involved, it can also be given to `match!` directly. The targets are then
 written as a function of its `TwissExpr`. Keyword arguments for `twiss`, if any, are given with
@@ -263,6 +263,57 @@ Only the orbit is computed for this (none of the optics at the BPMs), which is f
 orbit needs stable linear optics: if the errors make the ring unstable, correct the orbit first
 with the sextupoles turned off, then turn them on in steps.
 
+Turning the sextupoles on in steps means correcting the orbit after every step. Here is a ring
+like the one above, with sextupoles next to the quadrupoles, whose strengths scale with the
+context variable `ks`, and with a second BPM in each cell:
+
+```{code-cell} julia
+selements = LatElement[]
+sbpms = LatElement[]
+for i in 1:ncell
+  b1, b2 = Marker(), Marker()
+  append!(sbpms, [b1, b2])
+  append!(selements, [Quadrupole(Kn1=0.36, L=0.5, x_offset=offsets[i]),
+                      Sextupole(Kn2=DefExpr(c -> 4*c.ks), L=0.2),
+                      Multipole(Kn0L=DefExpr(c -> c.kicks[i])), Drift(L=0.2), b1,
+                      SBend(L=6.5, angle=pi/ncell), Drift(L=0.2),
+                      Quadrupole(Kn1=-0.36, L=0.5), Sextupole(Kn2=DefExpr(c -> -6*c.ks), L=0.2),
+                      b2, Drift(L=0.2), SBend(L=6.5, angle=pi/ncell), Drift(L=0.2)])
+end
+sring = Beamline(selements; species_ref=Species("electron"), pc_ref=18e9);
+sring.context.kicks = zeros(ncell);
+sring.context.ks = 0.0;
+
+tws = TwissExpr(sring)
+sorbit = [tws.x[b] for b in sbpms]
+```
+
+There are more BPMs than correctors, so the orbit cannot be zero at every BPM and is made as
+small as possible. The knobs and the expressions to minimize are put into a `MatchProblem` (more
+on it in "Using Other Optimizers" below), and the same problem is matched after every step:
+
+```{code-cell} julia
+sprob = MatchProblem(vary = [@knob(sring.context.kicks)], minimize = sorbit)
+for ks in 0.2:0.2:1.0
+  sring.context.ks = ks
+  res = match!(sprob; final_jacobian = false)
+  println("ks = $ks: Jacobians $(res.jacobians), evaluations $(res.evaluations)")
+end
+```
+
+Each `match!` of the same problem starts from the last Jacobian computed for it. The orbit changes
+little from one step to the next, and so does its Jacobian, so most steps need no new one. A
+match normally ends with a newly computed Jacobian, so that its result is a minimum. With
+`final_jacobian = false` the kept Jacobian may end it, and the result is the minimum according
+to that Jacobian. Matching once more with a new Jacobian shows how close that was:
+
+```{code-cell} julia
+x_kept = value(sorbit)
+maximum(abs, x_kept) # 3.6e-6 m left at the BPMs
+match!(sprob)        # ends with a new Jacobian
+maximum(abs, value(sorbit) - x_kept) # 0.0: it was the minimum already
+```
+
 The orbit response matrix, the change of the orbit at each BPM per kick of each corrector, is a
 matrix of derivatives (`deriv`, see "Values and Derivatives" below), here with respect to the
 entries of `kicks`:
@@ -354,11 +405,19 @@ expression, also in targets. For more, see [Parametric Normal Form](#pnf).
 
 ## Using Other Optimizers
 
-`match!` takes Gauss-Newton steps, which find a nearby solution. With `solver=:levenberg_marquardt`
-it uses the Levenberg-Marquardt method of
+`match!` takes Gauss-Newton steps (`solver=:gn`, the default), which find a nearby solution.
+With `solver=:lm` it uses the Levenberg-Marquardt method of
 [BatchSolve](https://mattsignorelli.github.io/BatchSolve.jl/dev/guide/) instead. Like every such
 method, it can stop at a point that small changes cannot improve, even though a solution exists
 elsewhere. A better starting point, bounds on the knobs, or a global optimizer then help.
+
+Computing the Jacobian costs more than computing the values alone, for many knobs many times
+more. Both methods therefore keep the Jacobian for the next steps as long as each step does about
+as well as it predicts, and compute it anew where a step does clearly worse.
+`reuse_jacobian=false` computes it after every step.
+
+`match!(prob)` and `match!(res)` start from the last Jacobian of the problem, as in the orbit
+correction with the sextupoles turned on in steps above.
 
 For other optimizers, `MatchProblem` provides what the optimization packages of Julia ask for:
 

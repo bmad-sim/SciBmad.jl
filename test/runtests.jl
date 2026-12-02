@@ -822,6 +822,54 @@ using Test
     @test t.q2 ≈ 1.3 atol=1e-8
   end
 
+  @testset "Derivatives at equal tunes and at zero quadrupole strength" begin
+      # The straight-section cell of the ring design tutorial at kd = -kf has q1 = q2 = 0.25
+      # exactly. MatrixKick tracked the defocusing quadrupole rotated by π/2, which coupled the
+      # planes by rounding (5e-15 in the one-turn matrix); at equal tunes that mixed the modes and
+      # dβ1/dkf was 5e16 instead of -3.4005 (central differences, smooth)
+    @elements begin
+      qfs = Quadrupole(L=0.5, Kn1=0.35195746274130874)
+      qds = Quadrupole(L=0.5, Kn1=-0.35195746274130874)
+      ds1 = Drift(L=0.609)
+      ds2 = Drift(L=1.241)
+      dsb = Drift(L=5.855)
+    end
+    sscell = Beamline([qfs, ds1, dsb, ds2, qds, ds1, dsb, ds2]; species_ref=Species("electron"),
+                      pc_ref=17.846262612447e9)
+    tss = twiss(sscell)
+    @test abs(tss.q1 - tss.q2) < 1e-15
+    _, J = value_and_jacobian([TwissExpr(sscell).beta1[1]], [@knob(qfs.Kn1), @knob(qds.Kn1)])
+    b1(kf, kd) = (qfs.Kn1 = kf; qds.Kn1 = kd; β = twiss(sscell; at=[1]).beta1[1];
+                  qfs.Kn1 = 0.35195746274130874; qds.Kn1 = -0.35195746274130874; β)
+    h = 1e-7
+    @test J[1, 1] ≈ (b1(qfs.Kn1 + h, qds.Kn1) - b1(qfs.Kn1 - h, qds.Kn1))/2h rtol=1e-6
+    @test J[1, 2] ≈ (b1(qfs.Kn1, qds.Kn1 + h) - b1(qfs.Kn1, qds.Kn1 - h))/2h rtol=1e-6
+      # Knobs on quadrupoles of zero strength, normal and skew (aborted Julia in GTPSA, sqrt(0))
+    @elements begin
+      qz = Quadrupole(Kn1=0.0, L=0.3)
+      qzs = Quadrupole(Ks1=0.0, L=0.3)
+      qfz = Quadrupole(Kn1=0.36, L=0.5)
+      qdz = Quadrupole(Kn1=-0.36, L=0.5)
+      dz = Drift(L=1.0)
+      bz = SBend(L=1.2, angle=pi/132)
+    end
+    zcell = Beamline([qfz, dz, qz, bz, dz, qdz, qzs, dz, bz, dz]; species_ref=Species("electron"),
+                     pc_ref=18e9)
+    tz = TwissExpr(zcell)
+    for (ele, prop) in ((qz, :Kn1), (qzs, :Ks1))
+      _, J = value_and_jacobian([tz.q1, tz.beta1[1], tz.c12[1]], [Knob(ele, prop)])
+      function f(x)
+        setproperty!(ele, prop, x)
+        t = twiss(zcell; at=[1], cols=["beta1", "c12"])
+        setproperty!(ele, prop, 0.0)
+        return [t.q1, t.beta1[1], t.c12[1]]
+      end
+      fd = (f(1e-6) - f(-1e-6))/2e-6
+      @test J[:, 1] ≈ fd rtol=1e-6 atol=1e-9
+      @test maximum(abs, J[:, 1]) > 0.1 # (each knob changes something)
+    end
+  end
+
   @testset "match!" begin
     @elements begin
       qf = Quadrupole(Kn1=0.36, L=0.5)
@@ -904,6 +952,104 @@ using Test
     @test res.x ≈ x_tunes rtol=1e-7
     undo!(res)
     @test_throws ErrorException match!(vary=[kf], targets=[tw.q1 == 0.2], solver=:newton)
+      # match!(res) continues with the settings of res (also the solver), except those given
+      # (:lm and :gn are short for :levenberg_marquardt and :gauss_newton)
+    res = match!(vary=[kf, kd], targets=[tw.q1 == 0.2, tw.q2 == 0.15], solver=:lm, maxiter=2,
+                 reuse_jacobian=false)
+    @test !res.converged && res.settings.solver == :levenberg_marquardt
+    @test occursin("with Levenberg-Marquardt", sprint(show, res))
+    for (kw, ref) in (((;), (solver=:levenberg_marquardt,)),
+                      ((solver=:gn,), (solver=:gauss_newton,)))
+      setknobs!(res.problem, res.x)
+      a = match!(res; kw...)
+      setknobs!(res.problem, res.x)
+      b = match!(res.problem; ref..., maxiter=2, reuse_jacobian=false)
+      @test all(isequal(getfield(a, f), getfield(b, f))
+                for f in (:status, :iterations, :evaluations, :jacobians, :x, :values, :history))
+      @test a.settings == b.settings
+    end
+    undo!(res)
+      # The Jacobian is kept while the steps do as well as it predicts (default): the same tunes
+      # with fewer Jacobians, with both solvers. Without, one is computed after every step
+    for solver in (:gauss_newton, :levenberg_marquardt)
+      res = match!(vary=[kf, kd]; solver, targets=[tw.q1 == 0.2, tw.q2 == 0.15])
+      undo!(res)
+      full = match!(vary=[kf, kd]; solver, targets=[tw.q1 == 0.2, tw.q2 == 0.15],
+                    reuse_jacobian=false)
+      undo!(full)
+      @test res.converged && full.converged
+      @test res.x ≈ x_tunes rtol=1e-7
+      @test full.x ≈ x_tunes rtol=1e-7
+      @test full.jacobians == full.iterations + 1
+      @test res.jacobians < full.jacobians
+      @test res.jacobians < res.iterations
+      @test occursin("evaluations ($(res.jacobians) with derivatives)", sprint(show, res))
+    end
+      # At a least-squares minimum the trials could only find the rounding of the residuals:
+      # continuing a converged match ends after the Jacobian, without trials
+    lsq = MatchProblem(vary=[kf, kd], minimize=[tw.beta1[1] - 8, tw.beta2[1] - 12,
+                                                tw.alpha1[1] - 0.5])
+    res = match!(lsq)
+    @test res.status == "no further improvement possible"
+    again = match!(lsq; reuse_jacobian=false)
+    @test again.evaluations == 1 && again.iterations == 0 && again.x == res.x
+    undo!(res)
+      # Matching the same problem again and again while the lattice changes slowly (here the
+      # sextupoles turned on in steps in a ring with misaligned quadrupoles): match!(prob) starts from the
+      # last Jacobian of prob. With targets that are met, no new Jacobian is needed; a minimum
+      # (the orbit at the BPMs, more BPMs than correctors) ends with a new one, unless
+      # final_jacobian=false (then it is the minimum according to the kept Jacobian)
+    rels = LatElement[]
+    rbpms = LatElement[]
+    roff = 1e-4 .* [0.8, -1.2, 0.3, 1.5, -0.6, 0.9, -1.1, 0.2, 1.3, -0.4]
+    for i in 1:10
+      b1, b2 = Marker(), Marker()
+      append!(rbpms, [b1, b2])
+      append!(rels, [Quadrupole(Kn1=DefExpr(c -> c.kf), L=0.5, x_offset=roff[i]),
+                     Sextupole(Kn2=DefExpr(c -> 4.0*c.ks), L=0.2),
+                     Multipole(Kn0L=DefExpr(c -> c.kicks[i])), Drift(L=0.2), b1,
+                     SBend(L=6.5, angle=pi/10), Drift(L=0.2),
+                     Quadrupole(Kn1=DefExpr(c -> c.kd), L=0.5),
+                     Sextupole(Kn2=DefExpr(c -> -6.0*c.ks), L=0.2), b2, Drift(L=0.2),
+                     SBend(L=6.5, angle=pi/10), Drift(L=0.2)])
+    end
+    rring = Beamline(rels; species_ref=Species("electron"), pc_ref=18e9)
+    rring.context.kicks = zeros(10)
+    rring.context.kf = 0.36
+    rring.context.kd = -0.36
+    tr = TwissExpr(rring)
+    ks_steps = 0.2:0.2:1.0
+    mktunes() = MatchProblem(vary=[@knob(rring.context.kf), @knob(rring.context.kd)],
+                             targets=[tr.q1 == 2.31, tr.q2 == 2.27])
+    mkorbit() = MatchProblem(vary=[@knob(rring.context.kicks)], minimize=[tr.x[b] for b in rbpms])
+    function run_steps(mk, same; kw...)
+      rring.context.kicks = zeros(10)
+      rring.context.kf = 0.36
+      rring.context.kd = -0.36
+      prob = mk()
+      results = [(rring.context.ks = s; match!(same ? prob : mk(); kw...)) for s in ks_steps]
+      return sum(r.jacobians for r in results), results
+    end
+    nfresh, fresh = run_steps(mktunes, false)
+    nsame, same = run_steps(mktunes, true)
+    @test all(r.converged for r in same)
+    @test nsame < nfresh/3
+    nfresh, fresh = run_steps(mkorbit, false)
+    nsame, same = run_steps(mkorbit, true)
+    nloose, loose = run_steps(mkorbit, true; final_jacobian=false)
+    @test all(r.status == "no further improvement possible" for r in [fresh; same; loose])
+    @test all(isapprox(a.history[end], b.history[end]; rtol=1e-8) for (a, b) in zip(fresh, same))
+    @test all(isapprox(a.history[end], b.history[end]; rtol=1e-8) for (a, b) in zip(fresh, loose))
+      # (the counts at the end of a converged match depend on rounding, and so on the hardware:
+      # 3 of 13 on arm64 and x86-64 under Rosetta, 6 of 12 on the Windows CI runner; without the
+      # cache arm64 needs 6, so the cache itself is checked with the tunes above)
+    @test nloose < 2nfresh/3
+      # (Levenberg-Marquardt: the same, with BatchSolve's initial Jacobian and final_jac)
+    nfresh, fresh = run_steps(mkorbit, false; solver=:levenberg_marquardt)
+    nloose, loose = run_steps(mkorbit, true; solver=:levenberg_marquardt, final_jacobian=false)
+    @test all(isapprox(a.history[end], b.history[end]; rtol=1e-8) for (a, b) in zip(fresh, loose))
+    @test nloose <= nfresh # (6 of 11 on arm64, 9 and 10 of 12 on the x86-64 CI runners)
+    rring.context.ks = 0.0
       # minimize
     res = match!(vary=[kf, kd], minimize=[tw.beta1[1] - 8, tw.beta2[1] - 12])
     t = twiss(cell; at=[1])
@@ -1186,8 +1332,9 @@ using Test
       # The display in the REPL shows as many knobs as fit, print shows all of them
     vring.context.c = zeros(40)
     prob = MatchProblem(vary=[@knob(vring.context.c)], targets=[tv.q1 == 0.07])
-    r = SciBmad.MatchResult(prob, true, "all targets met", 0, 1, 0.0, zeros(40), zeros(40),
-                            [0.07], [0.0])
+    r = SciBmad.MatchResult(prob, true, "all targets met", 0, 1, 1, 0.0, zeros(40), zeros(40),
+                            [0.07], [0.0], (solver=:gauss_newton, maxiter=50, rcond=1e-10,
+                                            reuse_jacobian=true, final_jacobian=true))
     full = sprint(print, r)
     short = sprint(show, MIME"text/plain"(), r; context=(:limit=>true, :displaysize=>(20, 80)))
     @test occursin("c[40]", full) && !occursin("more", full)
@@ -1803,6 +1950,29 @@ using Test
     @test isapprox(co.v0[1,6], 0.0; atol=1e-12)
   end
 
+  @testset "Closed orbit: the coasting check's evaluation is Newton's first" begin
+      # From the zero guess for one particle, find_closed_orbit gives Newton the residual and
+      # Jacobian the coasting-beam check computed (the transverse block for a coasting beam):
+      # the same result as with coasting_beam given, where Newton evaluates them itself
+    @elements begin
+      cqf = Quadrupole(Kn1=0.36, L=0.5)
+      cd = Drift(L=1.2)
+      cqd = Quadrupole(Kn1=-0.36, L=0.5)
+      cb = SBend(L=1.0, angle=pi/20)
+      ck = HKicker(Kn0L=1e-5)
+      ccav = RFCavity(L=0.3, voltage=1e6, harmon=20, zero_phase=PhaseRef.AboveTransition)
+    end
+    cring = Beamline([repeat([cqf, cd, cb, cd, cqd, cd, cb, cd], 20); ck; ccav];
+                     species_ref=Species("electron"), E_ref=1e9)
+    for rf_on in (true, false)
+      a = find_closed_orbit(cring; rf_on)
+      b = find_closed_orbit(cring; rf_on, coasting_beam=a.coasting_beam)
+      @test a.coasting_beam == !rf_on
+      @test a.v0 == b.v0 && a.sol.jac == b.sol.jac && a.sol.iters == b.sol.iters
+      @test maximum(abs, a.v0) > 1e-6 # (the kick makes an orbit)
+    end
+  end
+
   @testset "Closed orbit with batched lengths and energies" begin
     # Each entry of a batched length or reference energy gives the closed orbit of the lattice with
     # that value (the kick is unnormalized, so its angle depends on the energy), coasting and 6D
@@ -1863,5 +2033,79 @@ using Test
     @test isempty(out)
     @test_throws ErrorException dynamic_aperture(ring(BatchParam([40.0, 0.0])); kw..., n_theta=3,
                                                  deltas=[0.0])
+  end
+
+  @testset "batch_dynamic_aperture" begin
+    # Versions of a ring (values of context variables) tracked as one bunch, coasting and 6D.
+    # Versions with other sextupole strengths have the beam sizes of the ring as called: what
+    # dynamic_aperture gives for each, to rounding (the beam sizes from twiss depend on the
+    # sextupole strengths in the last bits, in 6D sig_x 1.1736234823131933e-4 for Kn2 = 30 and
+    # 1.1736234823131919e-4 for Kn2 = 55). Versions with other optics and closed orbits: the
+    # first particle lost along each angle, checked against tracking their grids (with the beam
+    # sizes of the ring as called) with track; without a closed orbit, zero columns. Reversing
+    # the versions reverses the result; the context is restored
+    function ring(rf)
+      els = [Quadrupole(Kn1=DefExpr(c -> c.kf), L=0.5), Sextupole(Kn2=DefExpr(c -> c.ks), L=0.2),
+             SBend(L=1.2, angle=pi/132), Drift(L=0.1), Quadrupole(Kn1=-0.36, L=0.5),
+             Sextupole(Kn2=DefExpr(c -> -c.ks), L=0.2), SBend(L=1.2, angle=pi/132),
+             Drift(L=0.1), Multipole(Kn0L=DefExpr(c -> c.kick))]
+      rf && push!(els, RFCavity(L=0.1, voltage=2e6, harmon=1, zero_phase=PhaseRef.AboveTransition))
+      bl = Beamline(els; species_ref=Species("electron"), pc_ref=18e9)
+      bl.context.kf = 0.36
+      bl.context.ks = 40.0
+      bl.context.kick = 0.0
+      return bl
+    end
+    kw = (; n_turns=50, emit_1=1e-9, emit_2=1e-10, n_r=6, n_theta=5, max_sig_x=1e3,
+          max_sig_y=1e3, deltas=[0.0, 2e-3], verbose=false)
+    rs = range(0, 1, length=6)[2:end]
+    for rf in (false, true)
+      bl = ring(rf)
+      X = [30.0; 40.0; 55.0;;] # (rows: versions, columns: variables)
+      x, y = batch_dynamic_aperture(bl, [:ks], X; kw...)
+      @test size(x) == size(y) == (3, 5, 2) && any(isinf, x) && any(isfinite, x)
+      @test x[1, :, :] != x[3, :, :]
+      for c in 1:3
+        xs, ys = withvalues(bl.context; ks=X[c]) do
+          dynamic_aperture(bl; kw...)
+        end
+        @test xs ≈ x[c, :, :] && ys ≈ y[c, :, :]
+      end
+      xr, yr = batch_dynamic_aperture(bl, [:ks], reverse(X; dims=1); kw...)
+      @test isequal(xr, reverse(x; dims=1)) && isequal(yr, reverse(y; dims=1))
+      @test bl.context.ks == 40.0
+      x32, y32 = batch_dynamic_aperture(bl, [:ks], X; kw..., coordinates_number_type=Float32)
+      @test x32 ≈ x && y32 ≈ y
+
+      X = [0.36  0.0;
+           0.37  2e-5;
+           0.35 -1e-5;
+           0.36  0.3] # (no closed orbit with a kick of 0.3)
+      x, y = batch_dynamic_aperture(bl, [:kf, :kick], X; kw...)
+      @test iszero(x[4, :, :]) && iszero(y[4, :, :])
+      @test bl.context.kf == 0.36 && bl.context.kick == 0.0
+      E = twiss(bl; at=[1], cols=["E1", "E2"], rf_on=rf)
+      sx = sqrt(E.E1[1][1,1]*1e-9 + E.E2[1][1,1]*1e-10)
+      sy = sqrt(E.E1[1][3,3]*1e-9 + E.E2[1][3,3]*1e-10)
+      for c in 1:3
+        withvalues(bl.context; kf=X[c, 1], kick=X[c, 2]) do
+          v0 = [zeros(2, 5) kw.deltas]
+          co = rf ? find_closed_orbit(bl).v0 .+ v0 :
+                    find_closed_orbit(bl; v0, coasting_beam=true, rf_on=false).v0
+          for i in 1:2, (j, θ) in enumerate(range(0, pi, length=5))
+            v = reduce(vcat, [co[i:i, :] .+ [1e3*r*cos(θ)*sx 0 1e3*r*sin(θ)*sy 0 0 0]
+                              for r in rs])
+            k = findfirst(!=(BeamTracking.STATE_ALIVE), track(bl; v0=v, n_turns=50).state[turn=50])
+            @test isnothing(k) ? (x[c, j, i] == y[c, j, i] == Inf) :
+                  (x[c, j, i] ≈ 1e3*rs[k]*cos(θ) && y[c, j, i] ≈ 1e3*rs[k]*sin(θ))
+          end
+        end
+      end
+    end
+    @test_throws "one column for each" batch_dynamic_aperture(ring(false), [:ks, :kf],
+                                                                [40.0; 30.0;;]; kw...)
+    bl = ring(false)
+    bl.context.kf = BatchParam([0.36, 0.37])
+    @test_throws "other BatchParams" batch_dynamic_aperture(bl, [:ks], [40.0; 30.0;;]; kw...)
   end
 end

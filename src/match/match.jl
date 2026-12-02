@@ -93,6 +93,9 @@ These functions leave the knobs at `x`.
 The sum of the squared residuals is what is minimized, so targets and expressions to minimize
 are balanced against each other when they cannot all vanish. Larger target weights (or a smaller
 `minimize_weight`) hold the targets more tightly.
+
+A `MatchProblem` keeps the last Jacobian that `match!` computed for it, so that the next
+`match!(prob)` (with its default `reuse_jacobian=true`) starts from it.
 """
 struct MatchProblem
   knobs::Vector{Knob}
@@ -100,13 +103,17 @@ struct MatchProblem
   minimize::Vector{Any}
   minimize_weight::Float64
   exprs::Vector{Any} # of the targets, then minimize
+  # The last Jacobian of the residuals match! computed, the first one of the next match! of this
+  # problem with reuse_jacobian
+  jacobian::Base.RefValue{Union{Nothing,Matrix{Float64}}}
 end
 function MatchProblem(; vary, targets=Target[], minimize=LatticeExpr[], minimize_weight=1)
   ts = _flatten_targets!(Target[], targets)
   mins = _flatten_exprs(minimize)
   isempty(ts) && isempty(mins) && error("Nothing to match: give `targets` and/or `minimize`")
   return MatchProblem(_knobs(vary), ts, mins, minimize_weight,
-                      Any[(t.expr for t in ts)..., mins...])
+                      Any[(t.expr for t in ts)..., mins...],
+                      Ref{Union{Nothing,Matrix{Float64}}}(nothing))
 end
 
 function Base.getproperty(prob::MatchProblem, key::Symbol)
@@ -173,10 +180,13 @@ end
 """
     MatchResult
 
-The result of [`match!`](@ref): `converged` (all targets met), `status`, `iterations`, the knob
-values before and after (`x0`, `x`), the values of the target expressions (`values`), the sum of
-squared residuals after each iteration (`history`), and the `problem`. `undo!(res)` sets the knobs
-back to `x0`; `match!(res; kwargs...)` continues.
+The result of [`match!`](@ref): `converged` (all targets met), `status`, `iterations`, the
+number of `evaluations` of the targets and how many of them with the Jacobian (`jacobians`), the
+time taken (`elapsed`, in seconds), the knob values before and after (`x0`, `x`), the values of
+the target expressions (`values`), the sum of squared residuals after each iteration (`history`),
+the `problem`, and the `settings` of the match (`solver`, `maxiter`, `rcond`, `reuse_jacobian`,
+`final_jacobian`). `undo!(res)` sets the knobs back to `x0`; `match!(res; kwargs...)` continues
+with the same settings, except those given in `kwargs`.
 """
 struct MatchResult
   problem::MatchProblem
@@ -184,11 +194,13 @@ struct MatchResult
   status::String
   iterations::Int
   evaluations::Int
+  jacobians::Int
   elapsed::Float64
   x0::Vector{Float64}
   x::Vector{Float64}
   values::Vector{Float64}
   history::Vector{Float64}
+  settings::NamedTuple
 end
 
 """
@@ -211,8 +223,11 @@ function Base.show(io::IO, ::MIME"text/plain", res::MatchResult)
 end
 function _show_result(io::IO, res::MatchResult, maxrows)
   prob = res.problem
-  println(io, res.converged ? "Match converged" : "Match NOT converged", " (", res.status, "): ",
-          res.iterations, " iterations, ", res.evaluations, " evaluations, ",
+  solver = res.settings.solver == :gauss_newton ? "Gauss-Newton" : "Levenberg-Marquardt"
+  println(io, res.converged ? "Match converged" : "Match NOT converged", " (", res.status,
+          ") with ", solver, ": ",
+          res.iterations, " iterations, ", res.evaluations, " evaluations (", res.jacobians,
+          " with derivatives), ",
           round(res.elapsed; sigdigits=3), " s")
   nt = length(prob.targets)
   if nt > 0
@@ -240,6 +255,13 @@ function _print_table(io, header, rows, maxrows)
   length(rows) > maxrows && println(io, " … ", length(rows) - maxrows, " more")
   return
 end
+
+# With reuse_jacobian, a Jacobian is kept after a step that achieved at least this fraction of the
+# reduction of the sum of squares that it predicted (for as many targets as knobs, the residuals
+# then fell by at least √10). Measured on the 29 matches of the test problems, `optimize.md` and
+# the ring design tutorial: 0.9 took the least time (0.5 and 0.75: long tails of steps that each
+# reduce the residuals only a little)
+const _REUSE_RATIO = 0.9
 
 """
     match!(; vary, targets=[], minimize=[], kwargs...) -> MatchResult
@@ -270,6 +292,11 @@ Gauss-Newton step from the singular value decomposition of the Jacobian: the sma
 the knobs that meets the targets to first order. Steps that do not reduce the residuals, or where
 the lattice has no solution (e.g. it is unstable), are rejected and shorter or damped ones taken,
 so there may be fewer, as many, or more targets than knobs.
+The Jacobian costs more than the values alone (for many knobs, many times more), so it is kept
+for the next steps as long as each step reduces the residuals about as much as it predicts.
+Where a step does clearly worse, the Jacobian is computed anew. Only a newly computed Jacobian,
+not a kept one, can end the match with "no further improvement possible" (see
+`final_jacobian`).
 Knobs stay within their bounds and step limits, and `<=` and `>=` targets only count while they
 are violated. Like every such method it finds a nearby solution: targets of very different size
 (a tune and a beta function) should get `weight`s that make their residuals comparable. To use
@@ -278,21 +305,38 @@ another optimizer, see [`MatchProblem`](@ref).
 ## Keyword arguments
 - `maxiter`: Maximum number of iterations, default is `50`
 - `verbose`: If `true`, prints the progress of the solver at each iteration. Default is `false`
-- `solver`: `:gauss_newton` (default): Gauss-Newton steps from the singular value
+- `solver`: `:gn` (default, or `:gauss_newton`): Gauss-Newton steps from the singular value
     decomposition of the Jacobian (their halves, quarters and eighths, then damped steps, where a
-    step does not reduce the residuals), or `:levenberg_marquardt`: the Levenberg-Marquardt
-    method of `BatchSolve` (`BatchSolve.levenberg_marquardt!`)
-- `rcond`: For `solver=:gauss_newton`, singular values of the Jacobian below `rcond` times the
+    step does not reduce the residuals), or `:lm` (or `:levenberg_marquardt`): the
+    Levenberg-Marquardt method of `BatchSolve` (`BatchSolve.levenberg_marquardt!`)
+- `rcond`: For `solver=:gn`, singular values of the Jacobian below `rcond` times the
     largest are ignored (knob combinations the targets do not respond to). Default is `1e-10`
+- `reuse_jacobian`: If `true` (default), the Jacobian (with its singular value decomposition)
+    is kept for the next steps while they do about as well as it predicts (with
+    `:lm`, `reuse_jac` of `BatchSolve.levenberg_marquardt!`). If `false`, it is
+    computed after every step. Every step counts as an iteration, so with `true` a match may
+    take more iterations, but fewer Jacobians. `match!(prob)` and `match!(res)` also start from
+    the last Jacobian of the same problem (e.g. when correcting the orbit after every step of a
+    slow change of the lattice)
+- `final_jacobian`: If `true` (default), only a newly computed Jacobian ends the match with "no
+    further improvement possible": the result is a minimum of the sum of squares. If `false`, a
+    kept Jacobian may end it too, which saves the last Jacobian; the result is
+    then the minimum according to that Jacobian, off from the true one by about the change of
+    the Jacobian since it was computed
 
-Returns a [`MatchResult`](@ref). `match!(res)` continues the match from the current lattice.
+Returns a [`MatchResult`](@ref). `match!(res)` continues the match from the current lattice,
+with the keyword arguments of the match that returned `res` (except `verbose`) unless given.
 """
 function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
-                solver::Symbol=:gauss_newton, rcond::Real=1e-10)
+                solver::Symbol=:gn, rcond::Real=1e-10, reuse_jacobian::Bool=true,
+                final_jacobian::Bool=true)
+  solver = get((gn=:gauss_newton, lm=:levenberg_marquardt), solver, solver)
+  settings = (; solver, maxiter, rcond, reuse_jacobian, final_jacobian)
   if solver == :levenberg_marquardt
-    return _match_levenberg_marquardt!(prob, maxiter, verbose)
+    return _match_levenberg_marquardt!(prob, maxiter, verbose, reuse_jacobian, final_jacobian,
+                                       settings)
   elseif solver != :gauss_newton
-    error("Unknown solver $(repr(solver)): use :levenberg_marquardt or :gauss_newton")
+    error("Unknown solver $(repr(solver)): use :gn (:gauss_newton) or :lm (:levenberg_marquardt)")
   end
   t_start = time()
   knobs = prob.knobs
@@ -302,18 +346,22 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
   x0 = prob.x
   all(lower .<= x0 .<= upper) || error("A knob starts outside of its bounds")
   x = copy(x0)
+  # (with reuse_jacobian, start with the Jacobian of the last match! of this problem, if any)
+  cached = reuse_jacobian ? getfield(prob, :jacobian)[] : nothing
   vals, J = try
-    _evaluate(prob.exprs, knobs, true)
+    _evaluate(prob.exprs, knobs, isnothing(cached))
   catch err
     err isa InterruptException && rethrow()
     error("match!: the targets cannot be computed at the starting values of the knobs (",
           sprint(showerror, err), "). Start from a lattice that has a solution.")
   end
   evaluations = 1
+  jacobians = isnothing(cached) ? 1 : 0
   met(v) = all(abs(v[i] - clamp(v[i], t.lower, t.upper)) <= t.tol
                for (i, t) in enumerate(prob.targets))
   raw = copy(vals)
   r, J = _residuals!(prob, vals, J)
+  isnothing(cached) || (J = cached)
   f = sum(abs2, r)
   history = Float64[f]
   status = "maximum number of iterations"
@@ -321,6 +369,13 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
   lambda = -1.0 # Levenberg-Marquardt damping (set from the first Jacobian) and its growth factor
   nu = 2.0
   gauss_newton = true
+  # With reuse_jacobian, J is kept after a step that does about as well as it predicted, and is
+  # then the Jacobian of an earlier point (not fresh); else it is computed (needjac) here. Only a
+  # fresh one ends the match (except as allowed by final_jacobian=false)
+  fresh = isnothing(cached)
+  needjac = false
+  local F # the singular value decomposition of J[:, Ffree], kept with J
+  Fjac, Ffree = nothing, Int[]
   verbose && println("match!: iteration 0, sum of squared residuals ", f)
   while true
     if nt > 0 && met(raw) && isempty(prob.minimize)
@@ -329,24 +384,48 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
     elseif iterations == maxiter
       break
     end
+    if needjac
+      vals, J = _evaluate(prob.exprs, knobs, true)
+      evaluations += 1
+      jacobians += 1
+      raw = copy(vals)
+      r, J = _residuals!(prob, vals, J)
+      fresh, needjac = true, false
+    end
     # Knobs at a bound that the step would push outside stay there
     g = J'*r
     free = [k for k in eachindex(x) if !((x[k] <= lower[k] && g[k] > 0) ||
                                          (x[k] >= upper[k] && g[k] < 0))]
     stalled = nt > 0 && met(raw) ? "all targets met" : "no further improvement possible"
     if isempty(free) || norm(view(g, free)) <= 1e-13*(norm(J)*norm(r) + floatmin())
+      # (an earlier point's gradient is not the one here)
+      fresh || !final_jacobian || (needjac = true; continue)
       status = stalled
       break
     end
-    F = svd(J[:, free])
+    if J !== Fjac || free != Ffree
+      F, Fjac, Ffree = svd(J[:, free]), J, free
+    end
     c = F.U'*r
+    # The reduction the linear model predicts for the Gauss-Newton step, the most any trial can
+    # predict. At the level of the stop for a small improvement (below), trials only measure the
+    # rounding of the residuals: end, or first compute the Jacobian here
+    if sum(abs2(c[k]) for k in eachindex(F.S) if F.S[k] > rcond*F.S[1] && F.S[k] > 0; init=0.0) <=
+       1e-13*f
+      fresh || !final_jacobian || (needjac = true; continue)
+      status = stalled
+      break
+    end
     lambda < 0 && (lambda = 1e-6*F.S[1]^2)
     accepted = false
     xt, rt, Jt, rawt, ft = x, r, J, raw, f
+    rho = 0.0
     # Trials (kind 0: the Gauss-Newton step; < 0: that fraction of it; NaN: a Levenberg-Marquardt
     # step, shorter and turned towards steepest descent as the damping grows). The Gauss-Newton
-    # step and its first fractions come first while they keep being accepted, else last
-    kinds = gauss_newton ? [0.0; -0.5; -0.25; -0.125; fill(NaN, 40)] :
+    # step and its first fractions come first while they keep being accepted, else last. With
+    # the Jacobian of an earlier point only the Gauss-Newton step is tried
+    kinds = !fresh ? [0.0] :
+            gauss_newton ? [0.0; -0.5; -0.25; -0.125; fill(NaN, 40)] :
                            [fill(NaN, 40); -(0.5 .^ (0:12))]
     for (trial, kind) in enumerate(kinds)
       isinf(kind) && continue
@@ -365,9 +444,11 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
       predicted = f - sum(abs2, r .+ J*(xt .- x)) # reduction if the residuals were linear
       try
         setknobs!(prob, xt)
-        # (the first trial is usually accepted: compute its Jacobian with it)
-        vt, Jt = _evaluate(prob.exprs, knobs, trial == 1)
+        # (the first trial is usually accepted: compute its Jacobian with it, unless it is
+        # reused)
+        vt, Jt = _evaluate(prob.exprs, knobs, trial == 1 && !reuse_jacobian)
         evaluations += 1
+        isnothing(Jt) || (jacobians += 1)
         rawt = copy(vt)
         rt, Jt = _residuals!(prob, vt, Jt)
         ft = sum(abs2, rt)
@@ -376,9 +457,9 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
         ft = Inf
       end
       if ft < f
+        rho = predicted > 0 ? (f - ft)/predicted : 0.0
         if isnan(kind)
           # (Nielsen's update: less damping the better the linear prediction was)
-          rho = predicted > 0 ? (f - ft)/predicted : 0.0
           lambda *= max(1/3, 1 - (2*rho - 1)^3)
           nu = 2.0
           gauss_newton = rho > 0.75
@@ -404,12 +485,21 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
     end
     if !accepted
       setknobs!(prob, x)
+      fresh || (needjac = true; continue) # (try again with the Jacobian at x)
       status = stalled
       break
     end
-    if isnothing(Jt)
+    stepfresh = fresh
+    if reuse_jacobian
+      # The Jacobian is kept unless the step achieved less than _REUSE_RATIO of the reduction it
+      # predicted
+      Jt = J
+      fresh = false
+      needjac = rho < _REUSE_RATIO
+    elseif isnothing(Jt)
       vt, Jt = _evaluate(prob.exprs, knobs, true)
       evaluations += 1
+      jacobians += 1
       rawt = copy(vt)
       rt, Jt = _residuals!(prob, vt, Jt)
     end
@@ -418,21 +508,27 @@ function match!(prob::MatchProblem; maxiter::Integer=50, verbose::Bool=false,
     iterations += 1
     push!(history, f)
     verbose && println("match!: iteration ", iterations, ", sum of squared residuals ", f,
-                       ", damping ", lambda)
+                       ", damping ", lambda, stepfresh ? "" : ", Jacobian of an earlier point")
     if small && !(nt > 0 && met(raw) && isempty(prob.minimize))
+      # (the step may be small because of the Jacobian)
+      stepfresh || !final_jacobian || (needjac = true; continue)
       status = nt > 0 && met(raw) ? "all targets met" : "no further improvement possible"
       break
     end
   end
   converged = nt > 0 ? met(raw) : status == "no further improvement possible"
-  return MatchResult(prob, converged, status, iterations, evaluations, time() - t_start, x0, x,
-                     raw, history)
+  getfield(prob, :jacobian)[] = J
+  return MatchResult(prob, converged, status, iterations, evaluations, jacobians,
+                     time() - t_start, x0, x, raw, history, settings)
 end
 
 # match! with the Levenberg-Marquardt method of BatchSolve. The residuals and their Jacobian come
-# from one evaluation, so the Jacobian is taken at the trial points (trial_jac); an evaluation
-# that fails (e.g. an unstable lattice) is a non-finite residual, which rejects the step
-function _match_levenberg_marquardt!(prob::MatchProblem, maxiter, verbose)
+# from one evaluation, so the Jacobian is taken at the trial points (trial_jac), unless it is
+# reused (reuse_jac: only the residuals at the trial points; the last Jacobian of the problem is
+# the first one, as a kept one); an evaluation that fails (e.g. an unstable lattice) is a
+# non-finite residual, which rejects the step
+function _match_levenberg_marquardt!(prob::MatchProblem, maxiter, verbose, reuse_jacobian,
+                                     final_jacobian, settings)
   t_start = time()
   knobs = prob.knobs
   x0 = prob.x
@@ -440,11 +536,13 @@ function _match_levenberg_marquardt!(prob::MatchProblem, maxiter, verbose)
   all(lower .<= x0 .<= upper) || error("A knob starts outside of its bounds")
   maxstep = Float64[k.step for k in knobs]
   evaluations = Ref(0)
+  jacobians = Ref(0)
   history = Float64[]
   seen_x = Vector{Float64}[] # the last points evaluated and the values of the expressions there
   seen_vals = Vector{Float64}[]
   function evaluate!(y, J, x)
     evaluations[] += 1
+    isnothing(J) || (jacobians[] += 1)
     try
       setknobs!(prob, x)
       vals, Jx = _evaluate(prob.exprs, knobs, !isnothing(J))
@@ -474,8 +572,16 @@ function _match_levenberg_marquardt!(prob::MatchProblem, maxiter, verbose)
   # else at a point that small steps do not improve
   abstol = minimum((t.tol*t.weight for t in prob.targets); init=Inf)
   abstol = isempty(prob.minimize) && isfinite(abstol) ? abstol : 0.0
+  cached = reuse_jacobian ? getfield(prob, :jacobian)[] : nothing
+  initial = nothing
+  if !isnothing(cached)
+    evaluate!(y, nothing, x0)
+    initial = (copy(y), cached)
+  end
   sol = BatchSolve.levenberg_marquardt!((y, x) -> evaluate!(y, nothing, x), evaluate!, y, jac,
-          copy(x0); maxiter, verbose, abstol, reltol=1e-12, gradtol=1e-9, trial_jac=true,
+          copy(x0); maxiter, verbose, abstol, reltol=1e-12, gradtol=1e-9,
+          trial_jac=!reuse_jacobian, reuse_jac=reuse_jacobian, reuse_ratio=_REUSE_RATIO,
+          final_jac=final_jacobian, initial, initial_fresh=false,
           lower=any(isfinite, lower) ? lower : nothing, upper=any(isfinite, upper) ? upper : nothing,
           maxstep=any(isfinite, maxstep) ? maxstep : nothing)
   x = sol.u
@@ -493,8 +599,9 @@ function _match_levenberg_marquardt!(prob::MatchProblem, maxiter, verbose)
     status = "no further improvement possible"
   end
   converged = nt > 0 ? met : sol.retcode == RETCODE_SUCCESS
-  return MatchResult(prob, converged, status, sol.iters, evaluations[], time() - t_start, x0, x,
-                     raw, history)
+  all(isfinite, sol.jac) && (getfield(prob, :jacobian)[] = copy(sol.jac))
+  return MatchResult(prob, converged, status, sol.iters, evaluations[], jacobians[],
+                     time() - t_start, x0, x, raw, history, settings)
 end
 
 function match!(; vary, targets=Target[], minimize=LatticeExpr[], minimize_weight=1,
@@ -509,4 +616,4 @@ function match!(bl::Beamline; vary, targets=Target[], minimize=LatticeExpr[],
   return match!(MatchProblem(; vary, targets, minimize, minimize_weight); kwargs...)
 end
 match!(targets::Function, bl::Beamline; kwargs...) = match!(bl; targets, kwargs...)
-match!(res::MatchResult; kwargs...) = match!(res.problem; kwargs...)
+match!(res::MatchResult; kwargs...) = match!(res.problem; merge(res.settings, values(kwargs))...)
