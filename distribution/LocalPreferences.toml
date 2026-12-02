@@ -1,0 +1,10 @@
+[AppBundler]
+app_summary = "Julia Distribution for Accelerator Physics Simulation"
+windowed = false
+overwrite_target = true
+selfsign = true
+
+[AppBundler.juliaimg]
+mainless = true
+incremental = true
+precompile = true
