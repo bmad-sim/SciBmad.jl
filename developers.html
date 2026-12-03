@@ -849,11 +849,11 @@ and makes a GitHub release. The tag starts <code class="docutils literal notrans
 <ul class="simple">
 <li><p>checks that the versions of step 1 all equal the tag (otherwise nothing is built),</p></li>
 <li><p>builds the distribution with this SciBmad on five platforms (about an hour each),</p></li>
-<li><p>publishes it to the <code class="docutils literal notranslate"><span class="pre">bmad-sim</span></code> channel on <a class="reference external" href="http://anaconda.org">anaconda.org</a>, deleting releases older than the
+<li><p>publishes it to the <code class="docutils literal notranslate"><span class="pre">scibmad-forge</span></code> channel on <a class="reference external" href="http://anaconda.org">anaconda.org</a>, deleting releases older than the
 previous one (the channel has room for two),</p></li>
 <li><p>attaches its packages to the GitHub release, where every release stays downloadable, with
 the index that <code class="docutils literal notranslate"><span class="pre">pip</span></code> installations of <code class="docutils literal notranslate"><span class="pre">scibmad</span></code> use to download the distribution,</p></li>
-<li><p>publishes <code class="docutils literal notranslate"><span class="pre">pyscibmad</span></code> to PyPI and to the <code class="docutils literal notranslate"><span class="pre">bmad-sim</span></code> channel.</p></li>
+<li><p>publishes <code class="docutils literal notranslate"><span class="pre">pyscibmad</span></code> to PyPI and to the <code class="docutils literal notranslate"><span class="pre">scibmad-forge</span></code> channel.</p></li>
 </ul>
 </li>
 </ol>
@@ -863,8 +863,8 @@ on the release tag with a higher <code class="docutils literal notranslate"><spa
 <a class="reference external" href="https://github.com/bmad-sim/SciBmad/blob/main/distribution/README.md">README</a>).</p>
 <p>Releasing a fix of the Python package alone, without a new SciBmad version, is not set up yet.</p>
 <p>The workflow needs the repository secret <code class="docutils literal notranslate"><span class="pre">ANACONDA_API_TOKEN</span></code> (an organization token of
-<code class="docutils literal notranslate"><span class="pre">bmad-sim</span></code> on <a class="reference external" href="http://anaconda.org">anaconda.org</a> with write access), and PyPI must list <code class="docutils literal notranslate"><span class="pre">Release.yml</span></code> of this repository
-with the environment <code class="docutils literal notranslate"><span class="pre">pypi</span></code> as a trusted publisher of <code class="docutils literal notranslate"><span class="pre">pyscibmad</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">scibmad-forge</span></code> on <a class="reference external" href="http://anaconda.org">anaconda.org</a> with write access), and PyPI must list <code class="docutils literal notranslate"><span class="pre">Release.yml</span></code> of this
+repository with the environment <code class="docutils literal notranslate"><span class="pre">pypi</span></code> as a trusted publisher of <code class="docutils literal notranslate"><span class="pre">pyscibmad</span></code>.</p>
 </section>
 </section>
 

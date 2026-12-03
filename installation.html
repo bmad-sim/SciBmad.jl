@@ -502,7 +502,7 @@ resources might be helpful:</p>
 </ul>
 <p>A SciBmad distribution is a precompiled Julia executable that comes with SciBmad as well as a large number of other useful packages, including those for plotting, optimization, automatic differentiation, statistics, etc. Because it is precompiled, it is ready-to-go out of the box.</p>
 <p>The latest SciBmad distribution can be installed with <a class="reference external" href="https://conda-forge.org/download/">Conda</a>, using the command</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">conda</span> <span class="n">install</span> <span class="o">-</span><span class="n">c</span> <span class="n">bmad</span><span class="o">-</span><span class="n">sim</span> <span class="n">scibmad</span> 
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">conda</span> <span class="n">install</span> <span class="o">-</span><span class="n">c</span> <span class="n">scibmad</span><span class="o">-</span><span class="n">forge</span> <span class="n">scibmad</span> 
 </pre></div>
 </div>
 <p>Once installed, simply run <code class="docutils literal notranslate"><span class="pre">scibmad</span></code>, which will open the Julia executable:</p>
@@ -512,7 +512,7 @@ resources might be helpful:</p>
 <span class="go">  (_)     | (_) (_)    |</span>
 <span class="go">   _ _   _| |_  __ _   |  Type "?" for help, "]?" for Pkg help.</span>
 <span class="go">  | | | | | | |/ _` |  |</span>
-<span class="go">  | | |_| | | | (_| |  |  Version 1.12.7 (2026-08-15)</span>
+<span class="go">  | | |_| | | | (_| |  |  Version 1.13.4 (2026-11-13)</span>
 <span class="go"> _/ |\__'_|_|_|\__'_|  |  Official https://julialang.org release</span>
 <span class="go">|__/                   |</span>
 
@@ -528,7 +528,7 @@ resources might be helpful:</p>
 <div class="docutils">
 <p class="rubric" id="updating-scibmad">Updating SciBmad</p>
 <p>SciBmad can be updated using the usual machinery of <code class="docutils literal notranslate"><span class="pre">conda</span></code>:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">conda</span> <span class="n">update</span> <span class="o">-</span><span class="n">c</span> <span class="n">bmad</span><span class="o">-</span><span class="n">sim</span> <span class="n">scibmad</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">conda</span> <span class="n">update</span> <span class="o">-</span><span class="n">c</span> <span class="n">scibmad</span><span class="o">-</span><span class="n">forge</span> <span class="n">scibmad</span>
 </pre></div>
 </div>
 </div>
@@ -537,10 +537,10 @@ resources might be helpful:</p>
 <p><a class="reference external" href="https://jupyterlab.readthedocs.io/en/stable/index.html">JupyterLab</a> is a widely used computational notebook authoring and editing environment, and may be a helpful companion when using SciBmad. Installation instructions for JupyterLab can be found <a class="reference external" href="https://jupyterlab.readthedocs.io/en/stable/getting_started/installation.html">here</a>.</p>
 <p>To install a Jupyter kernel for the SciBmad distribution, open Julia using <code class="docutils literal notranslate"><span class="pre">scibmad</span></code> and run</p>
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="k">using</span><span class="w"> </span><span class="n">IJulia</span>
-<span class="n">installkernel</span><span class="p">(</span><span class="s">"SciBmad Distribution"</span><span class="p">,</span><span class="w"> </span><span class="s">"--threads=auto"</span><span class="p">,</span><span class="w"> </span><span class="n">displayname</span><span class="o">=</span><span class="s">"SciBmad Distribution"</span><span class="p">,</span><span class="w"> </span><span class="n">specname</span><span class="o">=</span><span class="s">"scibmad-distribution"</span><span class="p">,)</span>
+<span class="n">installkernel</span><span class="p">(</span><span class="s">"SciBmad"</span><span class="p">,</span><span class="w"> </span><span class="s">"--threads=auto"</span><span class="p">,</span><span class="w"> </span><span class="n">displayname</span><span class="o">=</span><span class="s">"SciBmad"</span><span class="p">,</span><span class="w"> </span><span class="n">specname</span><span class="o">=</span><span class="s">"scibmad"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>Then when Jupyter is opened, the SciBmad Distribution kernel will appear as an option.</p>
+<p>Then when Jupyter is opened, the SciBmad kernel will appear as an option.</p>
 </section>
 <section id="adding-other-packages">
 <h2>Adding Other Packages<a class="headerlink" href="#adding-other-packages" title="Link to this heading">¶</a></h2>
@@ -548,7 +548,7 @@ resources might be helpful:</p>
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="k">import</span><span class="w"> </span><span class="n">Pkg</span><span class="p">;</span><span class="w"> </span><span class="n">Pkg</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s">"Cxx"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>You can suggest packages to be included in the SciBmad distribution by submitting an issue on Github <a class="reference external" href="https://github.com/bmad-sim/SciBmad-Distribution/issues">here</a>.</p>
+<p>You can suggest packages to be included in the SciBmad distribution by submitting an issue on Github <a class="reference external" href="https://github.com/bmad-sim/SciBmad/issues">here</a>.</p>
 </section>
 <section id="adding-gpu-support">
 <h2>Adding GPU Support<a class="headerlink" href="#adding-gpu-support" title="Link to this heading">¶</a></h2>

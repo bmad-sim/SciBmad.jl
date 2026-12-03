@@ -254,11 +254,11 @@ all with the same version.
    and makes a GitHub release. The tag starts `Release.yml`, which:
    - checks that the versions of step 1 all equal the tag (otherwise nothing is built),
    - builds the distribution with this SciBmad on five platforms (about an hour each),
-   - publishes it to the `bmad-sim` channel on anaconda.org, deleting releases older than the
+   - publishes it to the `scibmad-forge` channel on anaconda.org, deleting releases older than the
      previous one (the channel has room for two),
    - attaches its packages to the GitHub release, where every release stays downloadable, with
      the index that `pip` installations of `scibmad` use to download the distribution,
-   - publishes `pyscibmad` to PyPI and to the `bmad-sim` channel.
+   - publishes `pyscibmad` to PyPI and to the `scibmad-forge` channel.
 
 If a step fails, rerun the failed jobs of that run (Actions > Release). To rebuild the
 distribution of a release, for example after a fix in `distribution/`, run the workflow by hand
@@ -268,5 +268,5 @@ on the release tag with a higher `build_number` and `publish` ticked (see the di
 Releasing a fix of the Python package alone, without a new SciBmad version, is not set up yet.
 
 The workflow needs the repository secret `ANACONDA_API_TOKEN` (an organization token of
-`bmad-sim` on anaconda.org with write access), and PyPI must list `Release.yml` of this repository
-with the environment `pypi` as a trusted publisher of `pyscibmad`.
+`scibmad-forge` on anaconda.org with write access), and PyPI must list `Release.yml` of this
+repository with the environment `pypi` as a trusted publisher of `pyscibmad`.

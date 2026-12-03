@@ -12,7 +12,7 @@ both (they install the same package).
 With [conda](https://conda-forge.org/download/) (recommended):
 
 ```
-conda install -c bmad-sim -c conda-forge pyscibmad
+conda install -c scibmad-forge -c conda-forge pyscibmad
 ```
 
 Or with pip:
@@ -52,7 +52,7 @@ A SciBmad distribution is a precompiled Julia executable that comes with SciBmad
 The latest SciBmad distribution can be installed with [Conda](https://conda-forge.org/download/), using the command
 
 ```
-conda install -c bmad-sim scibmad 
+conda install -c scibmad-forge scibmad 
 ```
 
 Once installed, simply run `scibmad`, which will open the Julia executable:
@@ -64,7 +64,7 @@ $ scibmad
   (_)     | (_) (_)    |
    _ _   _| |_  __ _   |  Type "?" for help, "]?" for Pkg help.
   | | | | | | |/ _` |  |
-  | | |_| | | | (_| |  |  Version 1.12.7 (2026-08-15)
+  | | |_| | | | (_| |  |  Version 1.13.4 (2026-11-13)
  _/ |\__'_|_|_|\__'_|  |  Official https://julialang.org release
 |__/                   |
 
@@ -86,14 +86,14 @@ To exit, run `exit()`, or enter Ctrl + D.
 SciBmad can be updated using the usual machinery of `conda`:
 
 ```
-conda update -c bmad-sim scibmad
+conda update -c scibmad-forge scibmad
 ```
 :::
 :::{only} python
 Update SciBmad the way you installed it, with conda:
 
 ```
-conda update -c bmad-sim -c conda-forge pyscibmad
+conda update -c scibmad-forge -c conda-forge pyscibmad
 ```
 
 or with pip:
@@ -117,10 +117,10 @@ notebook.
 To install a Jupyter kernel for the SciBmad distribution, open Julia using `scibmad` and run
 ```julia
 using IJulia
-installkernel("SciBmad Distribution", "--threads=auto", displayname="SciBmad Distribution", specname="scibmad-distribution",)
+installkernel("SciBmad", "--threads=auto", displayname="SciBmad", specname="scibmad")
 ```
 
-Then when Jupyter is opened, the SciBmad Distribution kernel will appear as an option.
+Then when Jupyter is opened, the SciBmad kernel will appear as an option.
 :::
 
 ## Adding Other Packages
@@ -132,7 +132,7 @@ Initially you will not need this, but at some point you may want to use a packag
 import Pkg; Pkg.add("Cxx")
 ```
 
-You can suggest packages to be included in the SciBmad distribution by submitting an issue on Github [here](https://github.com/bmad-sim/SciBmad-Distribution/issues).
+You can suggest packages to be included in the SciBmad distribution by submitting an issue on Github [here](https://github.com/bmad-sim/SciBmad/issues).
 :::
 :::{only} python
 Other Python packages are installed as usual. Rarely, you may want a package written in Julia,
