@@ -472,6 +472,11 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="installation">
 <h1>Installation<a class="headerlink" href="#installation" title="Link to this heading">¶</a></h1>
+<div class="admonition tip">
+<p class="admonition-title">Tip</p>
+<p>This documentation has a Julia and a Python version, and the installation is different for
+each. Choose between them with the “Julia | Python” switch at the top right of every page.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>SciBmad runs on Windows, macOS, and Linux.</p>
@@ -496,9 +501,11 @@ so that SciBmad is ready to go immediately:</p>
 <span class="n">sb</span><span class="o">.</span><span class="n">info</span><span class="p">()</span>  <span class="c1"># which Julia and which SciBmad.jl run SciBmad</span>
 </pre></div>
 </div>
-<p>With <code class="docutils literal notranslate"><span class="pre">pip</span></code>, the first use of SciBmad installs Julia and SciBmad.jl for that Python environment
-(with <a class="reference external" href="https://github.com/JuliaPy/pyjuliapkg">juliapkg</a>) and compiles them, which takes several
-minutes once. Afterwards, starting SciBmad takes a few seconds.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">pip</span></code>, the first use of SciBmad downloads the same SciBmad distribution (up to about 1 GB,
+once for your user). Afterwards, starting SciBmad takes a few seconds. The distribution is built for
+Linux, macOS and Windows on x86-64 and for Linux and macOS on ARM. On other platforms, <code class="docutils literal notranslate"><span class="pre">scibmad</span></code>
+installs Julia and SciBmad.jl with <a class="reference external" href="https://github.com/JuliaPy/pyjuliapkg">juliapkg</a> instead and
+compiles them, which takes long and needs a lot of memory.</p>
 <p><code class="docutils literal notranslate"><span class="pre">scibmad</span></code> uses <a class="reference external" href="https://juliapy.github.io/PythonCall.jl/stable/juliacall/">juliacall</a> to run
 Julia. How the few things that Julia writes differently from Python are written in Python (for
 example indexing with keywords) is described in <a class="reference internal" href="python.html"><span class="std std-doc">SciBmad from Python</span></a>. Every code
@@ -549,9 +556,9 @@ beforehand, for example in a container: <code class="docutils literal notranslat
 <section id="julia-and-python">
 <h2>Julia and Python<a class="headerlink" href="#julia-and-python" title="Link to this heading">¶</a></h2>
 <p>By default, <code class="docutils literal notranslate"><span class="pre">scibmad</span></code> runs the Julia of the SciBmad distribution installed with Conda in the
-current environment, or else the one it installed itself. Another Julia, for example with your
-own (development) versions of the SciBmad packages, is chosen with its executable and a Julia
-project in which SciBmad and PythonCall are installed:</p>
+current environment, or else the one it downloaded or installed itself. Another Julia, for
+example with your own (development) versions of the SciBmad packages, is chosen with its
+executable and a Julia project in which SciBmad and PythonCall are installed:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">scibmad</span> <span class="n">config</span> <span class="o">--</span><span class="n">julia</span> <span class="o">/</span><span class="n">path</span><span class="o">/</span><span class="n">to</span><span class="o">/</span><span class="n">julia</span> <span class="o">--</span><span class="n">project</span> <span class="o">/</span><span class="n">path</span><span class="o">/</span><span class="n">to</span><span class="o">/</span><span class="n">project</span>
 </pre></div>
 </div>
@@ -559,6 +566,13 @@ project in which SciBmad and PythonCall are installed:</p>
 environment variables <code class="docutils literal notranslate"><span class="pre">SCIBMAD_JULIA</span></code> and <code class="docutils literal notranslate"><span class="pre">SCIBMAD_PROJECT</span></code> do the same for one session, and so
 does <code class="docutils literal notranslate"><span class="pre">sb.init(julia=...,</span> <span class="pre">project=...)</span></code> before the first use of SciBmad in a script, which also
 sets the number of Julia threads (<code class="docutils literal notranslate"><span class="pre">threads=</span></code>). <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">scibmad</span> <span class="pre">info</span></code> shows what is used.</p>
+<p>The distribution that <code class="docutils literal notranslate"><span class="pre">scibmad</span></code> downloads is kept in <code class="docutils literal notranslate"><span class="pre">~/.local/share/scibmad-dist</span></code> (in
+<code class="docutils literal notranslate"><span class="pre">$XDG_DATA_HOME/scibmad-dist</span></code> if that is set, on Windows in <code class="docutils literal notranslate"><span class="pre">%LOCALAPPDATA%\scibmad-dist</span></code>), one
+directory per SciBmad version.
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">scibmad</span> <span class="pre">config</span> <span class="pre">--distributions</span> <span class="pre">DIR</span></code> keeps it elsewhere, and
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">scibmad</span> <span class="pre">config</span> <span class="pre">--download</span> <span class="pre">no</span></code> turns the download off (<code class="docutils literal notranslate"><span class="pre">SCIBMAD_DOWNLOAD=no</span></code> for one
+session). On a computer whose compute nodes have no internet access, run
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">scibmad</span> <span class="pre">install</span></code> once where there is, for example on a login node.</p>
 </section>
 <section id="next-steps">
 <h2>Next Steps<a class="headerlink" href="#next-steps" title="Link to this heading">¶</a></h2>
