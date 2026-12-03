@@ -403,6 +403,10 @@ jobs:
       # about 1 GiB). The file names differ by platform only in the build hash, so the release
       # text gets a table of them. TagBot makes the release when it pushes the tag; if it is not
       # there, it is made here.
+      #
+      # With them goes the index with which `pip install pyscibmad` finds the package of its
+      # platform (python/src/scibmad/_runtime.py, `_locate`). It is merged into the index already
+      # on the release, so that rebuilding some of the platforms keeps the others.
       - name: Attach the packages to the GitHub release
         if: github.ref_type == 'tag'
         env:
@@ -412,7 +416,28 @@ jobs:
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --notes ""
           files=$(find artifacts -name '*.conda' | sort)
-          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber $files
+          index="scibmad-${TAG#v}-index.json"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$index" -O "$index" 2>/dev/null \
+            || rm -f "$index"
+          python3 - "$index" "${TAG#v}" $files <<'PY'
+          import hashlib, json, os, sys
+          index, version, files = sys.argv[1], sys.argv[2], sys.argv[3:]
+          try:
+              platforms = json.load(open(index))["platforms"]
+          except FileNotFoundError:
+              platforms = {}
+          for f in files:
+              h = hashlib.sha256()
+              with open(f, "rb") as io:
+                  for chunk in iter(lambda: io.read(1 << 20), b""):
+                      h.update(chunk)
+              # (artifacts/<artifact>/<conda platform>/<file>)
+              platforms[os.path.basename(os.path.dirname(f))] = {
+                  "file": os.path.basename(f), "sha256": h.hexdigest(), "size": os.path.getsize(f)}
+          json.dump({"version": version, "platforms": platforms}, open(index, "w"), indent=2)
+          print(open(index).read())
+          PY
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber $files "$index"
           {
             gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body -q .body
             echo

@@ -1,4 +1,9 @@
 # Installation
+:::{tip}
+This documentation has a Julia and a Python version, and the installation is different for
+each. Choose between them with the "Julia | Python" switch at the top right of every page.
+:::
+
 :::{note}
 SciBmad runs on Windows, macOS, and Linux.
 :::
@@ -31,9 +36,11 @@ import scibmad as sb
 sb.info()  # which Julia and which SciBmad.jl run SciBmad
 ```
 
-With `pip`, the first use of SciBmad installs Julia and SciBmad.jl for that Python environment
-(with [juliapkg](https://github.com/JuliaPy/pyjuliapkg)) and compiles them, which takes several
-minutes once. Afterwards, starting SciBmad takes a few seconds.
+With `pip`, the first use of SciBmad downloads the same SciBmad distribution (up to about 1 GB,
+once for your user). Afterwards, starting SciBmad takes a few seconds. The distribution is built for
+Linux, macOS and Windows on x86-64 and for Linux and macOS on ARM. On other platforms, `scibmad`
+installs Julia and SciBmad.jl with [juliapkg](https://github.com/JuliaPy/pyjuliapkg) instead and
+compiles them, which takes long and needs a lot of memory.
 
 `scibmad` uses [juliacall](https://juliapy.github.io/PythonCall.jl/stable/juliacall/) to run
 Julia. How the few things that Julia writes differently from Python are written in Python (for
@@ -183,9 +190,9 @@ in Python: switch with the "Julia | Python" button at the top of the page.
 :::
 :::{only} python
 By default, `scibmad` runs the Julia of the SciBmad distribution installed with Conda in the
-current environment, or else the one it installed itself. Another Julia, for example with your
-own (development) versions of the SciBmad packages, is chosen with its executable and a Julia
-project in which SciBmad and PythonCall are installed:
+current environment, or else the one it downloaded or installed itself. Another Julia, for
+example with your own (development) versions of the SciBmad packages, is chosen with its
+executable and a Julia project in which SciBmad and PythonCall are installed:
 
 ```
 python -m scibmad config --julia /path/to/julia --project /path/to/project
@@ -195,6 +202,14 @@ This is stored for your user (`python -m scibmad config --reset` goes back to th
 environment variables `SCIBMAD_JULIA` and `SCIBMAD_PROJECT` do the same for one session, and so
 does `sb.init(julia=..., project=...)` before the first use of SciBmad in a script, which also
 sets the number of Julia threads (`threads=`). `python -m scibmad info` shows what is used.
+
+The distribution that `scibmad` downloads is kept in `~/.local/share/scibmad-dist` (in
+`$XDG_DATA_HOME/scibmad-dist` if that is set, on Windows in `%LOCALAPPDATA%\scibmad-dist`), one
+directory per SciBmad version.
+`python -m scibmad config --distributions DIR` keeps it elsewhere, and
+`python -m scibmad config --download no` turns the download off (`SCIBMAD_DOWNLOAD=no` for one
+session). On a computer whose compute nodes have no internet access, run
+`python -m scibmad install` once where there is, for example on a login node.
 :::
 
 ## Next Steps

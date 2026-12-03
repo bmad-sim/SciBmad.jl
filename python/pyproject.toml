@@ -24,6 +24,8 @@ dependencies = [
   # SciBmad.jl (src/scibmad/juliapkg.json) when no SciBmad distribution is found
   "juliacall >=0.9.24",
   "numpy >=1.21",
+  # unpacks the downloaded SciBmad distribution (zstd; in the standard library from 3.14)
+  "backports.zstd >=1.0; python_version < '3.14'",
 ]
 
 [project.optional-dependencies]

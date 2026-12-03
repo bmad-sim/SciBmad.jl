@@ -38,7 +38,7 @@ Julia, and why, is on its page
 
 ```bash
 conda install -c bmad-sim -c conda-forge pyscibmad   # with the precompiled SciBmad distribution
-pip install pyscibmad                                 # or: Julia and SciBmad are installed on first use
+pip install pyscibmad                                 # or: downloads the distribution on first use
 ```
 
 There is nothing else to install: Julia runs inside the Python process. Which Julia runs SciBmad
@@ -52,9 +52,14 @@ is decided at `import scibmad`, in this order:
 4. juliacall's own `PYTHON_JULIACALL_EXE` and `PYTHON_JULIACALL_PROJECT`, if set;
 5. the SciBmad distribution of the current conda environment (`conda install -c bmad-sim
    scibmad`, a Julia with SciBmad and the packages it uses precompiled);
-6. otherwise [juliapkg](https://github.com/JuliaPy/pyjuliapkg) installs Julia and the SciBmad.jl
-   version of this release (`src/scibmad/juliapkg.json`) into the Python environment, once
-   (several minutes, for the precompilation).
+6. otherwise the same distribution, downloaded from the GitHub release of this SciBmad version
+   on first use (up to about 1 GB, once per user) into `~/.local/share/scibmad-dist` (Windows:
+   `%LOCALAPPDATA%\scibmad-dist`; `python -m scibmad config --distributions DIR` to change it,
+   `--download no` or `SCIBMAD_DOWNLOAD=no` to turn it off);
+7. where there is no distribution for the platform, or downloads are off,
+   [juliapkg](https://github.com/JuliaPy/pyjuliapkg) installs Julia and the SciBmad.jl version
+   of this release (`src/scibmad/juliapkg.json`) into the Python environment, once (it compiles
+   SciBmad: this takes long and needs a lot of memory).
 
 Each release of `pyscibmad` is made for one release of SciBmad.jl (`scibmad.SCIBMAD_VERSION`):
 updating the Python package updates SciBmad with it (`pip install -U pyscibmad`, `conda update

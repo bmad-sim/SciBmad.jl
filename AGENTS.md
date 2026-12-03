@@ -1588,20 +1588,44 @@ file was the LGPL-2.1 text while its metadata said GPL-3.0-or-later). Facts and 
 - Display: `show` with `IOContext(:python => true)`; SciBmad uses it for its hints of indexing
   with keywords (`_kwindex` in `track.jl`: `x(turn=n)` for Python, unchanged in Julia).
 - Runtime: the Julia is chosen at `import scibmad` (explicit, env vars, config, juliacall's env
-  vars, the conda distribution in the environment, juliapkg). juliacall's Python package must be
-  PythonCall's exact version (an assert): for a given project and the distribution, the copy in
-  PythonCall's `pysrc` is put first on `sys.path`. `PYTHON_JULIACALL_HANDLE_SIGNALS=yes` by
-  default: without Julia's signal handlers, any second Julia thread (threads > 1, and the wait
-  thread of Metal.jl) crashes the process at a GC safepoint (SIGBUS in `ijl_process_events`,
-  seen with the GPU dynamic aperture). Julia's SIGINT handler would then end the process on
-  Ctrl-C (in Python code too), so Python's handler is put back after Julia starts: Ctrl-C raises
-  KeyboardInterrupt when Julia returns (checked both ways). juliacall's IPython extension is not
-  autoloaded (scibmad redirects Julia's stdout to the notebook itself, flushed after each cell;
-  90 kB of progress lines checked).
+  vars, the conda distribution in the environment, the downloaded distribution, juliapkg).
+  juliacall's Python package must be PythonCall's exact version (an assert): for a given project and
+  the distribution, the copy in PythonCall's `pysrc` is put first on `sys.path`.
+  `PYTHON_JULIACALL_HANDLE_SIGNALS=yes` by default: without Julia's signal handlers, any second
+  Julia thread (threads > 1, and the wait thread of Metal.jl) crashes the process at a GC safepoint
+  (SIGBUS in `ijl_process_events`, seen with the GPU dynamic aperture). Julia's SIGINT handler would
+  then end the process on Ctrl-C (in Python code too), so Python's handler is put back after Julia
+  starts: Ctrl-C raises KeyboardInterrupt when Julia returns (checked both ways). juliacall's
+  IPython extension is not autoloaded (scibmad redirects Julia's stdout to the notebook itself,
+  flushed after each cell; 90 kB of progress lines checked).
 - The SciBmad distribution needs two PythonCall patches to be started from Python
   (`distribution/meta/patches/PythonCall`: `src/Core/stdlib.jl`, `ROOT_DIR` baked in;
   `src/C/C.jl`, no bundled Python when embedded). Tested on a hard-linked copy of the installed
   0.6 distribution.
+- pip installations download the distribution (Dec 3 2026, maintainer: a pip install must not
+  compile SciBmad, whose precompile needs 12-15 GB; `_runtime.py`, "Downloading the SciBmad
+  distribution"): on the first use (`start()`, not at import), the conda package of the platform
+  from the GitHub release `v{SCIBMAD_VERSION}`, found with the index `scibmad-<v>-index.json`
+  that Release.yml attaches (file, sha256, size per conda platform; merged with the index on the
+  release, so rebuilding some platforms keeps the others), else from the conda channel (only the
+  newest releases). Unpacked with `zipfile` + `compression.zstd` (3.14) or `backports.zstd`
+  (a pip dependency below 3.14) + `tarfile` (`filter="data"`, checks by hand where Python lacks
+  it) into `distributions_dir()/<version>` (`~/.local/share/scibmad-dist`, short for Windows'
+  259 characters: the payload's longest path has 160), renamed into place (no lock: concurrent
+  processes each download, the first rename wins; retried on Windows). The package is
+  relocatable (the recipe turns relocation and prefix detection off). PyPI wheels were the
+  alternative: rejected for PyPI's limits (100 MB per file, 10 GB per project by default; ~1 GB
+  per file needed), no symlinks in wheels, a copy per venv. A 404 for the index (version or
+  platform not published) falls back to juliapkg with a notice; an unreachable release is an
+  error (not a silent 12 GB compile). `SCIBMAD_DOWNLOAD=no`/`config --download no`,
+  `SCIBMAD_DISTRIBUTIONS`/`config --distributions`, `SCIBMAD_DIST_URL` (tests, mirrors).
+  macOS: files written by Python carry no quarantine mark (checked: `urllib`, `gh` downloads and
+  the unpacked tree), so Gatekeeper does not check them; `julia` is signed by the Julia project,
+  the pkgimages ad hoc by the linker; the marks are removed if the download has one. Measured
+  (macOS arm64 package of the Release run on #183, SciBmad 0.8.0, local server): download +
+  unpack + start + `using SciBmad` 33.6 s, 2.7 GB, nothing compiled into the user depot, first
+  `twiss` q1 equal to the conda-style run. Tests `tests/test_download.py` (local HTTP server, fake
+  packages; one negative control per safeguard fails one test each).
 - 0.9 (Dec 2 2026, PySciBmad branch `scibmad-0.9`): `sb.optimize` (alias of `optimize!`;
   `sb.match` is gone with `match!`). Keyword arguments and properties named like a Python
   keyword take a trailing underscore (PEP 8), `sb.CMAES(lambda_=8)` (`_julia_name` in

@@ -123,4 +123,5 @@ jobs:
           using Documenter: DocMeta, doctest
           using SciBmad
           DocMeta.setdocmeta!(SciBmad, :DocTestSetup, :(using SciBmad); recursive=true)
-          doctest(SciBmad)
+          # The pages are in docs/ at the repository root, not next to the package (julia/)
+          doctest(abspath("docs/src"), [SciBmad]; testset = "Doctests: SciBmad")
