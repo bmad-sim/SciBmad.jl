@@ -1,0 +1,890 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="./">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Orbit Correction, LOCO and Open Lines" href="optimize-applications.html"><link rel="prev" title="Matching and Optimization" href="optimize.html">
+        <link rel="prefetch" href="_static/SciBmad-Logo.png" as="image">
+        <link rel="prefetch" href="_static/SciBmad-Logo-dark.png" as="image">
+
+    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
+        <title>Targets, Knobs and Solvers - SciBmad Documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=4fe4be39" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="index.html"><div class="brand">SciBmad Documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo only-light" src="_static/SciBmad-Logo.png" alt="Light Logo"/>
+    <img class="sidebar-logo only-dark" src="_static/SciBmad-Logo-dark.png" alt="Dark Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <ul>
+<li class="toctree-l1"><a class="reference internal" href="index.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="contents.html">Table of Contents</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="installation.html">Installation</a><input aria-label="Toggle navigation of Installation" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#adding-other-packages">Adding Other Packages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#adding-gpu-support">Adding GPU Support</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#plotting">Plotting</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#julia-and-python">Julia and Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#next-steps">Next Steps</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="quickstart.html">Quickstart</a><input aria-label="Toggle navigation of Quickstart" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="quickstart.html#a-simple-copy-paste-example">A Simple Copy-Paste Example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="quickstart.html#step-by-step-description">Step-By-Step Description</a></li>
+<li class="toctree-l2"><a class="reference internal" href="quickstart.html#where-to-go-next">Where to Go Next</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="ring-design/index.html">Ring Design Tutorial</a><input aria-label="Toggle navigation of Ring Design Tutorial" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/fodo.html">1. FODO Cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dispersion-suppressor.html">2. Dispersion Suppressor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/coordinates.html">4. Machine Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/ring.html">5. Constructing the Ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/interaction-region.html">6. Low-Beta Interaction Region Insertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tune-cell.html">7. Tune Cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/phase-space.html">8. Particle Phase Space Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/rf.html">9. RF Cavities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tracking.html">10. Introduction to Long Term Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/control.html">11. Deferred Expressions and Contexts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dynamic-aperture.html">12. Dynamic Aperture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/comparing.html">13. Comparing Lattices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/orbit-correction.html">14. Orbit Correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/spin.html">15. Spin Tracking with Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/answers.html">Answers to Selected Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/index.html#how-the-tutorial-works">How the tutorial works</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Lattice</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="element.html">Defining a LatElement</a><input aria-label="Toggle navigation of Defining a LatElement" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="element.html#element-kinds">Element Kinds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="element.html#parameters">Parameters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="element.html#pgs">Parameter Groups</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="beamline.html">Defining a Beamline</a><input aria-label="Toggle navigation of Defining a Beamline" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="beamline.html#finding-latelements-in-a-beamline">Finding LatElements in a Beamline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="beamline.html#multiple-latelements-in-multiple-beamlines">Multiple LatElements in (multiple) Beamlines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="beamline.html#beamline-dependent-latelement-parameters">Beamline-Dependent LatElement Parameters</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="defexpr.html">Deferred Expressions and Contexts</a><input aria-label="Toggle navigation of Deferred Expressions and Contexts" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="defexpr.html#getting-the-deferred-expression-itself">Getting the Deferred Expression Itself</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="def-tools.html">Definition Tools</a><input aria-label="Toggle navigation of Definition Tools" class="toctree-checkbox" id="toctree-checkbox-7" name="toctree-checkbox-7" role="switch" type="checkbox"/><label for="toctree-checkbox-7"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="def-tools.html#phase-trombone">Phase Trombone</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Particle Tracking</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="track.html">Track</a><input aria-label="Toggle navigation of Track" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="track.html#basics">Basics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="track.html#saving-particle-data-at-certain-locations">Saving Particle Data at Certain Locations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="track.html#track-start">Starting at a Different Location</a></li>
+<li class="toctree-l2"><a class="reference internal" href="track.html#saving-the-reference-time-energy">Saving the Reference Time/Energy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="track.html#spin-tracking">Spin Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="track.html#track-config">Configuration Settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="track.html#the-bunch-struct">The Bunch Struct</a></li>
+<li class="toctree-l2"><a class="reference internal" href="track.html#tracking-a-different-species">Tracking a Different Species</a></li>
+<li class="toctree-l2"><a class="reference internal" href="track.html#track-callbacks">Callbacks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="track.html#coordinates-number-type">Coordinates Number Type</a></li>
+<li class="toctree-l2"><a class="reference internal" href="track.html#cpuparallel">CPU Parallelization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="track.html#gpuparallel">GPU Parallelization</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="tracking-methods.html">Tracking Methods</a><input aria-label="Toggle navigation of Tracking Methods" class="toctree-checkbox" id="toctree-checkbox-9" name="toctree-checkbox-9" role="switch" type="checkbox"/><label for="toctree-checkbox-9"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="tracking-methods.html#track-steps">Integration Steps and Slices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tracking-methods.html#symplectic-integrators">Symplectic Integrators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tracking-methods.html#exact">Exact</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tracking-methods.html#runge-kutta">Runge Kutta</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tracking-methods.html#track-sagan">Sagan Cavity</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="collective.html">Collective Effects</a><input aria-label="Toggle navigation of Collective Effects" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="collective.html#intra-beam-scattering">Intra-Beam Scattering</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="timedependent.html">Time-Dependent Parameters and Ramping</a><input aria-label="Toggle navigation of Time-Dependent Parameters and Ramping" class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="timedependent.html#time-dependent-parameters">Time-Dependent Parameters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timedependent.html#energy-ramping">Energy Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timedependent.html#limitations">Limitations</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="batch.html">Batch Parameters</a><input aria-label="Toggle navigation of Batch Parameters" class="toctree-checkbox" id="toctree-checkbox-12" name="toctree-checkbox-12" role="switch" type="checkbox"/><label for="toctree-checkbox-12"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="batch.html#basics">Basics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="batch.html#limitations">Limitations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="batch.html#gpu-batch-parameter-simulation">GPU Batch Parameter Simulation</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="co.html">(GPU-)Batched Closed Orbit Finder</a><input aria-label="Toggle navigation of (GPU-)Batched Closed Orbit Finder" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="co.html#dependent-closed-orbits">δ-Dependent Closed Orbits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="co.html#closed-orbits-with-batch-parameters">Closed Orbits with Batch Parameters</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="dynamic-aperture.html">(GPU-Batched) Dynamic Aperture</a><input aria-label="Toggle navigation of (GPU-Batched) Dynamic Aperture" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="dynamic-aperture.html#dynamicaperture-result">Reading the Result</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic-aperture.html#dynamicaperture-batched">Batched Dynamic Aperture Scans</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Analysis</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="twiss.html">Twiss</a><input aria-label="Toggle navigation of Twiss" class="toctree-checkbox" id="toctree-checkbox-15" name="toctree-checkbox-15" role="switch" type="checkbox"/><label for="toctree-checkbox-15"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="twiss.html#basics">Basics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="twiss.html#twiss-rows">Choosing rows and columns</a></li>
+<li class="toctree-l2"><a class="reference internal" href="twiss.html#twiss-orders">Chromatic and amplitude-dependent quantities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="twiss.html#twiss-rf">Synchrotron motion and radiation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="twiss.html#twiss-spin">Spin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="twiss.html#twiss-open">Open lines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="twiss.html#twiss-part">A part of a beamline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="twiss.html#twiss-h">Resonance driving terms and detuning (<code class="docutils literal notranslate"><span class="pre">h</span></code> columns)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="twiss.html#reference">Reference</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="parametric-nf.html">Parametric Normal Form</a><input aria-label="Toggle navigation of Parametric Normal Form" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="parametric-nf.html#derivatives-with-respect-to-lattice-parameters">Derivatives with respect to lattice parameters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="parametric-nf.html#taylor-series-in-the-parameters-with-gtpsa">Taylor series in the parameters with GTPSA</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="fma.html">Frequency Map Analysis</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Optimization</span></p>
+<ul class="current">
+<li class="toctree-l1 has-children"><a class="reference internal" href="optimize.html">Matching and Optimization</a><input aria-label="Toggle navigation of Matching and Optimization" class="toctree-checkbox" id="toctree-checkbox-17" name="toctree-checkbox-17" role="switch" type="checkbox"/><label for="toctree-checkbox-17"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="optimize.html#a-first-match">A First Match</a></li>
+<li class="toctree-l2"><a class="reference internal" href="optimize.html#quantities-and-locations">Quantities and Locations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="optimize.html#optimize-derivatives">Values and Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="optimize.html#more-on-optimization">More on Optimization</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current has-children current-page"><a class="current reference internal" href="#">Targets, Knobs and Solvers</a><input aria-label="Toggle navigation of Targets, Knobs and Solvers" checked="" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="#targets">Targets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#objectives">Objectives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#optimize-knobs">Knobs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#optimize-solvers">Solvers</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="optimize-applications.html">Orbit Correction, LOCO and Open Lines</a><input aria-label="Toggle navigation of Orbit Correction, LOCO and Open Lines" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="optimize-applications.html#optimize-orbit">Orbit Correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="optimize-applications.html#lines-that-are-not-periodic">Lines That Are Not Periodic</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="optimize-dynamic-aperture.html">Dynamic Aperture Optimization</a><input aria-label="Toggle navigation of Dynamic Aperture Optimization" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="optimize-dynamic-aperture.html#optimize-dynamicaperture-first">A First Optimization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="optimize-dynamic-aperture.html#optimize-dynamicaperture-targets">Targets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="optimize-dynamic-aperture.html#optimize-dynamicaperture-repeats">Repeats</a></li>
+<li class="toctree-l2"><a class="reference internal" href="optimize-dynamic-aperture.html#optimize-dynamicaperture-objectives">Several Objectives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="optimize-dynamic-aperture.html#optimize-dynamicaperture-fidelity">Fidelity Levels</a></li>
+<li class="toctree-l2"><a class="reference internal" href="optimize-dynamic-aperture.html#optimize-dynamicaperture-linear">Linear Targets and Periodic Knobs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="optimize-dynamic-aperture.html#optimize-dynamicaperture-restarts">Restarts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="optimize-dynamic-aperture.html#optimize-dynamicaperture-continuing">Continuing and Saving</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="optimize-external.html">Using Other Optimizers</a><input aria-label="Toggle navigation of Using Other Optimizers" class="toctree-checkbox" id="toctree-checkbox-21" name="toctree-checkbox-21" role="switch" type="checkbox"/><label for="toctree-checkbox-21"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="optimize-external.html#how-it-works">How It Works</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="examples-index.html">Examples</a><input aria-label="Toggle navigation of Examples" class="toctree-checkbox" id="toctree-checkbox-22" name="toctree-checkbox-22" role="switch" type="checkbox"/><label for="toctree-checkbox-22"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="examples/julia/nonlinear-twiss.html">Nonlinear Twiss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/julia/dynamic-aperture-gpu.html">Dynamic aperture (GPU)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/julia/ad-examples.html">Automatic differentiation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/julia/orbit-response.html">Orbit response</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Physics</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="coordinates.html">Coordinates</a><input aria-label="Toggle navigation of Coordinates" class="toctree-checkbox" id="toctree-checkbox-23" name="toctree-checkbox-23" role="switch" type="checkbox"/><label for="toctree-checkbox-23"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html#s-phase-space">Phase Space Coordinate System</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html#s-nomen">Nomenclature</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html#s-coords">Coordinate Systems Used to Describe a Machine</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html#s-ent-exi">Element Entrance and Exit Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html#s-ref-construct">Branch Coordinate Construction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html#s-floor">Coordinate Frames</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html#s-ele-pos">Lattice Element Positioning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html#s-position-transform">Particle Position Transformation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html#s-lab-body-transform">Transformation Between Branch and Element Body Coordinates</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="sagancavity-tracking.html">SaganCavity Tracking</a><input aria-label="Toggle navigation of SaganCavity Tracking" class="toctree-checkbox" id="toctree-checkbox-24" name="toctree-checkbox-24" role="switch" type="checkbox"/><label for="toctree-checkbox-24"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="sagancavity-tracking.html#introduction">Introduction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sagancavity-tracking.html#sagancavity-parameters">SaganCavity Parameters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sagancavity-tracking.html#rf-parameters">RF Parameters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sagancavity-tracking.html#other-parameters">Other Parameters</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="sagancavity-physics.html">SaganCavity Physics</a><input aria-label="Toggle navigation of SaganCavity Physics" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="sagancavity-physics.html#overview">Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sagancavity-physics.html#justification">Justification</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sagancavity-physics.html#sc-kdk">Kick-Drift-Kick Model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sagancavity-physics.html#sc-edge">Edge Kick</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sagancavity-physics.html#sc-energy">Energy Kick</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sagancavity-physics.html#sc-phase">RF Phase</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sagancavity-physics.html#sc-ponder">Standing-Wave Ponderomotive Focusing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sagancavity-physics.html#solenoid-and-multipole-components">Solenoid and Multipole Components</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sagancavity-physics.html#references">References</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="miscellaneous.html">Miscellaneous</a><input aria-label="Toggle navigation of Miscellaneous" class="toctree-checkbox" id="toctree-checkbox-26" name="toctree-checkbox-26" role="switch" type="checkbox"/><label for="toctree-checkbox-26"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="miscellaneous.html#reference-time-in-misaligned-elements">Reference Time in Misaligned Elements</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">About</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="governance.html">Governance</a><input aria-label="Toggle navigation of Governance" class="toctree-checkbox" id="toctree-checkbox-27" name="toctree-checkbox-27" role="switch" type="checkbox"/><label for="toctree-checkbox-27"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="governance.html#steering-committee">Steering Committee</a></li>
+<li class="toctree-l2"><a class="reference internal" href="governance.html#technical-committee">Technical Committee</a></li>
+<li class="toctree-l2"><a class="reference internal" href="governance.html#former-members">Former Members</a></li>
+<li class="toctree-l2"><a class="reference internal" href="governance.html#ai-contribution-guidelines">AI Contribution Guidelines</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="developers.html">For Developers</a><input aria-label="Toggle navigation of For Developers" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#developers-python">Working on the Python Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/blob/main/docs/src/optimize-setup.md?plain=true" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div><div class="edit-this-page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/edit/main/docs/src/optimize-setup.md" rel="edit" title="Edit this page">
+    <svg><use href="#svg-pencil"></use></svg>
+    <span class="visually-hidden">Edit this page</span>
+  </a>
+</div><div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="optimize-setup">
+<span id="targets-knobs-and-solvers"></span><h1>Targets, Knobs and Solvers<a class="headerlink" href="#optimize-setup" title="Link to this heading">¶</a></h1>
+<p>This page describes the parts of an optimization in detail: the targets, the quantities to
+minimize, the knobs, and the solvers. The examples use the FODO cell of
+<a class="reference internal" href="optimize.html"><span class="std std-doc">Matching and Optimization</span></a> and its lazy twiss:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="k">using</span><span class="w"> </span><span class="n">SciBmad</span>
+
+<span class="nd">@elements</span><span class="w"> </span><span class="k">begin</span>
+<span class="w">  </span><span class="n">qf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Quadrupole</span><span class="p">(</span><span class="n">Kn1</span><span class="o">=</span><span class="mf">0.36</span><span class="p">,</span><span class="w"> </span><span class="n">L</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<span class="w">  </span><span class="n">sf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sextupole</span><span class="p">(</span><span class="n">Kn2</span><span class="o">=</span><span class="mf">1.2</span><span class="p">,</span><span class="w"> </span><span class="n">L</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
+<span class="w">  </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Drift</span><span class="p">(</span><span class="n">L</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
+<span class="w">  </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SBend</span><span class="p">(</span><span class="n">L</span><span class="o">=</span><span class="mf">6.5</span><span class="p">,</span><span class="w"> </span><span class="n">angle</span><span class="o">=</span><span class="nb">pi</span><span class="o">/</span><span class="mi">132</span><span class="p">)</span>
+<span class="w">  </span><span class="n">qd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Quadrupole</span><span class="p">(</span><span class="n">Kn1</span><span class="o">=-</span><span class="mf">0.36</span><span class="p">,</span><span class="w"> </span><span class="n">L</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<span class="w">  </span><span class="n">sd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Sextupole</span><span class="p">(</span><span class="n">Kn2</span><span class="o">=-</span><span class="mf">1.2</span><span class="p">,</span><span class="w"> </span><span class="n">L</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
+<span class="k">end</span>
+
+<span class="n">fodo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Beamline</span><span class="p">([</span><span class="n">qf</span><span class="p">,</span><span class="w"> </span><span class="n">sf</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">qd</span><span class="p">,</span><span class="w"> </span><span class="n">sd</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">],</span>
+<span class="w">        </span><span class="n">species_ref</span><span class="o">=</span><span class="n">Species</span><span class="p">(</span><span class="s">"electron"</span><span class="p">),</span><span class="w"> </span><span class="n">pc_ref</span><span class="o">=</span><span class="mf">18e9</span><span class="p">)</span>
+<span class="n">tw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lazy_twiss</span><span class="p">(</span><span class="n">fodo</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>TwissExpr of a Beamline with 10 elements
+</pre></div>
+</div>
+</div>
+</div>
+<section id="targets">
+<h2>Targets<a class="headerlink" href="#targets" title="Link to this heading">¶</a></h2>
+<p>Besides <code class="docutils literal notranslate"><span class="pre">==</span></code>, a target can be an inequality:</p>
+<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">tw</span><span class="o">.</span><span class="n">beta1</span><span class="p">[</span><span class="n">qd</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">30</span>
+<span class="n">tw</span><span class="o">.</span><span class="n">beta1</span><span class="p">[</span><span class="s">"q*"</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">30</span><span class="w">            </span><span class="c"># at each of these elements</span>
+<span class="n">maximum</span><span class="p">(</span><span class="n">tw</span><span class="o">.</span><span class="n">beta1</span><span class="p">[</span><span class="o">:</span><span class="p">])</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">100</span><span class="w">     </span><span class="c"># everywhere</span>
+</pre></div>
+</div>
+<p>An inequality only acts while it is violated. A target counts as met when it is within its
+tolerance, which is <code class="docutils literal notranslate"><span class="pre">1e-8</span></code> unless you set it with <code class="docutils literal notranslate"><span class="pre">Target</span></code>. A <code class="docutils literal notranslate"><span class="pre">weight</span></code> makes a
+target count more or less than the others while they cannot all be met:</p>
+<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">Target</span><span class="p">(</span><span class="n">tw</span><span class="o">.</span><span class="n">q1</span><span class="p">,</span><span class="w"> </span><span class="mf">0.25</span><span class="p">;</span><span class="w"> </span><span class="n">tol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">)</span>
+<span class="n">Target</span><span class="p">(</span><span class="n">tw</span><span class="o">.</span><span class="n">beta1</span><span class="p">[</span><span class="n">qd</span><span class="p">];</span><span class="w"> </span><span class="n">lower</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">upper</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="n">weight</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>There may be fewer, as many, or more targets than knobs. With more knobs than needed, many
+solutions exist, and the default solver returns one near the starting point: each step is the
+smallest change of the knobs that meets the targets to first order. With more targets than can be
+met, it returns the closest it can get (in the least-squares sense) and reports the match as not
+converged.</p>
+</section>
+<section id="objectives">
+<h2>Objectives<a class="headerlink" href="#objectives" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">minimize</span></code> is for quantities that should just be as small as possible. The solvers <code class="docutils literal notranslate"><span class="pre">GN</span></code> and <code class="docutils literal notranslate"><span class="pre">LM</span></code>
+(see <a class="reference internal" href="#optimize-solvers">Solvers</a>) make a sum of squares as small as possible, written
+<code class="docutils literal notranslate"><span class="pre">sum(abs2,</span> <span class="pre">exprs)</span></code>. For example,
+we can minimize the driving terms of a ring with four sextupoles while also requiring that the
+chromaticities are +1 (using <code class="docutils literal notranslate"><span class="pre">reim</span></code>, which returns a tuple of the real and imaginary parts, and
+splatting those values with <code class="docutils literal notranslate"><span class="pre">...</span></code> into the vector):</p>
+<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">twc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lazy_twiss</span><span class="p">(</span><span class="n">ring</span><span class="p">;</span><span class="w"> </span><span class="n">rf_on</span><span class="o">=</span><span class="nb">false</span><span class="p">)</span>
+<span class="n">optimize!</span><span class="p">(</span><span class="n">vary</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nd">@knob</span><span class="p">(</span><span class="n">s1</span><span class="o">.</span><span class="n">Kn2</span><span class="p">),</span><span class="w"> </span><span class="nd">@knob</span><span class="p">(</span><span class="n">s2</span><span class="o">.</span><span class="n">Kn2</span><span class="p">),</span><span class="w"> </span><span class="nd">@knob</span><span class="p">(</span><span class="n">s3</span><span class="o">.</span><span class="n">Kn2</span><span class="p">),</span><span class="w"> </span><span class="nd">@knob</span><span class="p">(</span><span class="n">s4</span><span class="o">.</span><span class="n">Kn2</span><span class="p">)],</span>
+<span class="w">          </span><span class="n">targets</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="n">Target</span><span class="p">(</span><span class="n">twc</span><span class="o">.</span><span class="n">dq1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">weight</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="n">tol</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">),</span>
+<span class="w">                     </span><span class="n">Target</span><span class="p">(</span><span class="n">twc</span><span class="o">.</span><span class="n">dq2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">weight</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="n">tol</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">)],</span>
+<span class="w">          </span><span class="n">minimize</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sum</span><span class="p">(</span><span class="n">abs2</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="n">reim</span><span class="p">(</span><span class="n">twc</span><span class="o">.</span><span class="n">h3000</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="o">...</span><span class="p">,</span><span class="w"> </span><span class="n">reim</span><span class="p">(</span><span class="n">twc</span><span class="o">.</span><span class="n">h2100</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="o">...</span><span class="p">,</span>
+<span class="w">                                </span><span class="n">reim</span><span class="p">(</span><span class="n">twc</span><span class="o">.</span><span class="n">h1020</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="o">...</span><span class="p">]))</span>
+</pre></div>
+</div>
+<p>The sum of the squares of the expressions in <code class="docutils literal notranslate"><span class="pre">minimize</span></code> and of the distances from the targets
+(each times its weight) is made as small as possible. If they cannot all vanish, the result
+balances them, so give targets that must hold a larger weight, as here. A positive factor, as in
+<code class="docutils literal notranslate"><span class="pre">10*sum(abs2,</span> <span class="pre">exprs)</span></code>, weighs all the expressions together.</p>
+<p><code class="docutils literal notranslate"><span class="pre">minimize</span></code> can also be a vector of expressions, each an objective of its
+own, for solvers that take several: <code class="docutils literal notranslate"><span class="pre">CMAES</span></code> (see
+<a class="reference internal" href="optimize-dynamic-aperture.html#optimize-dynamicaperture-objectives"><span class="std std-ref">Several Objectives</span></a>) and other optimizers (see
+<a class="reference internal" href="optimize-external.html"><span class="std std-doc">Using Other Optimizers</span></a>). <code class="docutils literal notranslate"><span class="pre">GN</span></code> and <code class="docutils literal notranslate"><span class="pre">LM</span></code> take only one sum of squares, and
+give an error otherwise.</p>
+</section>
+<section id="optimize-knobs">
+<span id="knobs"></span><h2>Knobs<a class="headerlink" href="#optimize-knobs" title="Link to this heading">¶</a></h2>
+<p>A knob is any parameter that can be set with <code class="docutils literal notranslate"><span class="pre">object.parameter</span> <span class="pre">=</span> <span class="pre">value</span></code>:</p>
+<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="nd">@knob</span><span class="w"> </span><span class="n">qf</span><span class="o">.</span><span class="n">Kn1</span><span class="w">                           </span><span class="c"># an element parameter</span>
+<span class="nd">@knob</span><span class="w"> </span><span class="n">qf</span><span class="o">.</span><span class="n">Kn1</span><span class="w"> </span><span class="n">lower</span><span class="o">=</span><span class="mi">0</span><span class="w"> </span><span class="n">upper</span><span class="o">=</span><span class="mf">0.6</span><span class="w">         </span><span class="c"># with bounds</span>
+<span class="nd">@knob</span><span class="w"> </span><span class="n">d</span><span class="o">.</span><span class="n">L</span><span class="w">                              </span><span class="c"># also lengths</span>
+<span class="nd">@knob</span><span class="w"> </span><span class="n">ring</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">kqf</span><span class="w">                 </span><span class="c"># a variable used by deferred expressions</span>
+<span class="nd">@knob</span><span class="w"> </span><span class="n">ring</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">coilstrengths</span><span class="w">       </span><span class="c"># a vector variable: one knob per entry</span>
+<span class="nd">@knob</span><span class="w"> </span><span class="n">ring</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">coilstrengths</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w">    </span><span class="c"># one entry of it</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">&#64;knob</span> <span class="pre">qf.Kn1</span></code> is the same as <code class="docutils literal notranslate"><span class="pre">Knob(qf,</span> <span class="pre">:Kn1)</span></code>. Setting a parameter of an element changes it
+everywhere the element is placed (see <a class="reference internal" href="beamline.html"><span class="std std-doc">Defining a Beamline</span></a>), so <code class="docutils literal notranslate"><span class="pre">&#64;knob(qf.Kn1)</span></code>
+varies all <code class="docutils literal notranslate"><span class="pre">qf</span></code>s together.</p>
+<p>To vary several different elements together, or to build any other
+knob, use a <a class="reference internal" href="defexpr.html"><span class="std std-doc">deferred expression</span></a> and vary the variable it depends on:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">qf</span><span class="o">.</span><span class="n">Kn1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DefExpr</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">c</span><span class="o">.</span><span class="n">kq</span><span class="p">)</span>
+<span class="n">qd</span><span class="o">.</span><span class="n">Kn1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DefExpr</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="o">-</span><span class="n">c</span><span class="o">.</span><span class="n">kq</span><span class="p">)</span>
+<span class="n">fodo</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">kq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.38</span>
+
+<span class="n">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">optimize!</span><span class="p">(</span><span class="n">vary</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nd">@knob</span><span class="p">(</span><span class="n">fodo</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">kq</span><span class="p">)],</span><span class="w"> </span><span class="n">targets</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="n">tw</span><span class="o">.</span><span class="n">q1</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mf">0.25</span><span class="p">])</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 2 iterations, 3 evaluations (1 with derivatives), 1.16 s
+ Target  value         goal     met
+ q1      0.2499999998  == 0.25  yes
+ Knob  before  after        lower  upper
+ kq    0.38    0.380413507  -Inf   Inf
+</pre></div>
+</div>
+</div>
+</div>
+<p>A variable can also be a vector, e.g. the strengths of many correctors, each set by a deferred
+expression such as <code class="docutils literal notranslate"><span class="pre">DefExpr(c</span> <span class="pre">-&gt;</span> <span class="pre">c.coilstrengths[3])</span></code>. <code class="docutils literal notranslate"><span class="pre">&#64;knob(ring.context.coilstrengths)</span></code> then
+varies every entry. The result lists them as <code class="docutils literal notranslate"><span class="pre">coilstrengths[1]</span></code>, <code class="docutils literal notranslate"><span class="pre">coilstrengths[2]</span></code>, and so on,
+as many as fit in the terminal. <code class="docutils literal notranslate"><span class="pre">print(res)</span></code> shows all of them.</p>
+<p><code class="docutils literal notranslate"><span class="pre">step</span></code> limits how much a knob may change in one iteration of <code class="docutils literal notranslate"><span class="pre">GN</span></code> or <code class="docutils literal notranslate"><span class="pre">LM</span></code>
+(<code class="docutils literal notranslate"><span class="pre">&#64;knob</span> <span class="pre">qf.Kn1</span> <span class="pre">step=0.01</span></code>). A knob is also an expression, so it can appear in targets:
+<code class="docutils literal notranslate"><span class="pre">&#64;knob(qf.Kn1)</span> <span class="pre">+</span> <span class="pre">&#64;knob(qd.Kn1)</span> <span class="pre">&lt;=</span> <span class="pre">0.05</span></code>.</p>
+<p>A knob whose effect repeats, such as the phase advance of a <a class="reference internal" href="def-tools.html"><span class="std std-doc">phase trombone</span></a> in
+units of 2π, is <code class="docutils literal notranslate"><span class="pre">periodic</span></code>. Its value is wrapped into <code class="docutils literal notranslate"><span class="pre">[lower,</span> <span class="pre">upper)</span></code>, and the solvers move it
+across a bound instead of stopping there:</p>
+<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="nd">@knob</span><span class="w"> </span><span class="n">ring</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">dphi1</span><span class="w"> </span><span class="n">lower</span><span class="o">=-</span><span class="mf">0.5</span><span class="w"> </span><span class="n">upper</span><span class="o">=</span><span class="mf">0.5</span><span class="w"> </span><span class="n">periodic</span><span class="o">=</span><span class="nb">true</span>
+</pre></div>
+</div>
+</section>
+<section id="optimize-solvers">
+<span id="solvers"></span><h2>Solvers<a class="headerlink" href="#optimize-solvers" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">optimize!</span></code> takes Gauss-Newton steps (<code class="docutils literal notranslate"><span class="pre">solver</span> <span class="pre">=</span> <span class="pre">GN()</span></code>,
+the default), which find a nearby solution. With <code class="docutils literal notranslate"><span class="pre">solver</span> <span class="pre">=</span> <span class="pre">LM()</span></code> it uses the
+Levenberg-Marquardt method of
+<a class="reference external" href="https://mattsignorelli.github.io/BatchSolve.jl/dev/guide/">BatchSolve</a> instead. Like every such
+method, it can stop at a point that small changes cannot improve, even though a solution exists
+elsewhere. A better starting point, bounds on the knobs, or a search of the whole range of the knobs
+with <code class="docutils literal notranslate"><span class="pre">CMAES</span></code> (below) then help.</p>
+<p>Computing the Jacobian costs more than computing the values alone, for many knobs many times
+more. Both methods therefore keep the Jacobian for the next steps as long as each step does about
+as well as it predicts, and compute it anew where a step does clearly worse.
+<code class="docutils literal notranslate"><span class="pre">GN(reuse_jacobian</span> <span class="pre">=</span> <span class="pre">false)</span></code> (or
+<code class="docutils literal notranslate"><span class="pre">LM(reuse_jacobian</span> <span class="pre">=</span> <span class="pre">false)</span></code>) computes it after every step.</p>
+<p>The settings of a solver are given with it, as here, and are listed below. The largest number of
+iterations is a keyword argument of <code class="docutils literal notranslate"><span class="pre">optimize!</span></code>, <code class="docutils literal notranslate"><span class="pre">maxiter</span></code> (50 by default).</p>
+<p>Optimizing the same problem again with <code class="docutils literal notranslate"><span class="pre">optimize!(res)</span></code>, for an earlier
+result <code class="docutils literal notranslate"><span class="pre">res</span></code>, starts
+from the last Jacobian of the problem, as in the <a class="reference internal" href="optimize-applications.html#optimize-orbit"><span class="std std-ref">orbit correction</span></a> with the
+sextupoles turned on in steps.</p>
+<p><code class="docutils literal notranslate"><span class="pre">solver</span> <span class="pre">=</span> <span class="pre">CMAES()</span></code> is an evolution strategy. It needs no derivatives, and
+searches the whole range between the bounds of the knobs, which every knob must have. It takes any
+targets and objectives: targets are constraints, and several objectives are minimized together. It
+computes many settings of the knobs at once and needs many more evaluations than <code class="docutils literal notranslate"><span class="pre">GN</span></code>, so it is
+meant for quantities without derivatives, such as the dynamic aperture, and for problems with many
+local minima. Its iterations are generations, each a set of settings of the knobs. <a class="reference internal" href="optimize-dynamic-aperture.html"><span class="std std-doc">Dynamic Aperture
+Optimization</span></a> shows it at work.</p>
+<div class="julia-docstring docutils container">
+<p class="julia-docstring-header"><code class="julia-docstring-name docutils literal notranslate"><span class="pre">Target</span></code> — <em>Type</em>.</p>
+<div class="julia-docstring-signature highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">Target</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">;</span><span class="w"> </span><span class="n">tol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span><span class="w"> </span><span class="n">weight</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">)</span>
+<span class="n">Target</span><span class="p">(</span><span class="n">expr</span><span class="p">;</span><span class="w"> </span><span class="n">lower</span><span class="o">=-</span><span class="nb">Inf</span><span class="p">,</span><span class="w"> </span><span class="n">upper</span><span class="o">=</span><span class="nb">Inf</span><span class="p">,</span><span class="w"> </span><span class="n">tol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span><span class="w"> </span><span class="n">weight</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">)</span>
+<span class="n">expr</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w">  </span><span class="n">expr</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w">  </span><span class="n">expr</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">value</span>
+</pre></div>
+</div>
+<p>A goal for <code class="docutils literal notranslate"><span class="pre">optimize!</span></code>: the expression (<code class="docutils literal notranslate"><span class="pre">LatticeExpr</span></code>) <code class="docutils literal notranslate"><span class="pre">expr</span></code> should equal <code class="docutils literal notranslate"><span class="pre">value</span></code>,
+or lie between <code class="docutils literal notranslate"><span class="pre">lower</span></code> and <code class="docutils literal notranslate"><span class="pre">upper</span></code>. The target is met when it is within <code class="docutils literal notranslate"><span class="pre">tol</span></code>. <code class="docutils literal notranslate"><span class="pre">weight</span></code> multiplies
+its residual, to make it count more or less than the other targets while they are not all met
+(with <code class="docutils literal notranslate"><span class="pre">CMAES</span></code>, it is the scale of a violation).</p>
+</div>
+<div class="julia-docstring docutils container">
+<p class="julia-docstring-header"><code class="julia-docstring-name docutils literal notranslate"><span class="pre">Knob</span></code> — <em>Type</em>.</p>
+<div class="julia-docstring-signature highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">Knob</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span><span class="w"> </span><span class="n">property</span><span class="p">;</span><span class="w"> </span><span class="n">lower</span><span class="o">=-</span><span class="nb">Inf</span><span class="p">,</span><span class="w"> </span><span class="n">upper</span><span class="o">=</span><span class="nb">Inf</span><span class="p">,</span><span class="w"> </span><span class="n">step</span><span class="o">=</span><span class="nb">Inf</span><span class="p">,</span><span class="w"> </span><span class="n">periodic</span><span class="o">=</span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">)</span>
+<span class="n">Knob</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span><span class="w"> </span><span class="n">property</span><span class="p">,</span><span class="w"> </span><span class="n">index</span><span class="p">;</span><span class="w"> </span><span class="n">lower</span><span class="o">=-</span><span class="nb">Inf</span><span class="p">,</span><span class="w"> </span><span class="n">upper</span><span class="o">=</span><span class="nb">Inf</span><span class="p">,</span><span class="w"> </span><span class="n">step</span><span class="o">=</span><span class="nb">Inf</span><span class="p">,</span><span class="w"> </span><span class="n">periodic</span><span class="o">=</span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">)</span>
+<span class="n">Knob</span><span class="p">(</span><span class="n">get</span><span class="p">,</span><span class="w"> </span><span class="n">set</span><span class="p">;</span><span class="w"> </span><span class="n">lower</span><span class="o">=-</span><span class="nb">Inf</span><span class="p">,</span><span class="w"> </span><span class="n">upper</span><span class="o">=</span><span class="nb">Inf</span><span class="p">,</span><span class="w"> </span><span class="n">step</span><span class="o">=</span><span class="nb">Inf</span><span class="p">,</span><span class="w"> </span><span class="n">periodic</span><span class="o">=</span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="o">=</span><span class="s">"knob"</span><span class="p">)</span>
+<span class="nd">@knob</span><span class="w"> </span><span class="n">obj</span><span class="o">.</span><span class="n">property</span><span class="w"> </span><span class="n">lower</span><span class="o">=...</span><span class="w"> </span><span class="n">upper</span><span class="o">=...</span>
+<span class="nd">@knob</span><span class="w"> </span><span class="n">obj</span><span class="o">.</span><span class="n">property</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="w"> </span><span class="n">lower</span><span class="o">=...</span><span class="w"> </span><span class="n">upper</span><span class="o">=...</span>
+</pre></div>
+</div>
+<p>Something that can be varied: the <code class="docutils literal notranslate"><span class="pre">property</span></code> of <code class="docutils literal notranslate"><span class="pre">obj</span></code> (a <code class="docutils literal notranslate"><span class="pre">LatElement</span></code>, a <code class="docutils literal notranslate"><span class="pre">Context</span></code>, a
+<code class="docutils literal notranslate"><span class="pre">Controller</span></code>, or anything else with <code class="docutils literal notranslate"><span class="pre">obj.property</span></code> to get and set a number), or a pair of
+functions <code class="docutils literal notranslate"><span class="pre">get()</span></code> and <code class="docutils literal notranslate"><span class="pre">set(value)</span></code>. <code class="docutils literal notranslate"><span class="pre">lower</span></code> and <code class="docutils literal notranslate"><span class="pre">upper</span></code> are the bounds used by <code class="docutils literal notranslate"><span class="pre">optimize!</span></code>
+(<code class="docutils literal notranslate"><span class="pre">CMAES</span></code> needs finite ones), and <code class="docutils literal notranslate"><span class="pre">step</span></code> the largest change per iteration of <code class="docutils literal notranslate"><span class="pre">GN</span></code>
+and <code class="docutils literal notranslate"><span class="pre">LM</span></code>.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">periodic</span></code> knob (e.g. a phase advance) has the same effect at <code class="docutils literal notranslate"><span class="pre">x</span></code> and at <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">+</span> <span class="pre">(upper</span> <span class="pre">-</span> <span class="pre">lower)</span></code>:
+it is set to its value wrapped into <code class="docutils literal notranslate"><span class="pre">[lower,</span> <span class="pre">upper)</span></code>, which must both be finite, and the solvers
+move it across a bound instead of stopping there.</p>
+<p>If the property is a vector of numbers (e.g. a variable of a <code class="docutils literal notranslate"><span class="pre">Context</span></code> holding the strengths of
+several correctors), the knob stands for one knob per entry, named <code class="docutils literal notranslate"><span class="pre">property[1]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">property[2]</span></code>, …, with the same bounds: <code class="docutils literal notranslate"><span class="pre">optimize!</span></code>, <code class="docutils literal notranslate"><span class="pre">value_and_jacobian</span></code> and <code class="docutils literal notranslate"><span class="pre">setknobs!</span></code> vary
+each entry. <code class="docutils literal notranslate"><span class="pre">index</span></code> (or <code class="docutils literal notranslate"><span class="pre">&#64;knob</span> <span class="pre">obj.property[index]</span></code>) is one entry alone.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">Knob</span></code> is also a <code class="docutils literal notranslate"><span class="pre">LatticeExpr</span></code>, so it can be used in expressions and targets.</p>
+<p>Making a property a knob sets it, as <code class="docutils literal notranslate"><span class="pre">obj.property</span> <span class="pre">=</span> <span class="pre">value</span></code> does: if it was set to a deferred
+expression, that dependence is replaced by the value.</p>
+<p class="rubric">Examples</p>
+<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">k1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Knob</span><span class="p">(</span><span class="n">qf</span><span class="p">,</span><span class="w"> </span><span class="ss">:Kn1</span><span class="p">;</span><span class="w"> </span><span class="n">lower</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">upper</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">k2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nd">@knob</span><span class="w"> </span><span class="n">ring</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">kqd</span>
+<span class="n">k3</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nd">@knob</span><span class="w"> </span><span class="n">ring</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">coilstrengths</span><span class="w"> </span><span class="c"># one knob per entry of the vector</span>
+<span class="n">k4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nd">@knob</span><span class="w"> </span><span class="n">ring</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">coilstrengths</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+</pre></div>
+</div>
+</div>
+<div class="julia-docstring docutils container">
+<p class="julia-docstring-header"><code class="julia-docstring-name docutils literal notranslate"><span class="pre">GN</span></code> — <em>Type</em>.</p>
+<div class="julia-docstring-signature highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">GN</span><span class="p">(;</span><span class="w"> </span><span class="n">rcond</span><span class="o">=</span><span class="mf">1e-10</span><span class="p">,</span><span class="w"> </span><span class="n">reuse_jacobian</span><span class="o">=</span><span class="nb">true</span><span class="p">,</span><span class="w"> </span><span class="n">final_jacobian</span><span class="o">=</span><span class="nb">true</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The Gauss-Newton solver of <code class="docutils literal notranslate"><span class="pre">optimize!</span></code>, for targets and at most one objective that is a
+sum of squares (<code class="docutils literal notranslate"><span class="pre">minimize=sum(abs2,</span> <span class="pre">exprs)</span></code>). Each step is the Gauss-Newton step from the
+singular value decomposition of the Jacobian of the residuals; where it does not reduce them, its
+half, quarter and eighth are tried, then damped (Levenberg-Marquardt) steps.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">rcond</span></code>: singular values of the Jacobian below <code class="docutils literal notranslate"><span class="pre">rcond</span></code> times the largest are ignored (knob
+combinations the targets do not respond to)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">reuse_jacobian</span></code>: if <code class="docutils literal notranslate"><span class="pre">true</span></code>, the Jacobian (with its singular value decomposition) is kept for
+the next steps while they do about as well as it predicts. If <code class="docutils literal notranslate"><span class="pre">false</span></code>, it is computed after
+every step. Every step counts as an iteration, so with <code class="docutils literal notranslate"><span class="pre">true</span></code> an optimization may take more
+iterations, but fewer Jacobians. <code class="docutils literal notranslate"><span class="pre">optimize!(prob)</span></code> and <code class="docutils literal notranslate"><span class="pre">optimize!(res)</span></code> also start from the last
+Jacobian of the same problem (e.g. when correcting the orbit after every step of a slow change
+of the lattice)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">final_jacobian</span></code>: if <code class="docutils literal notranslate"><span class="pre">true</span></code>, only a newly computed Jacobian ends the optimization with “no
+further improvement possible”: the result is a minimum of the sum of squares. If <code class="docutils literal notranslate"><span class="pre">false</span></code>, a
+kept Jacobian may end it too, which saves the last Jacobian; the result is then the minimum
+according to that Jacobian, off from the true one by about the change of the Jacobian since it
+was computed</p></li>
+</ul>
+</div>
+<div class="julia-docstring docutils container">
+<p class="julia-docstring-header"><code class="julia-docstring-name docutils literal notranslate"><span class="pre">LM</span></code> — <em>Type</em>.</p>
+<div class="julia-docstring-signature highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">LM</span><span class="p">(;</span><span class="w"> </span><span class="n">reuse_jacobian</span><span class="o">=</span><span class="nb">true</span><span class="p">,</span><span class="w"> </span><span class="n">final_jacobian</span><span class="o">=</span><span class="nb">true</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The Levenberg-Marquardt solver of <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> (<code class="docutils literal notranslate"><span class="pre">BatchSolve.levenberg_marquardt!</span></code>), for
+targets and at most one objective that is a sum of squares (<code class="docutils literal notranslate"><span class="pre">minimize=sum(abs2,</span> <span class="pre">exprs)</span></code>).
+<code class="docutils literal notranslate"><span class="pre">reuse_jacobian</span></code> and <code class="docutils literal notranslate"><span class="pre">final_jacobian</span></code> are as for <code class="docutils literal notranslate"><span class="pre">GN</span></code> (<code class="docutils literal notranslate"><span class="pre">reuse_jac</span></code> and <code class="docutils literal notranslate"><span class="pre">final_jac</span></code> of
+<code class="docutils literal notranslate"><span class="pre">BatchSolve.levenberg_marquardt!</span></code>).</p>
+</div>
+<div class="julia-docstring docutils container">
+<p class="julia-docstring-header"><code class="julia-docstring-name docutils literal notranslate"><span class="pre">CMAES</span></code> — <em>Type</em>.</p>
+<div class="julia-docstring-signature highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">CMAES</span><span class="p">(;</span><span class="w"> </span><span class="n">lambda</span><span class="o">=</span><span class="nb">nothing</span><span class="p">,</span><span class="w"> </span><span class="n">sigma</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span><span class="w"> </span><span class="n">repeats</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">weights</span><span class="o">=</span><span class="nb">nothing</span><span class="p">,</span><span class="w"> </span><span class="n">reference</span><span class="o">=</span><span class="nb">nothing</span><span class="p">,</span>
+<span class="w">      </span><span class="n">rng</span><span class="o">=</span><span class="n">Random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(),</span><span class="w"> </span><span class="n">archive</span><span class="o">=</span><span class="ss">:all</span><span class="p">,</span><span class="w"> </span><span class="n">restarts</span><span class="o">=</span><span class="ss">:ipop</span><span class="p">,</span><span class="w"> </span><span class="n">repair</span><span class="o">=</span><span class="nb">true</span><span class="p">,</span><span class="w"> </span><span class="n">fidelity</span><span class="o">=</span><span class="p">[],</span>
+<span class="w">      </span><span class="n">ftol</span><span class="o">=</span><span class="nb">nothing</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The covariance matrix adaptation evolution strategy (CMA-ES, N. Hansen, “The CMA Evolution
+Strategy: A Tutorial”, arXiv:1604.00772) as a solver of <code class="docutils literal notranslate"><span class="pre">optimize!</span></code>. It needs no
+derivatives, so it works with any expression (e.g. of a <code class="docutils literal notranslate"><span class="pre">lazy_dynamic_aperture</span></code>), and
+with many candidates at once: each generation, the candidates of all runs are computed with one
+<code class="docutils literal notranslate"><span class="pre">value(prob,</span> <span class="pre">X)</span></code> (see <code class="docutils literal notranslate"><span class="pre">SciBmad.OptimizeProblem</span></code>), e.g. tracked as one bunch.</p>
+<p>Every knob needs finite bounds: the search is in the knobs scaled to [0, 1] over their bounds. A
+candidate outside the bounds is computed at the closest point inside them (a periodic knob
+wrapped), and its value is increased by a penalty in the squared distance to that point, scaled
+so that a distance of one standard deviation of the candidates costs twice the interquartile
+range of the values of the run’s candidates in that generation (separately for the feasible ones
+and the others).</p>
+<p>Targets are constraints: a candidate is feasible if it meets all of them. Feasible candidates
+rank before the others, which rank by their mean violation (the mean of the positive <code class="docutils literal notranslate"><span class="pre">g</span></code> of
+<code class="docutils literal notranslate"><span class="pre">value(prob,</span> <span class="pre">x)</span></code>, so the <code class="docutils literal notranslate"><span class="pre">weight</span></code> of a target is the scale of its violation). Feasible candidates
+rank by the largest weighted objective, <code class="docutils literal notranslate"><span class="pre">max(w[i]*(f[i]</span> <span class="pre">-</span> <span class="pre">z[i]))</span></code> (<code class="docutils literal notranslate"><span class="pre">w</span></code> the <code class="docutils literal notranslate"><span class="pre">weights</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code> the
+<code class="docutils literal notranslate"><span class="pre">reference</span></code>), whose minimum is a point of the Pareto front of the objectives where they are in
+the proportions of 1/<code class="docutils literal notranslate"><span class="pre">w</span></code> relative to <code class="docutils literal notranslate"><span class="pre">z</span></code>. With one objective this is the objective itself.</p>
+<p>A target that is a linear function of the knobs (an expression of knobs and <code class="docutils literal notranslate"><span class="pre">lazy(f)</span></code> alone, e.g.
+the strength of a sextupole that follows several knobs, <code class="docutils literal notranslate"><span class="pre">lazy(()</span> <span class="pre">-&gt;</span> <span class="pre">sf.Kn2)</span> <span class="pre">&lt;=</span> <span class="pre">7</span></code>) is met by
+every candidate that is computed: like the bounds, a candidate is moved to the closest point
+(in the knobs scaled to [0, 1]) where these targets and the bounds hold, with the same penalty.
+This is checked with exact derivatives at three points. A target that depends on a periodic knob
+stays an ordinary constraint.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">lambda</span></code>: candidates per run and generation. Default is <code class="docutils literal notranslate"><span class="pre">4</span> <span class="pre">+</span> <span class="pre">floor(3*log(n))</span></code> for <code class="docutils literal notranslate"><span class="pre">n</span></code> knobs</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sigma</span></code>: initial step size, as a fraction of the bounds. Default is 0.3</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">repeats</span></code>: independent runs per weight vector, each from its own random mean. Runs that find
+the same best value with the same knobs are evidence that it is the best one can get</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">weights</span></code>: one weight per objective, or a vector of such vectors (or a matrix with one in each
+row) for runs aiming at several points of the Pareto front (each with <code class="docutils literal notranslate"><span class="pre">repeats</span></code> runs). Default
+is 1 for each</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">reference</span></code>: the point <code class="docutils literal notranslate"><span class="pre">z</span></code>. Default is 0 for each objective</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rng</span></code>: the random number generator (a copy of it is used, and kept in the result so that
+<code class="docutils literal notranslate"><span class="pre">optimize!(res)</span></code> continues exactly as an uninterrupted optimization)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">archive</span></code>: which candidates the result keeps, <code class="docutils literal notranslate"><span class="pre">:all</span></code>, <code class="docutils literal notranslate"><span class="pre">:feasible</span></code> or <code class="docutils literal notranslate"><span class="pre">:none</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">repair</span></code>: if <code class="docutils literal notranslate"><span class="pre">true</span></code> (default), a candidate that does not meet a linear target (see above) is
+computed at the closest point that does, with the same penalty as for the bounds</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fidelity</span></code>: cheaper settings of the sources to start with, e.g. <code class="docutils literal notranslate"><span class="pre">[(n_turns=100,),</span> <span class="pre">(n_turns=300,)]</span></code>: each level is the keyword arguments that replace those of every source that
+takes them (see <code class="docutils literal notranslate"><span class="pre">value(prob,</span> <span class="pre">X;</span> <span class="pre">fidelity)</span></code>). A run moves to the next level when the best value
+it found at its level has improved by less than <code class="docutils literal notranslate"><span class="pre">ftol</span></code> over the last <code class="docutils literal notranslate"><span class="pre">10</span> <span class="pre">+</span> <span class="pre">30n/λ</span></code> generations
+and the median candidate of its generation meets all targets. Its candidates of that
+generation are then also computed at the new level: they start its best value there (values of
+different levels are not compared). So are up to 16 of its earlier candidates (the best of a
+generation, among those that meet all targets, spread over their range of values), and the
+rank correlation of their values at both levels is in <code class="docutils literal notranslate"><span class="pre">res.state.switches</span></code> (a warning if it is
+below 0.5: the cheaper level is then a poor guide; <code class="docutils literal notranslate"><span class="pre">NaN</span></code> if their values span less than 4
+<code class="docutils literal notranslate"><span class="pre">ftol</span></code>, too little to tell)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ftol</span></code>: with <code class="docutils literal notranslate"><span class="pre">fidelity</span></code>, the change of each objective that counts as an improvement. Default is
+the resolution of the quantity (for a quantity of a <code class="docutils literal notranslate"><span class="pre">lazy_dynamic_aperture</span></code>, its
+negative, or a minimum or maximum of them: the step of its grid), otherwise it must be given</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">restarts</span></code>: what a run does when it has converged or stagnates (N. Hansen, “Benchmarking a
+BI-Population CMA-ES on the BBOB-2009 Function Testbed”, GECCO 2009: its step size has
+become negligible, its covariance matrix degenerate, or the median of its recent best and
+median values is not better than of earlier ones, over at least 120 + 30n/λ generations): start
+again from a new random mean with twice as many candidates (<code class="docutils literal notranslate"><span class="pre">:ipop</span></code>, the default), with as many
+(<code class="docutils literal notranslate"><span class="pre">:same</span></code>), or go on (<code class="docutils literal notranslate"><span class="pre">:none</span></code>). A run keeps its best candidate</p></li>
+</ul>
+<p>The result <code class="docutils literal notranslate"><span class="pre">res.x</span></code> is the best candidate of the runs of the first weight vector (of those at the
+highest fidelity level; the lattice is left there; <code class="docutils literal notranslate"><span class="pre">res.converged</span></code> if it meets all targets), and
+<code class="docutils literal notranslate"><span class="pre">pareto_front``(res)</span></code> the candidates of the archive that no other feasible candidate beats
+in every objective. <code class="docutils literal notranslate"><span class="pre">res.history</span></code> is the best value so far of those runs (the largest weighted
+objective while feasible, else the mean violation) after each generation, and <code class="docutils literal notranslate"><span class="pre">res.runs</span></code> the
+statistics of each run (best value, its knobs, step size, feasible candidates of the last
+generation, candidates per generation, restarts, fidelity level, and the distance of its best knobs,
+scaled to [0, 1], from those of the best run of its weight vector).</p>
+</div>
+<div class="julia-docstring docutils container">
+<p class="julia-docstring-header"><code class="julia-docstring-name docutils literal notranslate"><span class="pre">pareto_front</span></code> — <em>Function</em>.</p>
+<div class="julia-docstring-signature highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">pareto_front</span><span class="p">(</span><span class="n">res</span><span class="o">::</span><span class="kt">OptimizeResult</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The candidates of the archive of <code class="docutils literal notranslate"><span class="pre">res</span></code> (see <code class="docutils literal notranslate"><span class="pre">CMAES</span></code>) at its highest fidelity level that
+meet all targets and that no other such candidate beats in every objective (is at least as good
+in all of them and better in one), sorted by the first objective. Returns <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">f,</span> <span class="pre">index)</span></code>: <code class="docutils literal notranslate"><span class="pre">x[i]</span></code>
+the knob values (for <code class="docutils literal notranslate"><span class="pre">setknobs!(res.problem,</span> <span class="pre">x[i])</span></code>), <code class="docutils literal notranslate"><span class="pre">f[i,</span> <span class="pre">:]</span></code> the objective values, <code class="docutils literal notranslate"><span class="pre">index[i]</span></code>
+the row of the archive.</p>
+</div>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="optimize-applications.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Orbit Correction, LOCO and Open Lines</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="optimize.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Matching and Optimization</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2025, SciBmad Contributors
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Targets, Knobs and Solvers</a><ul>
+<li><a class="reference internal" href="#targets">Targets</a></li>
+<li><a class="reference internal" href="#objectives">Objectives</a></li>
+<li><a class="reference internal" href="#optimize-knobs">Knobs</a></li>
+<li><a class="reference internal" href="#optimize-solvers">Solvers</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script>window.SCIBMAD_DOCS_LANGUAGE = 'julia';</script>
+    <script src="_static/documentation_options.js?v=8a448e45"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=552d2a3d"></script>
+    <script src="_static/language-switch.js?v=f13d272b"></script>
+    <script src="_static/topbar-github.js?v=dd1f48a0"></script>
+    <script src="_static/sidebar-current.js?v=23c44312"></script>
+    </body>
+</html>
