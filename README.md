@@ -71,7 +71,8 @@ SciBmad development is progressing rapidly. Features included in the current sta
 - One way to read results: Twiss columns, tracking results and matching targets are all read at
   an element, a name, a position inside an element, or a turn
 - Results plot directly with the Makie and Plots packages in Julia
-- Usable from Python through [juliacall](https://juliapy.github.io/PythonCall.jl/stable/juliacall/)
+- Usable from Python with the package `pyscibmad` (in [`python/`](python)); the documentation
+  shows every example in Julia and in Python
 
 ### Currently in Development
 - Wakefields

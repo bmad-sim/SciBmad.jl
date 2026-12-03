@@ -230,7 +230,11 @@ It is an error if no source takes one of them, and for those that change the sha
 dynamic aperture (`deltas`, `n_theta`, `theta_lims`).
 """
 value(prob::OptimizeProblem, X::AbstractMatrix; fidelity=nothing) =
-  _value_batch(prob, X; fidelity)[1:2]
+  _value_batch(prob, X; fidelity=_fidelity_level(fidelity))[1:2]
+
+# A fidelity level may also be a Dict, e.g. from Python, whose keys are strings
+_fidelity_level(f) = f
+_fidelity_level(f::AbstractDict) = (; (Symbol(k) => v for (k, v) in f)...)
 
 # value(prob, X) and the values of the target expressions T[c, :] (NaN where they could not be
 # computed)

@@ -2362,6 +2362,10 @@ using Test
     value(prob5, X5; fidelity=(n_turns=10, min_area=0.2))
     @test !haskey(getfield(ld3, :kwargs), :min_area)
     @test_throws "shape" value(prob5, X5; fidelity=(deltas=[0.0],))
+      # (a level may be a Dict with String keys, as Python gives it)
+    @test value(prob5, X5; fidelity=Dict("n_turns" => 10))[1] == F5
+    @test CMAES(fidelity=[Dict("n_turns" => 10), Dict("n_turns" => 50)]).fidelity ==
+          [(n_turns=10,), (n_turns=50,)]
     @test_throws "no source" value(prob5, X5; fidelity=(n_turnz=10,))
     @test_throws "give `ftol`" optimize!(vary=prob5.knobs, minimize=-2*ld3.area[end],
                                          solver=CMAES(fidelity=[(n_turns=10,)]))
@@ -2430,6 +2434,9 @@ using Test
     res = optimize!(vary=ks2, minimize=[f1, f2], maxiter=150,
                     solver=CMAES(rng=Xoshiro(4), weights=[[1, 1], [1, 4]], repeats=2))
     @test [r.weights for r in res.runs] == [1, 1, 2, 2]
+      # (the weight vectors may also be the rows of a matrix, as Python gives a list of lists)
+    @test CMAES(weights=[1 1; 1 4]).weights == CMAES(weights=[[1, 1], [1, 4]]).weights ==
+          [[1.0, 1.0], [1.0, 4.0]]
     for r in res.runs
       @test r.values[2] ≈ (r.weights == 1 ? 1 : 1/4)*r.values[1] rtol=1e-8
       @test r.x ≈ (r.weights == 1 ? [1/2, 1/2] : [1/3, 2/3]) atol=1e-4

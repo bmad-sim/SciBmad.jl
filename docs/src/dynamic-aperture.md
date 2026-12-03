@@ -20,6 +20,14 @@ ENV["COLUMNS"] = 100
 ENV["LINES"] = 30
 ```
 
+```{code-cell} python
+:tags: [remove-cell]
+import numpy as np
+import scibmad as sb
+sb.options.display_width = 100
+sb.options.display_height = 30
+```
+
 The dynamic aperture is the region of starting amplitudes in which particles survive a given number
 of turns in a ring. The `dynamic_aperture` function finds its boundary in units of the beam sizes,
 for several energy deviations δ, as described in the example below.
@@ -58,12 +66,33 @@ da = dynamic_aperture(ring; n_turns=500, emit_1=1e-6, emit_2=1e-7, n_r=21, n_the
                       max_sig_x=80, max_sig_y=500, deltas=[0.0, 0.005], verbose=false)
 ```
 
+```{code-cell} python
+with sb.elements():
+    qf = sb.Quadrupole(Kn1=1.2, L=0.4)
+    sf = sb.Sextupole(Kn2=sb.DefExpr(lambda c: c.ksf), L=0.2)
+    d = sb.Drift(L=0.3)
+    b = sb.SBend(L=1.5, angle=np.pi/16)
+    qd = sb.Quadrupole(Kn1=-1.2, L=0.4)
+    sd = sb.Sextupole(Kn2=sb.DefExpr(lambda c: c.ksd), L=0.2)
+ring = sb.Beamline([qf, sf, d, b, d, qd, sd, d, b, d] * 16,
+                   species_ref=sb.Species("electron"), pc_ref=3e9)
+ring.context.ksf = 1.66
+ring.context.ksd = -2.80
+
+da = sb.dynamic_aperture(ring, n_turns=500, emit_1=1e-6, emit_2=1e-7, n_r=21, n_theta=9,
+                         max_sig_x=80, max_sig_y=500, deltas=[0.0, 0.005], verbose=False)
+```
+
 `da.x[j, i]` and `da.y[j, i]` are the boundary along the `j`-th angle of the grid for the `i`-th
 δ: the starting position of the first particle lost along that angle, in units of the beam sizes.
 It is `Inf` if no particle along the angle is lost:
 
 ```{code-cell} julia
 da.x[:, 1] # δ = 0, from the positive x axis to the negative one
+```
+
+```{code-cell} python
+da.x[:, 0]  # δ = 0, from the positive x axis to the negative one
 ```
 
 From these, the result has:
@@ -77,15 +106,37 @@ From these, the result has:
 | `da.lost[k, j, i]` | whether the `k`-th particle along angle `j` was lost |
 
 `min_area` is a keyword argument of `dynamic_aperture`, by default `da.resolution`. The arrays
-are indexed by position, e.g. `da.area[end]` is the area at the last δ.
+are indexed by position, e.g. {jl}`da.area[end]`{py}`da.area[-1]` is the area at the last δ.
 
+:::{only} julia
 The boundary is where the first particle along an angle is lost, but particles further out may
 survive. Plotting the result with Makie or Plots shows the whole grid, the particles that survived
 in green and those lost in red:
+:::
+
+:::{only} python
+The boundary is where the first particle along an angle is lost, but particles further out may
+survive. A plot of the whole grid (`da.grid_x`, `da.grid_y`, and `da.lost` for each of its
+particles) shows the particles that survived in green and those lost in red:
+:::
 
 ```{code-cell} julia
 using CairoMakie
 plot(da; delta=1)
+```
+
+```{code-cell} python
+import matplotlib.pyplot as plt
+lost = da.lost[:, :, 0]  # δ = 0
+r = da.r[:, 0]
+fig, ax = plt.subplots()
+ax.scatter(da.grid_x[~lost], da.grid_y[~lost], color="green", label="survived")
+ax.scatter(da.grid_x[lost], da.grid_y[lost], color="red", label="lost")
+ax.plot(r * da.max_sig_x * np.cos(da.thetas), r * da.max_sig_y * np.sin(da.thetas),
+        color="black", label="boundary")
+ax.set(xlabel="x/sig_x", ylabel="y/sig_y")
+ax.legend()
+fig
 ```
 
 (dynamicaperture.batched)=
@@ -115,6 +166,17 @@ das = batch_dynamic_aperture(ring, [:ksf, :ksd], X; n_turns=500,
 length(das)
 ```
 
+```{code-cell} python
+#              ksf    ksd
+X = np.array([[1.66, -2.80],
+              [2.64, -4.42],
+              [3.63, -6.04]])
+das = sb.batch_dynamic_aperture(ring, [sb.Symbol("ksf"), sb.Symbol("ksd")], X,
+    n_turns=500, emit_1=1e-6, emit_2=1e-7, n_r=21, n_theta=9, max_sig_x=80, max_sig_y=500,
+    deltas=[0.0, 0.005], verbose=False)
+len(das)
+```
+
 All of the keyword arguments of `dynamic_aperture`, except for `output_file`, are accepted by
 `batch_dynamic_aperture`. After the dynamic aperture scan is complete, the context variables are
 returned to their previous values again.
@@ -135,6 +197,10 @@ positive x axis (the first angle), the boundary moves inward as the sextupoles g
 
 ```{code-cell} julia
 [d.x[1, :] for d in das] # for each setting: δ = 0 and 0.5%
+```
+
+```{code-cell} python
+[d.x[0, :] for d in das]  # for each setting: δ = 0 and 0.5%
 ```
 
 

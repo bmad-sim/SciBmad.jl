@@ -105,8 +105,9 @@ stays an ordinary constraint.
 - `sigma`: initial step size, as a fraction of the bounds. Default is 0.3
 - `repeats`: independent runs per weight vector, each from its own random mean. Runs that find
   the same best value with the same knobs are evidence that it is the best one can get
-- `weights`: one weight per objective, or a vector of such vectors for runs aiming at several
-  points of the Pareto front (each with `repeats` runs). Default is 1 for each
+- `weights`: one weight per objective, or a vector of such vectors (or a matrix with one in each
+  row) for runs aiming at several points of the Pareto front (each with `repeats` runs). Default
+  is 1 for each
 - `reference`: the point `z`. Default is 0 for each objective
 - `rng`: the random number generator (a copy of it is used, and kept in the result so that
   `optimize!(res)` continues exactly as an uninterrupted optimization)
@@ -166,10 +167,11 @@ function CMAES(; lambda=nothing, sigma::Real=0.3, repeats::Integer=1, weights=no
   archive in (:all, :feasible, :none) || error("CMAES: archive must be :all, :feasible or :none")
   restarts in (:ipop, :same, :none) || error("CMAES: restarts must be :ipop, :same or :none")
   ws = isnothing(weights) ? nothing :
+       weights isa AbstractMatrix ? [Float64.(w) for w in eachrow(weights)] :
        first(weights) isa AbstractVector ? [Float64.(w) for w in weights] : [Float64.(weights)]
   isnothing(ws) || all(w -> all(>(0), w), ws) || error("CMAES: weights must be positive")
   ref = isnothing(reference) ? nothing : Float64.(reference)
-  fid = NamedTuple[f for f in fidelity]
+  fid = NamedTuple[_fidelity_level(f) for f in fidelity]
   tol = isnothing(ftol) ? nothing : ftol isa Real ? [Float64(ftol)] : Float64.(ftol)
   return CMAES(isnothing(lambda) ? nothing : Int(lambda), sigma, repeats, ws, ref, rng, archive,
                restarts, repair, fid, tol)
