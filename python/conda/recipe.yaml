@@ -6,7 +6,7 @@
 # (`pyjuliacall`); with the distribution, the copy of juliacall that comes with its PythonCall
 # is the one used, so that the two always match.
 #
-# Build, from this directory (`python/` of the SciBmad.jl repository):
+# Build, from this directory (`python/` of the SciBmad repository):
 #     rattler-build build --recipe conda --output-dir build/conda
 #
 # The `scibmad` requirement follows the SciBmad.jl version of this release
@@ -45,9 +45,9 @@ tests:
       pip_check: false
 
 about:
-  homepage: https://github.com/bmad-sim/SciBmad.jl/tree/main/python
-  repository: https://github.com/bmad-sim/SciBmad.jl
-  documentation: https://bmad-sim.github.io/SciBmad.jl
+  homepage: https://github.com/bmad-sim/SciBmad/tree/main/python
+  repository: https://github.com/bmad-sim/SciBmad
+  documentation: https://bmad-sim.github.io/SciBmad
   summary: SciBmad from Python (charged particle beam dynamics, on CPUs and GPUs)
   license: GPL-3.0-or-later
   license_file: LICENSE

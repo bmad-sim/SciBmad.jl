@@ -29,3 +29,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           ssh: ${{ secrets.DOCUMENTER_KEY }}
+          # The package is in julia/; without a prefix the tags stay v<version>, which start the
+          # release workflow (Release.yml)
+          subdir: julia
+          tag_prefix: NO_PREFIX

@@ -357,9 +357,9 @@ If the orbit is corrected again later, the phase trombones are taken out first, 
 
 :::{only} julia
 The lattice file of this chapter is
-[`lattices/14-orbit-correction.jl`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/14-orbit-correction.jl).
+[`lattices/14-orbit-correction.jl`](https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/14-orbit-correction.jl).
 :::
 :::{only} python
 The lattice file of this chapter is
-[`lattices/ch14_orbit_correction.py`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/ch14_orbit_correction.py).
+[`lattices/ch14_orbit_correction.py`](https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/ch14_orbit_correction.py).
 :::

@@ -30,7 +30,7 @@ sb.options.display_height = 30
 ## Chapter 1: FODO Cells
 
 **Exercises 1 to 3:** See the lattice file
-[`lattices/01-fodo.jl`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/01-fodo.jl).
+[`lattices/01-fodo.jl`](https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/01-fodo.jl).
 
 **Exercise 4:** For a FODO cell of thin quadrupoles with the focal length $f$ and the length $L$
 between them (half the cell length $L_c = 2L$), the phase advance $\mu$ per cell is given by

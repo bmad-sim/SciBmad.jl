@@ -1,10 +1,7 @@
 # Benchmarks of twiss and find_closed_orbit. Absolute timings depend on the machine, so compare
-# revisions on the same machine, e.g. with AirspeedVelocity.jl (see .github/workflows/Benchmark.yml):
-#
-#   benchpkg SciBmad --rev=main,dirty --script=benchmark/benchmarks.jl
-#
-# or locally with `include("benchmark/benchmarks.jl"); run(SUITE)`. The script runs on both
-# revisions, so it only uses API that exists in both.
+# revisions on the same machine, as .github/workflows/Benchmark.yml does for a PR, or locally with
+# `include("julia/benchmark/benchmarks.jl"); run(SUITE)`. The script runs on both revisions, so it
+# only uses API that exists in both.
 using SciBmad, BenchmarkTools
 
 const SUITE = BenchmarkGroup()

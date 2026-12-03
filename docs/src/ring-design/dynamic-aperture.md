@@ -528,4 +528,4 @@ fig
    be off for the chromaticity match?
 
 The lattice file of this chapter is
-[`lattices/12-sextupoles.jl`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/12-sextupoles.jl).
+[`lattices/12-sextupoles.jl`](https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/12-sextupoles.jl).

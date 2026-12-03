@@ -1,15 +1,17 @@
 # SciBmad
-[![Stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://bmad-sim.github.io/SciBmad.jl)
+[![Stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://bmad-sim.github.io/SciBmad)
 <!---
-[![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://bmad-sim.github.io/SciBmad.jl/dev/)
-[![Build Status](https://github.com/bmad-sim/SciBmad.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/bmad-sim/SciBmad.jl/actions/workflows/CI.yml?query=branch%3Amain)
-[![Coverage](https://codecov.io/gh/bmad-sim/SciBmad.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/bmad-sim/SciBmad.jl)!-->
-[Installation](https://bmad-sim.github.io/SciBmad.jl/installation.html)
+[![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://bmad-sim.github.io/SciBmad/dev/)
+[![Build Status](https://github.com/bmad-sim/SciBmad/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/bmad-sim/SciBmad/actions/workflows/CI.yml?query=branch%3Amain)
+[![Coverage](https://codecov.io/gh/bmad-sim/SciBmad/branch/main/graph/badge.svg)](https://codecov.io/gh/bmad-sim/SciBmad)!-->
+[Installation](https://bmad-sim.github.io/SciBmad/installation.html)
 
-[Quickstart Guide](https://bmad-sim.github.io/SciBmad.jl/quickstart.html)
+[Quickstart Guide](https://bmad-sim.github.io/SciBmad/quickstart.html)
+
+[Developing SciBmad](CONTRIBUTING.md)
 
 <!--
-, [Slides](https://github.com/user-attachments/files/25094046/scibmad-eic-02-02-2026.pdf),    [Examples](https://github.com/bmad-sim/SciBmad.jl/tree/main/examples)
+, [Slides](https://github.com/user-attachments/files/25094046/scibmad-eic-02-02-2026.pdf),    [Examples](https://github.com/bmad-sim/SciBmad/tree/main/examples)
 !-->
 ## Overview
 
@@ -89,7 +91,7 @@ SciBmad development is progressing rapidly. Features included in the current sta
 - Exact multipoles in curved coordinate systems
 - Electric multipoles
 - Superposition of elements
-- [Other projects](https://github.com/bmad-sim/SciBmad.jl/issues/54)
+- [Other projects](https://github.com/bmad-sim/SciBmad/issues/54)
 
 ## SciBmad Family
 
@@ -105,7 +107,7 @@ SciBmad consists of a set of modular packages:
 
 ## Paper and Citation
 
-[Paper](https://github.com/bmad-sim/SciBmad.jl/blob/main/paper/THP5325.pdf)
+[Paper](https://github.com/bmad-sim/SciBmad/blob/main/paper/THP5325.pdf)
 
 If you find SciBmad useful in your work, please cite this paper:
 

@@ -36,14 +36,19 @@ jobs:
           version: ${{ matrix.version }}
           arch: ${{ matrix.arch }}
       - uses: julia-actions/julia-buildpkg@v1
+        with:
+          project: julia
       - uses: julia-actions/julia-runtest@v1
         with:
+          project: julia
           # Without coverage on Windows, so that SciBmad is precompiled with its workload (skipped
           # under coverage): KernelAbstractions 0.10 CPU kernels in the workload broke the package
           # image there on Julia 1.10
           coverage: ${{ matrix.os != 'windows-latest' }}
       - uses: julia-actions/julia-processcoverage@v1
         if: matrix.os != 'windows-latest'
+        with:
+          directories: julia/src,julia/ext
       - uses: codecov/codecov-action@v7
         if: matrix.os != 'windows-latest'
         with:
@@ -67,9 +72,11 @@ jobs:
         shell: julia --project=docs --color=yes {0}
         run: |
           using Pkg
-          Pkg.develop(PackageSpec(path=pwd()))
+          Pkg.develop(PackageSpec(path="julia"))
           Pkg.instantiate()
       - uses: julia-actions/julia-buildpkg@v1
+        with:
+          project: docs
       - uses: actions/setup-python@v7
         with:
           python-version: '3.x'

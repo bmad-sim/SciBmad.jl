@@ -34,10 +34,10 @@ test = ["pytest >=7", "matplotlib", "scipy"]
 scibmad-py = "scibmad.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/bmad-sim/SciBmad.jl/tree/main/python"
-Documentation = "https://bmad-sim.github.io/SciBmad.jl"
-Repository = "https://github.com/bmad-sim/SciBmad.jl"
-Issues = "https://github.com/bmad-sim/SciBmad.jl/issues"
+Homepage = "https://github.com/bmad-sim/SciBmad/tree/main/python"
+Documentation = "https://bmad-sim.github.io/SciBmad"
+Repository = "https://github.com/bmad-sim/SciBmad"
+Issues = "https://github.com/bmad-sim/SciBmad/issues"
 
 [tool.hatch.version]
 path = "src/scibmad/_version.py"

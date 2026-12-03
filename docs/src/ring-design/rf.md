@@ -238,4 +238,4 @@ tw.alphac
    change? Does the reference energy change?
 
 The lattice file of this chapter is
-[`lattices/09-rf.jl`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/09-rf.jl).
+[`lattices/09-rf.jl`](https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/09-rf.jl).

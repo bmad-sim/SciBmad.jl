@@ -215,4 +215,4 @@ fig
    tune cell change? Which tunes can the tune cell reach?
 
 The lattice file of this chapter is
-[`lattices/07-tune-cell.jl`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/07-tune-cell.jl).
+[`lattices/07-tune-cell.jl`](https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/07-tune-cell.jl).

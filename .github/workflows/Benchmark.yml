@@ -1,7 +1,8 @@
 name: Benchmark
-# Runs benchmark/benchmarks.jl for this PR and its base branch on the same runner, so that the
-# timings are comparable (absolute timings depend on the hardware). The results table is written
-# to the job summary.
+# Runs julia/benchmark/benchmarks.jl of this PR with SciBmad of this PR and of its base branch, on
+# the same runner, so that the timings are comparable (absolute timings depend on the hardware).
+# The results table is written to the job summary. (AirspeedVelocity.jl, used before, cannot
+# benchmark a package in a subdirectory of its repository.)
 on:
   pull_request:
     branches:
@@ -14,15 +15,49 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      # Skips SciBmad's precompile workload (src/SciBmad.jl checks this variable), which would run
-      # for both revisions and take long. The benchmarks warm up before timing, so the workload
-      # does not change the measured timings.
+      # Skips SciBmad's precompile workload (julia/src/SciBmad.jl checks this variable), which
+      # would run for both revisions and take long. The benchmarks warm up before timing, so the
+      # workload does not change the measured timings.
       JULIA_REGISTRYCI_AUTOMERGE: 'true'
     steps:
       - uses: actions/checkout@v7
-      - uses: MilesCranmer/AirspeedVelocity.jl@action-v1
         with:
-          julia-version: '1'
-          job-summary: 'true'
-          # Benchmark both revisions with this PR's benchmark script
-          script: 'benchmark/benchmarks.jl'
+          fetch-depth: 0
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1'
+      - name: Benchmark both revisions
+        shell: bash
+        run: |
+          git worktree add ../base ${{ github.event.pull_request.base.sha }}
+          for rev in base head; do
+            src=$([ $rev = base ] && echo ../base || echo .)
+            # (before the package moved into julia/, it was at the root)
+            pkg=$src/julia; [ -f $pkg/Project.toml ] || pkg=$src
+            julia --project=../env-$rev -e "using Pkg; Pkg.develop(path=\"$pkg\"); Pkg.add(\"BenchmarkTools\")"
+            julia --project=../env-$rev -e "
+              include(\"julia/benchmark/benchmarks.jl\")
+              tune!(SUITE)
+              BenchmarkTools.save(\"../$rev.json\", run(SUITE))"
+          done
+      - name: Compare
+        shell: julia --project=../env-head {0}
+        run: |
+          using BenchmarkTools
+          using BenchmarkTools: leaves, prettytime, prettymemory
+          base, head = (Dict(leaves(minimum(BenchmarkTools.load("../$r.json")[1])))
+                        for r in ("base", "head"))
+          io = IOBuffer()
+          println(io, "| Benchmark | main | this PR | ratio | main memory | this PR memory |")
+          println(io, "|---|---:|---:|---:|---:|---:|")
+          for k in sort(collect(keys(head)); by=string)
+            h, b = head[k], get(base, k, nothing)
+            println(io, "| ", join(k, "/"), " | ", b === nothing ? "" : prettytime(time(b)),
+                    " | ", prettytime(time(h)), " | ",
+                    b === nothing ? "" : round(time(h)/time(b); digits=3), " | ",
+                    b === nothing ? "" : prettymemory(memory(b)), " | ",
+                    prettymemory(memory(h)), " |")
+          end
+          table = String(take!(io))
+          print(table)
+          open(f -> write(f, table), ENV["GITHUB_STEP_SUMMARY"], "a")

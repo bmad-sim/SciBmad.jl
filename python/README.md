@@ -1,8 +1,8 @@
 # PySciBmad
 
 SciBmad from Python. The package `pyscibmad` (`import scibmad as sb`), in the directory `python/`
-of the SciBmad.jl repository, runs
-[SciBmad.jl](https://github.com/bmad-sim/SciBmad.jl), the Julia toolkit for charged particle
+of the SciBmad repository, runs
+[SciBmad.jl](https://github.com/bmad-sim/SciBmad/tree/main/julia), the Julia toolkit for charged particle
 beam dynamics, inside Python: every function and type of SciBmad is a name of `scibmad`, with
 the same arguments, and the results are Python objects (NumPy arrays where they are numbers).
 
@@ -29,10 +29,10 @@ res = sb.track(fodo, v0=np.random.rand(1000, 6) * 1e-4, n_turns=100)
 res.x(turn=100)                          # Julia's res.x[turn=100]
 ```
 
-The [SciBmad documentation](https://bmad-sim.github.io/SciBmad.jl) shows every example in
+The [SciBmad documentation](https://bmad-sim.github.io/SciBmad) shows every example in
 Python or in Julia (the switch at the top of each page). What Python writes differently from
 Julia, and why, is on its page
-[SciBmad from Python](https://bmad-sim.github.io/SciBmad.jl/python/python.html).
+[SciBmad from Python](https://bmad-sim.github.io/SciBmad/python/python.html).
 
 ## Installation
 
@@ -89,11 +89,11 @@ soon as SciBmad has it.
 
 ## Development
 
-From this directory, with a Julia environment that develops this checkout of SciBmad.jl (and the
+From this directory, with a Julia environment that develops `julia/` of this checkout (and the
 other SciBmad packages, if you change them too):
 
 ```bash
-julia --project=myenv -e 'using Pkg; Pkg.develop(path=".."); Pkg.add("PythonCall")'
+julia --project=myenv -e 'using Pkg; Pkg.develop(path="../julia"); Pkg.add("PythonCall")'
 pip install -e ".[test]"
 SCIBMAD_JULIA=$(which julia) SCIBMAD_PROJECT=myenv pytest
 ```

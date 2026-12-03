@@ -48,7 +48,7 @@ Nothing has to be copied from one file to another.
 
 For each chapter that adds to the ring, the state of the lattice file at the end of the chapter
 is provided in the directory
-[`docs/src/ring-design/lattices`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices).
+[`docs/src/ring-design/lattices`](https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices).
 :::{only} julia
 Each of these files starts by including the file of the previous chapter. To start with a later
 chapter, or to compare with your own work, include the file of the chapter before it, e.g.

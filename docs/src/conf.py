@@ -110,7 +110,7 @@ suppress_warnings = [
 
 # -- Intersphinx configuration -----------------------------------------------
 _docs_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_api_base_url = 'https://bmad-sim.github.io/SciBmad.jl/api/'
+_api_base_url = 'https://bmad-sim.github.io/SciBmad/api/'
 intersphinx_mapping = {
     'julia': (_api_base_url,
               (os.path.join(_docs_dir, 'api', 'build', 'objects.inv'),))
@@ -343,7 +343,7 @@ exclude_patterns = [
 html_theme = 'furo'
 
 html_theme_options = {
-    'source_repository': 'https://github.com/bmad-sim/SciBmad.jl',
+    'source_repository': 'https://github.com/bmad-sim/SciBmad',
     'source_branch': 'main',
     'source_directory': 'docs/src/',
     'navigation_with_keys': True,

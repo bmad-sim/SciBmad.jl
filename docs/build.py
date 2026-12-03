@@ -24,7 +24,7 @@ project_root = docs_dir.parent
 print("Instantiating docs Julia environment...")
 result = subprocess.run(
     ["julia", "--startup-file=no", f"--project={docs_dir}", "-e",
-     "using Pkg; Pkg.develop(PackageSpec(path=pwd())); Pkg.instantiate()"],
+     "using Pkg; Pkg.develop(PackageSpec(path=\"julia\")); Pkg.instantiate()"],
     cwd=project_root
 )
 if result.returncode != 0:

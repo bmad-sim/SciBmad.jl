@@ -211,4 +211,4 @@ element 33, which is the end of the straight section.
    floor plan of one sextant.
 
 The lattice file of this chapter is
-[`lattices/05-ring.jl`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/05-ring.jl).
+[`lattices/05-ring.jl`](https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/05-ring.jl).

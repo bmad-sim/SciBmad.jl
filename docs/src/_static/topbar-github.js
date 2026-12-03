@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   var link = document.createElement("a");
   link.className = "topbar-github";
-  link.href = "https://github.com/bmad-sim/SciBmad.jl";
+  link.href = "https://github.com/bmad-sim/SciBmad";
   link.title = "GitHub Repository";
   link.setAttribute("aria-label", "GitHub Repository");
   link.innerHTML =
