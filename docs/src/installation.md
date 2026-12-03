@@ -12,7 +12,7 @@ both (they install the same package).
 With [conda](https://conda-forge.org/download/) (recommended):
 
 ```
-conda install -c bmad-sim -c conda-forge pyscibmad
+conda install -c scibmad-forge -c conda-forge pyscibmad
 ```
 
 Or with pip:
@@ -52,7 +52,7 @@ A SciBmad distribution is a precompiled Julia executable that comes with SciBmad
 The latest SciBmad distribution can be installed with [Conda](https://conda-forge.org/download/), using the command
 
 ```
-conda install -c bmad-sim scibmad 
+conda install -c scibmad-forge scibmad 
 ```
 
 Once installed, simply run `scibmad`, which will open the Julia executable:
@@ -86,14 +86,14 @@ To exit, run `exit()`, or enter Ctrl + D.
 SciBmad can be updated using the usual machinery of `conda`:
 
 ```
-conda update -c bmad-sim scibmad
+conda update -c scibmad-forge scibmad
 ```
 :::
 :::{only} python
 Update SciBmad the way you installed it, with conda:
 
 ```
-conda update -c bmad-sim -c conda-forge pyscibmad
+conda update -c scibmad-forge -c conda-forge pyscibmad
 ```
 
 or with pip:

@@ -4,7 +4,7 @@ name: Release
 # release, publishes them and the Python package (python/):
 #
 # - A tag v<version>, which TagBot pushes once SciBmad <version> is in the General registry:
-#   build with that SciBmad, publish to the `bmad-sim` channel on anaconda.org, attach the
+#   build with that SciBmad, publish to the `scibmad-forge` channel on anaconda.org, attach the
 #   packages to the GitHub release (where every release stays downloadable; the channel only has
 #   room for two), then publish pyscibmad to PyPI and to the channel.
 # - A pull request that changes distribution/: build and test, publish nothing.
@@ -56,6 +56,10 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The organization on anaconda.org that is the conda channel (anaconda.org/scibmad-forge)
+  CHANNEL: scibmad-forge
 
 jobs:
   # The matrix is computed rather than written inline so that a dispatch can rebuild a single
@@ -329,7 +333,7 @@ jobs:
           echo "new=$new" >> "$GITHUB_OUTPUT"
 
           code=$(curl -sS -o channel.json -w '%{http_code}' \
-            https://api.anaconda.org/package/bmad-sim/scibmad)
+            https://api.anaconda.org/package/$CHANNEL/scibmad)
           if [ "$code" = 404 ]; then
             echo "scibmad is not on the channel yet; nothing to delete"
             exit 0
@@ -351,11 +355,11 @@ jobs:
             echo "Deleting scibmad $v from anaconda.org"
             enc=$(jq -rn --arg v "$v" '$v|@uri')
             curl -sS --fail-with-body -X DELETE -H "Authorization: token $TOKEN" \
-              "https://api.anaconda.org/release/bmad-sim/scibmad/$enc"
+              "https://api.anaconda.org/release/$CHANNEL/scibmad/$enc"
           done < old.txt
 
-      # ANACONDA_API_TOKEN must be an org-scoped token for `bmad-sim` with "Allow write access to
-      # the API site" enabled, created under the organization's Access settings, so that it keeps
+      # ANACONDA_API_TOKEN must be an org-scoped token for `scibmad-forge` with "Allow write access
+      # to the API site" enabled, created under the organization's Access settings, so that it keeps
       # working when maintainers change. rattler-build reads it from ANACONDA_API_KEY.
       - name: Upload to anaconda.org
         env:
@@ -365,7 +369,7 @@ jobs:
           # be finished by republishing the same run's artifacts (`artifacts_from_run`). The
           # match is by `<subdir>/<filename>`, which includes the build hash and number. No
           # --force: a package people may have installed is never replaced silently.
-          existing=$(curl -sf https://api.anaconda.org/package/bmad-sim/scibmad/files \
+          existing=$(curl -sf https://api.anaconda.org/package/$CHANNEL/scibmad/files \
             | jq -r '.[].basename' || true)
           find artifacts -name '*.conda' -print0 | while IFS= read -r -d '' pkg; do
             key="$(basename "$(dirname "$pkg")")/$(basename "$pkg")"
@@ -374,7 +378,7 @@ jobs:
               continue
             fi
             echo "Uploading $pkg"
-            rattler-build upload anaconda --owner bmad-sim "$pkg"
+            rattler-build upload anaconda --owner "$CHANNEL" "$pkg"
           done
 
       # Only on request, and only after the upload, so that the previous release is still there
@@ -386,7 +390,7 @@ jobs:
           NEW: ${{ steps.cleanup.outputs.new }}
           PREVIOUS: ${{ steps.cleanup.outputs.previous }}
         run: |
-          curl -sS --fail -o channel.json https://api.anaconda.org/package/bmad-sim/scibmad
+          curl -sS --fail -o channel.json https://api.anaconda.org/package/$CHANNEL/scibmad
           lacking=$(jq -r --arg new "$NEW" --arg previous "$PREVIOUS" '
               def subdirs($v): [.files[] | select(.version == $v) | .attrs.subdir] | unique;
               subdirs($previous) - subdirs($new) | join(", ")' channel.json)
@@ -397,7 +401,7 @@ jobs:
           echo "Deleting scibmad $PREVIOUS from anaconda.org"
           enc=$(jq -rn --arg v "$PREVIOUS" '$v|@uri')
           curl -sS --fail-with-body -X DELETE -H "Authorization: token $TOKEN" \
-            "https://api.anaconda.org/release/bmad-sim/scibmad/$enc"
+            "https://api.anaconda.org/release/$CHANNEL/scibmad/$enc"
 
       # Every release keeps its packages on its GitHub release page (files up to 2 GiB; these are
       # about 1 GiB). The file names differ by platform only in the build hash, so the release
@@ -443,7 +447,7 @@ jobs:
             echo
             echo "### SciBmad distribution (conda packages)"
             echo
-            echo "Install from the channel with \`conda install -c bmad-sim scibmad\`, or a file"
+            echo "Install from the channel with \`conda install -c $CHANNEL scibmad\`, or a file"
             echo "below with \`conda install <file>\`."
             echo
             echo "| Platform | File |"
@@ -475,12 +479,12 @@ jobs:
       - uses: prefix-dev/setup-pixi@v0
         with:
           run-install: false
-      # (its test installs the distribution just published, from the bmad-sim channel)
+      # (its test installs the distribution just published, from the scibmad-forge channel)
       - name: Build the conda package
         run: |
           pixi global install rattler-build
           rattler-build build --recipe python/conda --output-dir build/conda \
-            -c bmad-sim -c conda-forge
+            -c "$CHANNEL" -c conda-forge
       - name: Upload to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
@@ -490,5 +494,5 @@ jobs:
           ANACONDA_API_KEY: ${{ secrets.ANACONDA_API_TOKEN }}
         run: |
           for pkg in build/conda/noarch/*.conda; do
-            rattler-build upload anaconda --owner bmad-sim "$pkg"
+            rattler-build upload anaconda --owner "$CHANNEL" "$pkg"
           done
