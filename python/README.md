@@ -38,8 +38,8 @@ developers on the page
 Install it with conda or with pip, not both (they install the same package):
 
 ```bash
-conda install -c bmad-sim -c conda-forge pyscibmad   # with conda (recommended), or
-pip install pyscibmad                                 # with pip
+conda install -c scibmad-forge -c conda-forge pyscibmad   # with conda (recommended), or
+pip install pyscibmad                                      # with pip
 ```
 
 There is nothing else to install: Julia runs inside the Python process. Which Julia runs SciBmad
@@ -51,7 +51,7 @@ is decided at `import scibmad`, in this order:
 3. the configuration of the user, set with `python -m scibmad config --julia ... --project ...`
    (`--reset` goes back to the default; `python -m scibmad info` shows what runs);
 4. juliacall's own `PYTHON_JULIACALL_EXE` and `PYTHON_JULIACALL_PROJECT`, if set;
-5. the SciBmad distribution of the current conda environment (`conda install -c bmad-sim
+5. the SciBmad distribution of the current conda environment (`conda install -c scibmad-forge
    scibmad`, a Julia with SciBmad and the packages it uses precompiled);
 6. otherwise the same distribution, downloaded from the GitHub release of this SciBmad version
    on first use (up to about 1 GB, once per user) into `~/.local/share/scibmad-dist` (Windows:

@@ -8,7 +8,7 @@ Julia is started once per Python process, on the first use of a SciBmad name (or
    (a Julia project in which SciBmad is installed);
 3. the configuration file (``python -m scibmad config --julia ...``);
 4. the SciBmad distribution installed in the current (conda) environment
-   (``conda install -c bmad-sim scibmad``), which comes with everything precompiled;
+   (``conda install -c scibmad-forge scibmad``), which comes with everything precompiled;
 5. otherwise the same distribution, downloaded once per user from the GitHub release of
    SciBmad (``download_distribution``; turned off with ``SCIBMAD_DOWNLOAD=no`` or
    ``python -m scibmad config --download no``);
@@ -138,7 +138,7 @@ def _user_data() -> str:
 # as it finds a conda environment (nothing in the package depends on where it is).
 
 RELEASES_URL = "https://github.com/bmad-sim/SciBmad/releases/download"
-CHANNEL_URL = "https://conda.anaconda.org/bmad-sim"
+CHANNEL_URL = "https://conda.anaconda.org/scibmad-forge"
 
 
 def conda_subdir():
@@ -227,8 +227,8 @@ def _locate(version, subdir):
 
 
 _DOWNLOAD_HELP = (
-    "Try again, or install with conda (conda install -c bmad-sim -c conda-forge pyscibmad), or "
-    "set SCIBMAD_DOWNLOAD=no to install and compile SciBmad.jl with juliapkg instead (this "
+    "Try again, or install with conda (conda install -c scibmad-forge -c conda-forge pyscibmad), "
+    "or set SCIBMAD_DOWNLOAD=no to install and compile SciBmad.jl with juliapkg instead (this "
     "takes long and needs a lot of memory).")
 
 

@@ -1,4 +1,4 @@
-# rattler-build recipe for the conda package `pyscibmad` (channel bmad-sim).
+# rattler-build recipe for the conda package `pyscibmad` (channel scibmad-forge).
 #
 # The Python package, and with it the SciBmad distribution of the same channel (package
 # `scibmad`): a Julia with SciBmad and the packages it uses precompiled, which `scibmad` finds in

@@ -38,8 +38,8 @@ recompiled.
 
 ## Installation
 
-The distribution is installed with conda (or mamba, micromamba, pixi), from the `bmad-sim`
-channel on anaconda.org.
+The distribution is installed with conda (or mamba, micromamba, pixi), from the
+`scibmad-forge` channel on anaconda.org.
 
 Note that the distribution ships its own Julia, so Julia does not need to be installed
 separately. The bundled Julia is version 1.13.
@@ -48,9 +48,9 @@ separately. The bundled Julia is version 1.13.
 
 To install and run SciBmad in a julia session do:
 ```bash
-conda install -c bmad-sim scibmad  # Only need to do once.
-scibmad                            # Starts julia
-using SciBmad                      # Brings SciBmad into scope
+conda install -c scibmad-forge scibmad  # Only need to do once.
+scibmad                                 # Starts julia
+using SciBmad                           # Brings SciBmad into scope
 ```
 **The install may take a minute or two.** Also the `using SciBmad` command may take a minute the first time.
 
@@ -78,10 +78,10 @@ Then open a new terminal and run the install again.
 
 Useful Conda commands:
 ```bash
-conda list | grep scibmad        # Installed version, e.g. 0.9.0 -- see "Version numbers" below.
-conda search -c bmad-sim scibmad # List all versions available on the channel.
-conda update -c bmad-sim scibmad # Update to the latest version.
-conda uninstall scibmad          # Uninstall. No channel needed: it only removes what is installed.
+conda list | grep scibmad             # Installed version, e.g. 0.9.0 -- see "Version numbers" below.
+conda search -c scibmad-forge scibmad # List all versions available on the channel.
+conda update -c scibmad-forge scibmad # Update to the latest version.
+conda uninstall scibmad               # Uninstall. No channel needed: it only removes what is installed.
 ```
 
 ### Version numbers
@@ -218,7 +218,7 @@ whatever kernel it defaults to.
 
 The distribution is built by `.github/workflows/Release.yml` of this repository, from the
 staging driver and recipe under `meta/conda/`, for five platforms: macOS (x86_64, arm64), Linux
-(x86_64, aarch64) and Windows (x86_64). It is published to the `bmad-sim` channel on
+(x86_64, aarch64) and Windows (x86_64). It is published to the `scibmad-forge` channel on
 anaconda.org.
 
 - **A SciBmad release builds and publishes it.** When SciBmad `<version>` is registered, TagBot
@@ -353,7 +353,7 @@ Some things about this are not obvious from the files:
   Bump the version instead, or remove the old files from anaconda.org first.
 
 - Publishing needs an `ANACONDA_API_TOKEN` repository secret holding a token created from
-  inside the `bmad-sim` organization on anaconda.org, with "Allow write access to the API
+  inside the `scibmad-forge` organization on anaconda.org, with "Allow write access to the API
   site" enabled. A token made from a personal account has no rights in the organization's
   namespace and fails with a 401 that reads like a missing secret. The workflow passes it
   to rattler-build as `ANACONDA_API_KEY`, which is the name rattler-build reads.
