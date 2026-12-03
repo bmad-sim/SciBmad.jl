@@ -103,11 +103,10 @@ Next, we have the `TrackColumn`s: `state`, `x`, `px`, `y`, `py`, `z`, `pz`, and 
 :::{only} python
 Next, we have the `TrackColumn`s: `state`, `x`, `px`, `y`, `py`, `z`, `pz`, and `v`. All
 `TrackColumn`s store the particle data at every selected location and turn. If only one location is
-saved, then all `TrackColumn`s are read with the syntax `x(turn=n, particle=i)` (in Julia
-`x[turn=n, particle=i]`: Python has no keywords in indexing), where `turn` and `particle` can be
-integers, ranges/lists of numbers, or `...` which specifies all. Both `turn` and `particle` default
-to all. Particles are numbered from 1, as in Julia, and turn 0 holds the initial coordinates. The
-values are NumPy arrays.
+saved, then all `TrackColumn`s are read with the syntax `x(turn=n, particle=i)`, where `turn`
+and `particle` can be integers, ranges/lists of numbers, or `...` which specifies all. Both `turn` and `particle` default to all.
+Particles are numbered from 1, and turn 0 holds the initial coordinates. The values are NumPy
+arrays.
 :::
 
 ```{code-cell} julia
@@ -129,13 +128,12 @@ The saved turn `k` in `res.x[]` is the turn `res.turns[k]`: here the saved turns
 the turns 0 to 10.
 :::
 :::{only} python
-`res.x()` (without a location or keywords) is the array of all saved values, whose saved turn
-`k` (a NumPy index, from 0) is the turn `res.turns[k]`: here the saved turns 0 to 10 are the
-turns 0 to 10.
+`res.x()` is the array of all saved values, with one column per saved turn: column `k` holds the
+turn `res.turns[k]`. Here every turn was saved, so column `k` is turn `k`.
 :::
 
 The values of `state` are 8-bit integers that correspond to the following constants defined in
-`BeamTracking`{pytext}` (sb.BeamTracking in Python)`:
+{jl}`BeamTracking`{py}`sb.BeamTracking`:
 
 ```julia
 const STATE_PREBORN                 = 0x0
@@ -401,10 +399,11 @@ tracking if desired. An element with `n_slices` slices of `n_steps` steps each (
 elements without integration steps (patches, maps, and elements tracked with `SaganCavity`) once. For example, `twiss` uses callbacks to compute its results at every integration step, inside of elements.
 
 :::{only} python
-Callbacks run inside SciBmad's compiled tracking kernels (also on GPUs), for every particle and
-integration step, so they must be Julia functions. From Python, define one with
-`sb.julia.seval("function mycallback(i, coords, p) ... end")`, which returns the Julia function.
-This is the one part of SciBmad that needs Julia code.
+Callbacks run inside SciBmad's compiled tracking code (also on GPUs), for every particle and
+integration step, so they have to be written in Julia, the language SciBmad is written in. Write
+the function as a string and pass it to `sb.julia.seval`, which returns it:
+`sb.julia.seval("function mycallback(i, coords, p) ... end")`. This is the only part of SciBmad
+that needs Julia code.
 :::
 
 Callbacks are required to have the function signature defined below
@@ -499,11 +498,11 @@ integer number of threads may be specified. To check in a Julia session that mul
 threads are available, run the command
 :::
 :::{only} python
-SciBmad tracking is also compatible with CPU multithreading. To do so, Julia must be started
-with threads: call `sb.init(threads="auto")` before anything else of SciBmad is used (or set
-the environment variable `SCIBMAD_THREADS=auto`, or run `python -m scibmad config --threads auto`
-once), where `auto` will infer a number of threads to use based on your system, or
-alternatively an integer number of threads may be given. To check that multiple threads are
+SciBmad tracking is also compatible with CPU multithreading. To use several threads, SciBmad
+must be started with them: call `sb.init(threads="auto")` before anything else of SciBmad is used
+(or set the environment variable `SCIBMAD_THREADS=auto`, or run
+`python -m scibmad config --threads auto` once). `auto` chooses a number of threads for your
+computer; a number can be given instead. To check that multiple threads are
 available, run the command
 :::
 
@@ -538,7 +537,7 @@ meantime)
 **All SciBmad tracking is fully GPU parallelized and branchless.** To do particle tracking
 on the GPU, either initialize a `Bunch` with the corresponding device `GPUArray`, or provide
 the `GPUArray` to
-`track`{pytext}` (in Python, sb.device("cuda").asarray(...) copies a NumPy array to a CUDA GPU; also "metal", "amdgpu" and "oneapi"; the first use installs the Julia package of that GPU kind, once)`.
+`track`{pytext}` (sb.device("cuda").asarray(...) copies a NumPy array to an NVIDIA GPU; "metal", "amdgpu" and "oneapi" give the other kinds of GPU, see Installation)`.
 For example, to do GPU-parallelized spin tracking on a CUDA GPU,
 
 ```julia

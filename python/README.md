@@ -1,10 +1,9 @@
 # PySciBmad
 
-SciBmad from Python. The package `pyscibmad` (`import scibmad as sb`), in the directory `python/`
-of the SciBmad repository, runs
-[SciBmad.jl](https://github.com/bmad-sim/SciBmad/tree/main/julia), the Julia toolkit for charged particle
-beam dynamics, inside Python: every function and type of SciBmad is a name of `scibmad`, with
-the same arguments, and the results are Python objects (NumPy arrays where they are numbers).
+SciBmad for Python: simulation of charged particle beams in accelerators, with optics, tracking
+on CPUs and GPUs, and optimization with exact derivatives. The package is installed as
+`pyscibmad` and imported as `scibmad`. SciBmad is written in Julia, and `scibmad` runs it for you:
+the results are Python objects (NumPy arrays where they are numbers).
 
 ```python
 import numpy as np
@@ -26,19 +25,21 @@ sb.optimize(vary=[sb.Knob(qf, "Kn1"), sb.Knob(qd, "Kn1")],
             targets=[te.q1 == 0.2, te.q2 == 0.2])
 
 res = sb.track(fodo, v0=np.random.rand(1000, 6) * 1e-4, n_turns=100)
-res.x(turn=100)                          # Julia's res.x[turn=100]
+res.x(turn=100)                          # x of every particle after turn 100
 ```
 
-The [SciBmad documentation](https://bmad-sim.github.io/SciBmad) shows every example in
-Python or in Julia (the switch at the top of each page). What Python writes differently from
-Julia, and why, is on its page
-[SciBmad from Python](https://bmad-sim.github.io/SciBmad/python/python.html).
+The [SciBmad documentation](https://bmad-sim.github.io/SciBmad/python/) describes all of it,
+with every example in Python. How this package relates to the Julia package is described for
+developers on the page
+[For Developers](https://bmad-sim.github.io/SciBmad/developers.html#developers-python).
 
 ## Installation
 
+Install it with conda or with pip, not both (they install the same package):
+
 ```bash
-conda install -c bmad-sim -c conda-forge pyscibmad   # with the precompiled SciBmad distribution
-pip install pyscibmad                                 # or: downloads the distribution on first use
+conda install -c bmad-sim -c conda-forge pyscibmad   # with conda (recommended), or
+pip install pyscibmad                                 # with pip
 ```
 
 There is nothing else to install: Julia runs inside the Python process. Which Julia runs SciBmad

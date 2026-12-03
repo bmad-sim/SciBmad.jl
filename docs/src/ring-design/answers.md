@@ -207,7 +207,7 @@ proportional to the length of the cavity: with `L = 1e-9`, the ratios agree to $
 ## Chapter 11: Deferred Expressions and Contexts
 
 **Exercise 1:**
-{jl}`q.Kn1 = DefExpr(c -> 0.7*clamp(c.hh, 0, 1))`{py}`q.Kn1 = sb.DefExpr(lambda c: 0.7*np.clip(c.hh, 0, 1))`{pytext}` (np.clip is not traced into Julia: this function is called from Julia each time, which is slower)`
+{jl}`q.Kn1 = DefExpr(c -> 0.7*clamp(c.hh, 0, 1))`{py}`q.Kn1 = sb.DefExpr(lambda c: 0.7*np.clip(c.hh, 0, 1))`{pytext}` (with np.clip, this function is called each time the expression is evaluated, which is slower)`
 
 **Exercise 2:**
 

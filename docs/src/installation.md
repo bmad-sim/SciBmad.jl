@@ -1,28 +1,21 @@
 # Installation
-:::{tip}
-This documentation has a Julia and a Python version, and the installation is different for
-each. Choose between them with the "Julia | Python" switch at the top right of every page.
-:::
-
 :::{note}
-SciBmad runs on Windows, macOS, and Linux.
+SciBmad runs on Windows, macOS, and Linux, in Julia or in Python. This documentation has a
+version for each language, and the installation is different for each: choose your language
+with the "Julia | Python" switch at the top right of every page.
 :::
 
 :::{only} python
-SciBmad is written in the [Julia programming language](https://julialang.org/). The Python
-package `scibmad` runs it from Python: every function and type of SciBmad is a name of
-`scibmad`, with the same arguments, and the results are Python objects (NumPy arrays where
-the results are numbers). Julia itself is installed with it, and runs inside the Python process.
+SciBmad is used from Python with the package `scibmad`. Install it with conda or with pip, not
+both (they install the same package).
 
-The recommended installation is with [Conda](https://conda-forge.org/download/), which also
-installs the SciBmad distribution: a Julia with SciBmad and the packages it uses precompiled,
-so that SciBmad is ready to go immediately:
+With [conda](https://conda-forge.org/download/) (recommended):
 
 ```
 conda install -c bmad-sim -c conda-forge pyscibmad
 ```
 
-`pip` works too:
+Or with pip:
 
 ```
 pip install pyscibmad
@@ -33,19 +26,17 @@ Then, in Python:
 ```python
 import scibmad as sb
 
-sb.info()  # which Julia and which SciBmad.jl run SciBmad
+sb.info()  # starts SciBmad and shows which version runs
 ```
 
-With `pip`, the first use of SciBmad downloads the same SciBmad distribution (up to about 1 GB,
-once for your user). Afterwards, starting SciBmad takes a few seconds. The distribution is built for
-Linux, macOS and Windows on x86-64 and for Linux and macOS on ARM. On other platforms, `scibmad`
-installs Julia and SciBmad.jl with [juliapkg](https://github.com/JuliaPy/pyjuliapkg) instead and
-compiles them, which takes long and needs a lot of memory.
+SciBmad is written in the [Julia programming language](https://julialang.org/), and `scibmad`
+runs it for you: you do not need to install Julia or know it. Conda installs everything SciBmad
+needs, already compiled, so that SciBmad starts in a few seconds. With pip, the first use of
+SciBmad downloads the same files (up to about 1 GB, once for your user).
 
-`scibmad` uses [juliacall](https://juliapy.github.io/PythonCall.jl/stable/juliacall/) to run
-Julia. How the few things that Julia writes differently from Python are written in Python (for
-example indexing with keywords) is described in [SciBmad from Python](python.md). Every code
-example in this documentation is shown in Python or in Julia, as chosen at the top of the page.
+These files exist for Linux, macOS and Windows on Intel and AMD processors (x86-64), and for Linux
+and macOS on ARM processors such as Apple silicon. On other computers, the first use of SciBmad
+installs Julia and SciBmad and compiles them, which takes a long time and needs a lot of memory.
 :::
 
 :::{only} julia
@@ -99,21 +90,25 @@ conda update -c bmad-sim scibmad
 ```
 :::
 :::{only} python
-SciBmad is updated with the Python package, which says which version of SciBmad.jl it uses:
+Update SciBmad the way you installed it, with conda:
 
 ```
 conda update -c bmad-sim -c conda-forge pyscibmad
 ```
 
-or `pip install -U pyscibmad`.
+or with pip:
+
+```
+pip install -U pyscibmad
+```
 :::
 
 ## Jupyter Kernel Installation
 
 :::{only} python
-In Python, SciBmad runs in any Python environment, also in Jupyter notebooks with the usual
-Python kernel: there is nothing to install for Jupyter. Julia's printed output (for example the
-progress of `dynamic_aperture`) appears in the notebook.
+SciBmad works in Jupyter notebooks with the usual Python kernel: there is nothing extra to
+install. What SciBmad prints, for example the progress of `dynamic_aperture`, appears in the
+notebook.
 :::
 
 :::{only} julia
@@ -140,11 +135,12 @@ import Pkg; Pkg.add("Cxx")
 You can suggest packages to be included in the SciBmad distribution by submitting an issue on Github [here](https://github.com/bmad-sim/SciBmad-Distribution/issues).
 :::
 :::{only} python
-Python packages are installed as usual. Julia packages, which you will rarely need, are
-installed into the Julia environment that SciBmad runs in, and loaded, with
+Other Python packages are installed as usual. Rarely, you may want a package written in Julia,
+for example the optimization package Optim. `sb.julia.package` installs it the first time, and
+loads it:
 
 ```python
-optim = sb.julia.package("Optim", install=True)  # the Julia module, e.g. optim.LBFGS()
+optim = sb.julia.package("Optim", install=True)  # its functions are then optim.LBFGS() etc.
 ```
 :::
 
@@ -165,10 +161,10 @@ import Pkg; Pkg.add("CUDA")
 ```
 :::
 :::{only} python
-In Python, `sb.device("cuda")` (or `"amdgpu"`, `"oneapi"`, `"metal"`) gives the GPU, whose
-`asarray` copies NumPy arrays to it (see [GPU Parallelization](#gpuparallel)). The first time,
-it installs the Julia package of that kind of GPU, which takes a few minutes once. To install it
-beforehand, for example in a container: `python -m scibmad gpu cuda`.
+`sb.device("cuda")` (or `"amdgpu"`, `"oneapi"`, `"metal"`) gives the GPU, and its `asarray`
+copies a NumPy array to it (see [GPU Parallelization](#gpuparallel)). The first use of a kind of
+GPU installs what SciBmad needs for it, which takes a few minutes, once. To install it
+beforehand, for example when building a container, run `python -m scibmad gpu cuda`.
 :::
 
 ## Plotting
@@ -177,8 +173,8 @@ beforehand, for example in a container: `python -m scibmad gpu cuda`.
 The SciBmad distribution includes the CairoMakie and GLMakie packages from the [Makie](https://docs.makie.org/stable/) ecosystem, and [Plots](https://docs.juliaplots.org/stable/). Our personal preference is Makie.
 :::
 :::{only} python
-The columns of the results of `twiss` and `track` work with
-[Matplotlib](https://matplotlib.org/) and NumPy as arrays, e.g. `plt.plot(tw.s, tw.beta1)`.
+The results of `twiss` and `track` can be plotted with [Matplotlib](https://matplotlib.org/):
+their columns work like NumPy arrays, e.g. `plt.plot(tw.s, tw.beta1)`.
 :::
 
 ## Julia and Python
@@ -189,9 +185,8 @@ pyscibmad`), which runs Julia inside Python. Every example in this documentation
 in Python: switch with the "Julia | Python" button at the top of the page.
 :::
 :::{only} python
-By default, `scibmad` runs the Julia of the SciBmad distribution installed with Conda in the
-current environment, or else the one it downloaded or installed itself. Another Julia, for
-example with your own (development) versions of the SciBmad packages, is chosen with its
+Normally `scibmad` takes care of Julia by itself. If you also work in Julia, for example on
+your own versions of the SciBmad packages, you can tell `scibmad` which Julia to run: give its
 executable and a Julia project in which SciBmad and PythonCall are installed:
 
 ```
@@ -203,13 +198,12 @@ environment variables `SCIBMAD_JULIA` and `SCIBMAD_PROJECT` do the same for one 
 does `sb.init(julia=..., project=...)` before the first use of SciBmad in a script, which also
 sets the number of Julia threads (`threads=`). `python -m scibmad info` shows what is used.
 
-The distribution that `scibmad` downloads is kept in `~/.local/share/scibmad-dist` (in
+With pip, the files that `scibmad` downloads are kept in `~/.local/share/scibmad-dist` (in
 `$XDG_DATA_HOME/scibmad-dist` if that is set, on Windows in `%LOCALAPPDATA%\scibmad-dist`), one
-directory per SciBmad version.
-`python -m scibmad config --distributions DIR` keeps it elsewhere, and
-`python -m scibmad config --download no` turns the download off (`SCIBMAD_DOWNLOAD=no` for one
-session). On a computer whose compute nodes have no internet access, run
-`python -m scibmad install` once where there is, for example on a login node.
+directory per version of SciBmad. `python -m scibmad config --distributions DIR` keeps them
+elsewhere, and `python -m scibmad config --download no` turns the download off
+(`SCIBMAD_DOWNLOAD=no` for one session). On a cluster whose compute nodes cannot reach the
+internet, run `python -m scibmad install` once on a node that can, such as a login node.
 :::
 
 ## Next Steps

@@ -171,8 +171,7 @@ through it.
 
 SciBmad supports a continually-growing list of parameters to define accelerator elements.
 To see a full list of the parameters you can set, look at the docstring for the
-`LatElement` type, reproduced below. In a Julia session it can be retrieved with
-`Docs.doc(LatElement)`{pytext}`, in Python with `{py}`help(sb.LatElement)`.
+`LatElement` type, reproduced below. {jltext}`In a Julia session it can be retrieved with `{pytext}`It can also be shown with `{jl}`Docs.doc(LatElement)`{py}`help(sb.LatElement)`.
 
 ```{docstring} LatElement
 ```

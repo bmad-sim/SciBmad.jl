@@ -175,7 +175,7 @@ sb.value(e)
 A location with several places gives a vector, and arithmetic and comparisons apply to each of
 its entries. {jl}`sum`{py}`sb.sum`, {jl}`mean`{py}`sb.mean`, {jl}`maximum`{py}`sb.maximum`, and
 {jl}`minimum`{py}`sb.minimum` reduce it to one
-expression{pytext}` (they are Julia's functions, which build an expression, not Python's)`:
+expression{pytext}` (they are SciBmad's functions, which build an expression)`:
 
 ```{code-cell} julia
 value(tw.beta1["q*"]) # beta1 at qf and at qd
@@ -221,7 +221,7 @@ sb.value(sb.lazy(lambda: fodo[1].Bn1))
 
 {jl}`SciBmad.value_and_jacobian`{py}`sb.value_and_jacobian` gives the values of expressions and
 their exact derivatives with respect to knobs, for your own purposes.
-{jltext}`It is not exported, because DifferentiationInterface exports a function of the same name:`{pytext}`(In Julia it is not exported, because DifferentiationInterface exports a function of the same name.)`
+{jltext}`It is not exported, because DifferentiationInterface exports a function of the same name:`
 
 ```{code-cell} julia
 v, J = SciBmad.value_and_jacobian([tw.beta1[qd], tw.q1], [@knob(qf.Kn1), @knob(qd.Kn1)])

@@ -14,10 +14,32 @@ The tutorial follows the
 (J. Devlin, G. Hoffstaetter, D. Kuzovkova, D. Sagan, M. Signorelli, J. Unger, N. Wang), and
 designs the same ring. It is meant to teach accelerator physics at the level of a graduate
 course. It is assumed that you know something about beta functions, dispersion and closed orbits.
-No prior experience with SciBmad or {jltext}`Julia`{pytext}`Julia (which runs SciBmad)` is assumed,
+No prior experience with SciBmad{jltext}` or Julia` is assumed,
 but it helps to have read the
 [Quickstart Guide](../quickstart.md) first. Every example is shown in Julia or in Python, as
 chosen with the switch at the top of the page.
+
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+fodo
+dispersion-suppressor
+match-to-straight
+coordinates
+ring
+interaction-region
+tune-cell
+phase-space
+rf
+tracking
+control
+dynamic-aperture
+comparing
+orbit-correction
+spin
+answers
+```
 
 ## How the tutorial works
 
@@ -55,7 +77,7 @@ chapter, or to compare with your own work, include the file of the chapter befor
 `include("lattices/05-ring.jl")`.
 :::
 :::{only} python
-In Python, the directory `lattices` is a package, and each module of it starts by importing the
+The directory `lattices` is a Python package, and each module of it starts by importing the
 module of the previous chapter. To start with a later chapter, or to compare with your own work,
 import the module of the chapter before it, from the directory that contains `lattices`, e.g.
 `from lattices.ch05_ring import *`.
@@ -82,25 +104,3 @@ import the module of the chapter before it, from the directory that contains `la
 The SciBmad documentation describes everything used here in more detail. Links to the relevant
 pages are given along the way.
 
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-fodo
-dispersion-suppressor
-match-to-straight
-coordinates
-ring
-interaction-region
-tune-cell
-phase-space
-rf
-tracking
-control
-dynamic-aperture
-comparing
-orbit-correction
-spin
-python
-answers
-```

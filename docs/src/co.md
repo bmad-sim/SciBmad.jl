@@ -117,7 +117,7 @@ co_sol = sb.find_closed_orbit(fodo, v0=v0)
 co_sol.v0
 ```
 
-If `v0` is a CUDA array type `CuArray`{pytext}` (sb.device("cuda").asarray(...) in Python)`, then
+If `v0` is {jltext}`a CUDA array type `{jl}`CuArray`{pytext}`an array on an NVIDIA GPU (from sb.device("cuda").asarray(...))`, then
 the Newton method used to find the closed
 orbits will be GPU-parallelized, with bindings directly to cuBLAS's batched linear system
 solvers.

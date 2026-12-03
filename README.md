@@ -8,8 +8,6 @@
 
 [Quickstart Guide](https://bmad-sim.github.io/SciBmad/quickstart.html)
 
-[Developing SciBmad](CONTRIBUTING.md)
-
 <!--
 , [Slides](https://github.com/user-attachments/files/25094046/scibmad-eic-02-02-2026.pdf),    [Examples](https://github.com/bmad-sim/SciBmad/tree/main/examples)
 !-->
@@ -73,7 +71,7 @@ SciBmad development is progressing rapidly. Features included in the current sta
 - One way to read results: Twiss columns, tracking results and matching targets are all read at
   an element, a name, a position inside an element, or a turn
 - Results plot directly with the Makie and Plots packages in Julia
-- Usable from Python with the package `pyscibmad` (in [`python/`](python)); the documentation
+- Usable from Python with the package `pyscibmad` (in [`python/`](https://github.com/bmad-sim/SciBmad/tree/main/python)); the documentation
   shows every example in Julia and in Python
 
 ### Currently in Development

@@ -173,7 +173,7 @@ twn
 
    The derivatives of $\hat{n}$ with respect to $y$ and $p_y$ are coefficients of the Taylor series:
    `t[[0,0,1,0,0,0]]` is the coefficient of
-   $y${pytext}` (the exponents of the six variables, as in Julia)`. A particle with the vertical
+   $y${pytext}` (the exponents of the six variables)`. A particle with the vertical
    action $J_2$ is at
    $y = \sqrt{2J_2\beta_2}\cos\phi$, $p_y = -\sqrt{2J_2/\beta_2}\,(\sin\phi + \alpha_2\cos\phi)$. Its
    action is that of the tracked particle, which started at $y = y_0$, $p_y = 0$. The tilt of
