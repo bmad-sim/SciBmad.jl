@@ -14,7 +14,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=0d90b94b" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=4fe4be39" />
     
     
 
@@ -205,12 +205,11 @@
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../installation.html">Installation</a><input aria-label="Toggle navigation of Installation" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../installation.html#updating-scibmad">Updating SciBmad</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#adding-other-packages">Adding Other Packages</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#adding-gpu-support">Adding GPU Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#plotting">Plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../installation.html#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../installation.html#julia-and-python">Julia and Python</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -224,7 +223,23 @@
 <p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
 <ul class="current">
 <li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">Ring Design Tutorial</a><input aria-label="Toggle navigation of Ring Design Tutorial" checked="" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
-<li class="toctree-l2 current current-page"><a class="reference internal" href="index.html#how-the-tutorial-works">How the tutorial works</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fodo.html">1. FODO Cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispersion-suppressor.html">2. Dispersion Suppressor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html">4. Machine Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring.html">5. Constructing the Ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interaction-region.html">6. Low-Beta Interaction Region Insertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tune-cell.html">7. Tune Cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="phase-space.html">8. Particle Phase Space Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rf.html">9. RF Cavities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tracking.html">10. Introduction to Long Term Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="control.html">11. Deferred Expressions and Contexts</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">12. Dynamic Aperture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="comparing.html">13. Comparing Lattices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="orbit-correction.html">14. Orbit Correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spin.html">15. Spin Tracking with Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="answers.html">Answers to Selected Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#how-the-tutorial-works">How the tutorial works</a></li>
 </ul>
 </li>
 </ul>
@@ -369,7 +384,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/ad-examples.html">Automatic differentiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/orbit-response.html">Orbit response</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../examples/python/ags-spin-ramp.html">AGS spin ramp</a></li>
 </ul>
 </li>
 </ul>
@@ -420,6 +434,15 @@
 <li class="toctree-l2"><a class="reference internal" href="../governance.html#ai-contribution-guidelines">AI Contribution Guidelines</a></li>
 </ul>
 </li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developers.html">For Developers</a><input aria-label="Toggle navigation of For Developers" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#developers-python">Working on the Python Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
 </ul>
 
 </div>
@@ -440,12 +463,12 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/blob/main/docs/src/ring-design/dynamic-aperture.md?plain=true" title="View this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/blob/main/docs/src/ring-design/dynamic-aperture.md?plain=true" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
 </div><div class="edit-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/edit/main/docs/src/ring-design/dynamic-aperture.md" rel="edit" title="Edit this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/edit/main/docs/src/ring-design/dynamic-aperture.md" rel="edit" title="Edit this page">
     <svg><use href="#svg-pencil"></use></svg>
     <span class="visually-hidden">Edit this page</span>
   </a>
@@ -495,11 +518,11 @@ for the boundary between stable and unstable starting points.) See
 </div>
 </div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">da0.x[j,</span> <span class="pre">i]</span></code> and <code class="docutils literal notranslate"><span class="pre">da0.y[j,</span> <span class="pre">i]</span></code> are the boundary along the angle <code class="docutils literal notranslate"><span class="pre">j</span></code> for <code class="docutils literal notranslate"><span class="pre">deltas[i]</span></code>, in units of the
-beam sizes. A column of zeros means that already the particle on the closed orbit is lost. Radiation
-is left out here (see exercise 4). DA
-calculations can be slow, so it is sometimes advisable to reduce the accuracy (here 1.5σ in <span class="math notranslate nohighlight">\(x\)</span> and
-3σ in <span class="math notranslate nohighlight">\(y\)</span>), the number of turns, or the number of angles to get faster results between
+<p><code class="docutils literal notranslate"><span class="pre">da0.x[j,</span> <span class="pre">i]</span></code> and <code class="docutils literal notranslate"><span class="pre">da0.y[j,</span> <span class="pre">i]</span></code> are the boundary along the angle <code class="docutils literal notranslate"><span class="pre">j</span></code> for
+<code class="docutils literal notranslate"><span class="pre">deltas[i]</span></code>, in units of the beam sizes. A column of zeros means
+that already the particle on the closed orbit is lost. Radiation is left out here (see exercise 4).
+DA calculations can be slow, so it is sometimes advisable to reduce the accuracy (here 1.5σ in <span class="math notranslate nohighlight">\(x\)</span>
+and 3σ in <span class="math notranslate nohighlight">\(y\)</span>), the number of turns, or the number of angles to get faster results between
 optimizations, and then come back with a more accurate run to verify.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -630,7 +653,7 @@ the RF cavities off:</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 1 iterations, 2 evaluations (1 with derivatives), 4.0 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 1 iterations, 2 evaluations (1 with derivatives), 3.24 s
  Target       value  goal    met
  q1[delta=1]  1.0    == 1.0  yes
  q2[delta=1]  1.0    == 1.0  yes
@@ -797,7 +820,7 @@ targets: 8 targets, and 8 knobs.</p></li>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 23 iterations, 41 evaluations (9 with derivatives), 31.3 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 23 iterations, 41 evaluations (9 with derivatives), 24.2 s
  Target           value             goal    met
  w1a[ip6#1148]    -2.573148657e-11  == 0.0  yes
  w1b[ip6#1148]    -1.845884831e-10  == 0.0  yes
@@ -859,14 +882,14 @@ targets: 8 targets, and 8 knobs.</p></li>
 <ol class="arabic simple">
 <li><p><strong>Other phase advances:</strong> With the phase advance <span class="math notranslate nohighlight">\(\mu\)</span> per cell in both planes, the <span class="math notranslate nohighlight">\(k\)</span>-th
 sextupole of a family (every second cell) has the phase <span class="math notranslate nohighlight">\(2k\mu\)</span>, and its contribution to
-<span class="math notranslate nohighlight">\(h_{3000}\)</span> the factor <span class="math notranslate nohighlight">\(e^{-6ik\mu}\)</span>. For which <span class="math notranslate nohighlight">\(\mu\)</span> do the contributions of the ten sextupoles of a
-family add up to zero? For which do they add up instead? Which values of <span class="math notranslate nohighlight">\(\mu\)</span> also make the
+<span class="math notranslate nohighlight">\(h_{3000}\)</span> the factor <span class="math notranslate nohighlight">\(e^{-6ik\mu}\)</span>. For which <span class="math notranslate nohighlight">\(\mu\)</span> do the contributions of the ten sextupoles
+of a family add up to zero? For which do they add up instead? Which values of <span class="math notranslate nohighlight">\(\mu\)</span> also make the
 contributions to <span class="math notranslate nohighlight">\(h_{2100}\)</span> and <span class="math notranslate nohighlight">\(h_{1020}\)</span> add up to zero (see <a class="reference internal" href="../twiss.html#twiss-h"><span class="std std-ref">Twiss</span></a>)?</p></li>
-<li><p><strong>Phases around the IP:</strong> Instead of the phase trombones, the phase advances from the arcs to
-the IP can be changed with quadrupoles. For example, the phase advance from the end of arc 5 to
-the IP can be set with the quadrupoles of the IR (<code class="docutils literal notranslate"><span class="pre">qef1</span></code> to <code class="docutils literal notranslate"><span class="pre">qef4</span></code>) and the last three quadrupoles
-of the matching section before it, if these get their own copies in sextant 5 (as the tune cell
-did in <a class="reference internal" href="tune-cell.html"><span class="std std-doc">chapter 7</span></a>), while keeping the Twiss parameters at the IP. Set up this match.
+<li><p><strong>Phases around the IP:</strong> Instead of the phase trombones, the phase advances from the arcs to the
+IP can be changed with quadrupoles. For example, the phase advance from the end of arc 5 to the
+IP can be set with the quadrupoles of the IR (<code class="docutils literal notranslate"><span class="pre">qef1</span></code> to <code class="docutils literal notranslate"><span class="pre">qef4</span></code>) and the last three quadrupoles of
+the matching section before it, if these get their own copies in sextant 5 (as the tune cell did
+in <a class="reference internal" href="tune-cell.html"><span class="std std-doc">chapter 7</span></a>), while keeping the Twiss parameters at the IP. Set up this match.
 Note that the W correction is then slightly disrupted; this sometimes requires an iterative
 process.</p></li>
 <li><p><strong>Resonance driving terms:</strong> The harmonic sextupoles <code class="docutils literal notranslate"><span class="pre">sfss</span></code> and <code class="docutils literal notranslate"><span class="pre">sdss</span></code> in the straight sections
@@ -878,7 +901,7 @@ are off. Use them, with deferred expressions for their strengths, to make <span 
 be off for the chromaticity match?</p></li>
 </ol>
 <p>The lattice file of this chapter is
-<a class="reference external" href="https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/12-sextupoles.jl"><code class="docutils literal notranslate"><span class="pre">lattices/12-sextupoles.jl</span></code></a>.</p>
+<a class="reference external" href="https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/12-sextupoles.jl"><code class="docutils literal notranslate"><span class="pre">lattices/12-sextupoles.jl</span></code></a>.</p>
 </section>
 </section>
 
@@ -957,7 +980,8 @@ be off for the chromaticity match?</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=8a448e45"></script>
+</div><script>window.SCIBMAD_DOCS_LANGUAGE = 'julia';</script>
+    <script src="../_static/documentation_options.js?v=8a448e45"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
@@ -965,7 +989,8 @@ be off for the chromaticity match?</p></li>
     <script src="../_static/copybutton.js?v=552d2a3d"></script>
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
-    <script src="../_static/topbar-github.js?v=c13617d6"></script>
+    <script src="../_static/language-switch.js?v=f13d272b"></script>
+    <script src="../_static/topbar-github.js?v=dd1f48a0"></script>
     <script src="../_static/sidebar-current.js?v=23c44312"></script>
     </body>
 </html>

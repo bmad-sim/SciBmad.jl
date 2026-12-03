@@ -14,7 +14,7 @@
     <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=0d90b94b" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=4fe4be39" />
     
     
 
@@ -205,12 +205,11 @@
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="installation.html">Installation</a><input aria-label="Toggle navigation of Installation" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#updating-scibmad">Updating SciBmad</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#adding-other-packages">Adding Other Packages</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#adding-gpu-support">Adding GPU Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#plotting">Plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#julia-and-python">Julia and Python</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -224,6 +223,22 @@
 <p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="ring-design/index.html">Ring Design Tutorial</a><input aria-label="Toggle navigation of Ring Design Tutorial" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/fodo.html">1. FODO Cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dispersion-suppressor.html">2. Dispersion Suppressor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/coordinates.html">4. Machine Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/ring.html">5. Constructing the Ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/interaction-region.html">6. Low-Beta Interaction Region Insertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tune-cell.html">7. Tune Cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/phase-space.html">8. Particle Phase Space Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/rf.html">9. RF Cavities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tracking.html">10. Introduction to Long Term Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/control.html">11. Deferred Expressions and Contexts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dynamic-aperture.html">12. Dynamic Aperture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/comparing.html">13. Comparing Lattices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/orbit-correction.html">14. Orbit Correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/spin.html">15. Spin Tracking with Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/answers.html">Answers to Selected Exercises</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ring-design/index.html#how-the-tutorial-works">How the tutorial works</a></li>
 </ul>
 </li>
@@ -369,7 +384,6 @@
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ad-examples.html">Automatic differentiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/orbit-response.html">Orbit response</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="examples/python/ags-spin-ramp.html">AGS spin ramp</a></li>
 </ul>
 </li>
 </ul>
@@ -420,6 +434,15 @@
 <li class="toctree-l2"><a class="reference internal" href="governance.html#ai-contribution-guidelines">AI Contribution Guidelines</a></li>
 </ul>
 </li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="developers.html">For Developers</a><input aria-label="Toggle navigation of For Developers" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#developers-python">Working on the Python Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
 </ul>
 
 </div>
@@ -440,12 +463,12 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/blob/main/docs/src/contents.md?plain=true" title="View this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/blob/main/docs/src/contents.md?plain=true" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
 </div><div class="edit-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/edit/main/docs/src/contents.md" rel="edit" title="Edit this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/edit/main/docs/src/contents.md" rel="edit" title="Edit this page">
     <svg><use href="#svg-pencil"></use></svg>
     <span class="visually-hidden">Edit this page</span>
   </a>
@@ -474,12 +497,11 @@ entry to jump straight to it.</p>
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#updating-scibmad">Updating SciBmad</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#adding-other-packages">Adding Other Packages</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#adding-gpu-support">Adding GPU Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#plotting">Plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#julia-and-python">Julia and Python</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -501,126 +523,123 @@ entry to jump straight to it.</p>
 <p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="ring-design/index.html">Ring Design Tutorial</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="ring-design/index.html#how-the-tutorial-works">How the tutorial works</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/fodo.html">1. FODO Cells</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/fodo.html#introduction">Introduction</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/fodo.html#example-forward-arc-fodo-cell">Example: Forward Arc FODO Cell</a><ul>
-<li class="toctree-l5"><a class="reference internal" href="ring-design/fodo.html#matching">Matching</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/fodo.html">1. FODO Cells</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/fodo.html#introduction">Introduction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/fodo.html#example-forward-arc-fodo-cell">Example: Forward Arc FODO Cell</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="ring-design/fodo.html#matching">Matching</a></li>
 </ul>
 </li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/fodo.html#exercises">Exercises</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/fodo.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/dispersion-suppressor.html">2. Dispersion Suppressor</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/dispersion-suppressor.html#introduction">Introduction</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/dispersion-suppressor.html#example-forward-dispersion-suppressor">Example: Forward Dispersion Suppressor</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/dispersion-suppressor.html#exercises">Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dispersion-suppressor.html">2. Dispersion Suppressor</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/dispersion-suppressor.html#introduction">Introduction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/dispersion-suppressor.html#example-forward-dispersion-suppressor">Example: Forward Dispersion Suppressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/dispersion-suppressor.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/match-to-straight.html#introduction">Introduction</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/match-to-straight.html#example-forward-matching-section">Example: Forward Matching Section</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/match-to-straight.html#exercises">Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/match-to-straight.html#introduction">Introduction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/match-to-straight.html#example-forward-matching-section">Example: Forward Matching Section</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/match-to-straight.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/coordinates.html">4. Machine Coordinates</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/coordinates.html#coordinate-systems">Coordinate Systems</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/coordinates.html#element-geometry-types">Element Geometry Types</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/coordinates.html#branch-coordinates-relative-to-global-coordinates">Branch Coordinates Relative to Global Coordinates</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/coordinates.html#element-misalignments">Element Misalignments</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/coordinates.html#rd-patch">Patch Elements</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/coordinates.html#exercises">Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/coordinates.html">4. Machine Coordinates</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/coordinates.html#coordinate-systems">Coordinate Systems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/coordinates.html#element-geometry-types">Element Geometry Types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/coordinates.html#branch-coordinates-relative-to-global-coordinates">Branch Coordinates Relative to Global Coordinates</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/coordinates.html#element-misalignments">Element Misalignments</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/coordinates.html#rd-patch">Patch Elements</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/coordinates.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/ring.html">5. Constructing the Ring</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/ring.html#ring-construction">Ring Construction</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/ring.html#example-forward-straight-section-to-arc">Example: Forward Straight Section to Arc</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/ring.html#exercises">Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/ring.html">5. Constructing the Ring</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/ring.html#ring-construction">Ring Construction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/ring.html#example-forward-straight-section-to-arc">Example: Forward Straight Section to Arc</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/ring.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/interaction-region.html">6. Low-Beta Interaction Region Insertion</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/interaction-region.html#introduction">Introduction</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/interaction-region.html#example-constructing-and-matching-the-ir">Example: Constructing and Matching the IR</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/interaction-region.html#exercises">Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/interaction-region.html">6. Low-Beta Interaction Region Insertion</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/interaction-region.html#introduction">Introduction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/interaction-region.html#example-constructing-and-matching-the-ir">Example: Constructing and Matching the IR</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/interaction-region.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/tune-cell.html">7. Tune Cell</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/tune-cell.html#introduction">Introduction</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/tune-cell.html#example-matching-the-tune-cell">Example: Matching the Tune Cell</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/tune-cell.html#exercises">Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tune-cell.html">7. Tune Cell</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/tune-cell.html#introduction">Introduction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/tune-cell.html#example-matching-the-tune-cell">Example: Matching the Tune Cell</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/tune-cell.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/phase-space.html">8. Particle Phase Space Coordinates</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/phase-space.html#phase-space">Phase Space</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/phase-space.html#example">Example</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/phase-space.html#exercises">Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/phase-space.html">8. Particle Phase Space Coordinates</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/phase-space.html#phase-space">Phase Space</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/phase-space.html#example">Example</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/phase-space.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/rf.html">9. RF Cavities</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/rf.html#rd-refenergy">Reference Energy</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/rf.html#adding-rf-cavities">Adding RF Cavities</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/rf.html#example-constructing-the-fodo-cell-with-rf-cavities">Example: Constructing the FODO Cell with RF Cavities</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/rf.html#exercises">Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/rf.html">9. RF Cavities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/rf.html#rd-refenergy">Reference Energy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/rf.html#adding-rf-cavities">Adding RF Cavities</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/rf.html#example-constructing-the-fodo-cell-with-rf-cavities">Example: Constructing the FODO Cell with RF Cavities</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/rf.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/tracking.html">10. Introduction to Long Term Tracking</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/tracking.html#initializing-a-beam">Initializing a Beam</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/tracking.html#tracking">Tracking</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/tracking.html#emittance-and-radiation">Emittance and Radiation</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/tracking.html#exercises">Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tracking.html">10. Introduction to Long Term Tracking</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/tracking.html#initializing-a-beam">Initializing a Beam</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/tracking.html#tracking">Tracking</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/tracking.html#emittance-and-radiation">Emittance and Radiation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/tracking.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/control.html">11. Deferred Expressions and Contexts</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/control.html#overview">Overview</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/control.html#example">Example</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/control.html#relative-control">Relative Control</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/control.html#exercises">Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/control.html">11. Deferred Expressions and Contexts</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/control.html#overview">Overview</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/control.html#example">Example</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/control.html#relative-control">Relative Control</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/control.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/dynamic-aperture.html">12. Dynamic Aperture</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/dynamic-aperture.html#calculating-the-dynamic-aperture">Calculating the Dynamic Aperture</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/dynamic-aperture.html#example-adding-sextupoles">Example: Adding Sextupoles</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/dynamic-aperture.html#example-chromaticity-correction">Example: Chromaticity Correction</a><ul>
-<li class="toctree-l5"><a class="reference internal" href="ring-design/dynamic-aperture.html#sextupoles-of-a-family-cancel-their-resonance-driving-terms">Sextupoles of a family cancel their resonance driving terms</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dynamic-aperture.html">12. Dynamic Aperture</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/dynamic-aperture.html#calculating-the-dynamic-aperture">Calculating the Dynamic Aperture</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/dynamic-aperture.html#example-adding-sextupoles">Example: Adding Sextupoles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/dynamic-aperture.html#example-chromaticity-correction">Example: Chromaticity Correction</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="ring-design/dynamic-aperture.html#sextupoles-of-a-family-cancel-their-resonance-driving-terms">Sextupoles of a family cancel their resonance driving terms</a></li>
 </ul>
 </li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/dynamic-aperture.html#advanced-chromatic-correction">Advanced Chromatic Correction</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/dynamic-aperture.html#exercises">Exercises</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/dynamic-aperture.html#advanced-chromatic-correction">Advanced Chromatic Correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/dynamic-aperture.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/comparing.html">13. Comparing Lattices</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/comparing.html#example">Example</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/comparing.html#exercises">Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/comparing.html">13. Comparing Lattices</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/comparing.html#example">Example</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/comparing.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/orbit-correction.html">14. Orbit Correction</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/orbit-correction.html#example-adding-corrector-coils-and-bpms">Example: Adding Corrector Coils and BPMs</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/orbit-correction.html#example-radiation-induced-sawtooth-orbit-correction">Example: Radiation-Induced Sawtooth Orbit Correction</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/orbit-correction.html#example-orbit-correction-with-quadrupole-misalignments">Example: Orbit Correction with Quadrupole Misalignments</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/orbit-correction.html#example-putting-the-phase-trombones-back">Example: Putting the Phase Trombones Back</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/orbit-correction.html#exercises">Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/orbit-correction.html">14. Orbit Correction</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/orbit-correction.html#example-adding-corrector-coils-and-bpms">Example: Adding Corrector Coils and BPMs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/orbit-correction.html#example-radiation-induced-sawtooth-orbit-correction">Example: Radiation-Induced Sawtooth Orbit Correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/orbit-correction.html#example-orbit-correction-with-quadrupole-misalignments">Example: Orbit Correction with Quadrupole Misalignments</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/orbit-correction.html#example-putting-the-phase-trombones-back">Example: Putting the Phase Trombones Back</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/orbit-correction.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/spin.html">15. Spin Tracking with Ramping</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/spin.html#introduction">Introduction</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/spin.html#example-ramping-through-a-spin-orbit-resonance">Example: Ramping Through a Spin-Orbit Resonance</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/spin.html#exercises">Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/spin.html">15. Spin Tracking with Ramping</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/spin.html#introduction">Introduction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/spin.html#example-ramping-through-a-spin-orbit-resonance">Example: Ramping Through a Spin-Orbit Resonance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/spin.html#exercises">Exercises</a></li>
 </ul>
 </li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/python.html">Appendix: SciBmad from Python</a></li>
-<li class="toctree-l3"><a class="reference internal" href="ring-design/answers.html">Answers to Selected Exercises</a><ul>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/answers.html#chapter-1-fodo-cells">Chapter 1: FODO Cells</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/answers.html#chapter-2-dispersion-suppressor">Chapter 2: Dispersion Suppressor</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/answers.html#chapter-4-machine-coordinates">Chapter 4: Machine Coordinates</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/answers.html#chapter-8-particle-phase-space-coordinates">Chapter 8: Particle Phase Space Coordinates</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/answers.html#chapter-9-rf-cavities">Chapter 9: RF Cavities</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/answers.html#chapter-11-deferred-expressions-and-contexts">Chapter 11: Deferred Expressions and Contexts</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/answers.html#chapter-13-comparing-lattices">Chapter 13: Comparing Lattices</a></li>
-<li class="toctree-l4"><a class="reference internal" href="ring-design/answers.html#chapter-15-spin-tracking-with-ramping">Chapter 15: Spin Tracking with Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/answers.html">Answers to Selected Exercises</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/answers.html#chapter-1-fodo-cells">Chapter 1: FODO Cells</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/answers.html#chapter-2-dispersion-suppressor">Chapter 2: Dispersion Suppressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/answers.html#chapter-4-machine-coordinates">Chapter 4: Machine Coordinates</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/answers.html#chapter-8-particle-phase-space-coordinates">Chapter 8: Particle Phase Space Coordinates</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/answers.html#chapter-9-rf-cavities">Chapter 9: RF Cavities</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/answers.html#chapter-11-deferred-expressions-and-contexts">Chapter 11: Deferred Expressions and Contexts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/answers.html#chapter-13-comparing-lattices">Chapter 13: Comparing Lattices</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ring-design/answers.html#chapter-15-spin-tracking-with-ramping">Chapter 15: Spin Tracking with Ramping</a></li>
 </ul>
 </li>
-</ul>
-</li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/index.html#how-the-tutorial-works">How the tutorial works</a></li>
 </ul>
 </li>
 </ul>
@@ -792,7 +811,6 @@ entry to jump straight to it.</p>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ad-examples.html">Automatic differentiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/orbit-response.html">Orbit response</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="examples/python/ags-spin-ramp.html">AGS spin ramp</a></li>
 </ul>
 </li>
 </ul>
@@ -865,6 +883,24 @@ entry to jump straight to it.</p>
 </li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="developers.html">For Developers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#developers-python">Working on the Python Package</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="developers.html#what-python-writes-differently">What Python Writes Differently</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developers.html#numbers-arrays-and-indexes">Numbers, Arrays and Indexes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developers.html#developers-values">Values and Operators</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developers.html#developers-defexpr">Deferred Expressions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developers.html#developers-gpu">GPUs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developers.html#the-julia-session">The Julia Session</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developers.html#limitations">Limitations</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
 </ul>
 </div>
 </section>
@@ -918,13 +954,15 @@ entry to jump straight to it.</p>
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=8a448e45"></script>
+</div><script>window.SCIBMAD_DOCS_LANGUAGE = 'julia';</script>
+    <script src="_static/documentation_options.js?v=8a448e45"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="_static/copybutton.js?v=552d2a3d"></script>
-    <script src="_static/topbar-github.js?v=c13617d6"></script>
+    <script src="_static/language-switch.js?v=f13d272b"></script>
+    <script src="_static/topbar-github.js?v=dd1f48a0"></script>
     <script src="_static/sidebar-current.js?v=23c44312"></script>
     </body>
 </html>

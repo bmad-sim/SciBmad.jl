@@ -14,7 +14,7 @@
     <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=0d90b94b" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=4fe4be39" />
     
     
 
@@ -205,12 +205,11 @@
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul class="current">
 <li class="toctree-l1 has-children"><a class="reference internal" href="installation.html">Installation</a><input aria-label="Toggle navigation of Installation" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#updating-scibmad">Updating SciBmad</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#adding-other-packages">Adding Other Packages</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#adding-gpu-support">Adding GPU Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#plotting">Plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#julia-and-python">Julia and Python</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -224,6 +223,22 @@
 <p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="ring-design/index.html">Ring Design Tutorial</a><input aria-label="Toggle navigation of Ring Design Tutorial" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/fodo.html">1. FODO Cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dispersion-suppressor.html">2. Dispersion Suppressor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/coordinates.html">4. Machine Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/ring.html">5. Constructing the Ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/interaction-region.html">6. Low-Beta Interaction Region Insertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tune-cell.html">7. Tune Cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/phase-space.html">8. Particle Phase Space Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/rf.html">9. RF Cavities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tracking.html">10. Introduction to Long Term Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/control.html">11. Deferred Expressions and Contexts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dynamic-aperture.html">12. Dynamic Aperture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/comparing.html">13. Comparing Lattices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/orbit-correction.html">14. Orbit Correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/spin.html">15. Spin Tracking with Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/answers.html">Answers to Selected Exercises</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ring-design/index.html#how-the-tutorial-works">How the tutorial works</a></li>
 </ul>
 </li>
@@ -369,7 +384,6 @@
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ad-examples.html">Automatic differentiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/orbit-response.html">Orbit response</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="examples/python/ags-spin-ramp.html">AGS spin ramp</a></li>
 </ul>
 </li>
 </ul>
@@ -420,6 +434,15 @@
 <li class="toctree-l2"><a class="reference internal" href="governance.html#ai-contribution-guidelines">AI Contribution Guidelines</a></li>
 </ul>
 </li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="developers.html">For Developers</a><input aria-label="Toggle navigation of For Developers" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#developers-python">Working on the Python Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
 </ul>
 
 </div>
@@ -440,12 +463,12 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/blob/main/docs/src/quickstart.md?plain=true" title="View this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/blob/main/docs/src/quickstart.md?plain=true" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
 </div><div class="edit-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/edit/main/docs/src/quickstart.md" rel="edit" title="Edit this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/edit/main/docs/src/quickstart.md" rel="edit" title="Edit this page">
     <svg><use href="#svg-pencil"></use></svg>
     <span class="visually-hidden">Edit this page</span>
   </a>
@@ -647,7 +670,8 @@ be set independently using <code class="docutils literal notranslate"><span clas
 </div>
 </div>
 <p>Wrapping the definitions in <code class="docutils literal notranslate"><span class="pre">&#64;elements</span></code> sets the <code class="docutils literal notranslate"><span class="pre">name</span></code> of each element to the name of its
-variable (<code class="docutils literal notranslate"><span class="pre">qf.name</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;qf&quot;</span></code>). The <code class="docutils literal notranslate"><span class="pre">Beamline</span></code> is designed for a reference particle, here an
+variable (<code class="docutils literal notranslate"><span class="pre">qf.name</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;qf&quot;</span></code>).</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">Beamline</span></code> is designed for a reference particle, here an
 electron with the momentum <code class="docutils literal notranslate"><span class="pre">pc_ref</span></code> = 18 GeV/c.</p>
 <p>All element “kinds” (<code class="docutils literal notranslate"><span class="pre">Sextupole</span></code>, <code class="docutils literal notranslate"><span class="pre">Quadrupole</span></code>, etc.) are one single type <code class="docutils literal notranslate"><span class="pre">LatElement</span></code>
 under the hood. Therefore, there is nothing preventing you from writing e.g.
@@ -921,7 +945,10 @@ the energy deviation <code class="docutils literal notranslate"><span class="pre
 </div>
 </div>
 </div>
-<p>Derivatives of an <code class="docutils literal notranslate"><span class="pre">AmplitudeDependentValue</span></code> can be extracted by indexing the quantity with the order of the derivative in each variable. For example, the linear chromaticity in <code class="docutils literal notranslate"><span class="pre">y</span></code> is <span class="math notranslate nohighlight">\(\partial q_2/\partial\delta\)</span>:</p>
+<p>Derivatives of an <code class="docutils literal notranslate"><span class="pre">AmplitudeDependentValue</span></code> can be extracted by indexing the quantity with the order
+of the derivative in each
+variable. For example, the
+linear chromaticity in <code class="docutils literal notranslate"><span class="pre">y</span></code> is <span class="math notranslate nohighlight">\(\partial q_2/\partial\delta\)</span>:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="c"># Get the y-chromaticity</span>
@@ -938,7 +965,7 @@ the energy deviation <code class="docutils literal notranslate"><span class="pre
 <p>For chromatic derivatives only, you can also use the shorthand <code class="docutils literal notranslate"><span class="pre">d&lt;quantity&gt;_&lt;order&gt;</span></code> notation:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">chromy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tw</span><span class="o">.</span><span class="n">dq2</span><span class="w"> </span><span class="c"># or equivalently tw.dq2_1 </span>
+<div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">chromy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tw</span><span class="o">.</span><span class="n">dq2</span><span class="w"> </span><span class="c"># or equivalently tw.dq2_1</span>
 </pre></div>
 </div>
 </div>
@@ -948,7 +975,9 @@ the energy deviation <code class="docutils literal notranslate"><span class="pre
 </div>
 </div>
 </div>
-<p>Likewise, <code class="docutils literal notranslate"><span class="pre">tw.q2[delta=2]</span></code> (or <code class="docutils literal notranslate"><span class="pre">tw.dq2_2</span></code>) is <span class="math notranslate nohighlight">\(\partial^2 q_2/\partial\delta^2\)</span>. The same mechanism extends naturally to purely amplitude-dependent tune shifts (once <code class="docutils literal notranslate"><span class="pre">order</span></code>
+<p>Likewise, <code class="docutils literal notranslate"><span class="pre">tw.q2[delta=2]</span></code> (or <code class="docutils literal notranslate"><span class="pre">tw.dq2_2</span></code>) is <span class="math notranslate nohighlight">\(\partial^2
+q_2/\partial\delta^2\)</span>. The same mechanism extends naturally to purely amplitude-dependent tune
+shifts (once <code class="docutils literal notranslate"><span class="pre">order</span></code>
 is raised high enough to resolve them), using the <code class="docutils literal notranslate"><span class="pre">J1</span></code> and <code class="docutils literal notranslate"><span class="pre">J2</span></code> keyword arguments to extract tune derivatives w.r.t. the action variables.</p>
 <p>We can also extract any so-called resonance driving term/detune coefficient - monomials of the nonlinear effective Hamiltonian in linear action-angle variables. And, if the beam is
 coasting (without synchrotron oscillations, e.g. without RF cavities), we can even take chromatic derivatives of these quantities as described before. These quantities are defined in <a class="reference internal" href="twiss.html"><span class="std std-doc">Resonance driving terms and detuning</span></a>.</p>
@@ -991,7 +1020,8 @@ df:
 </section>
 <section id="spin-analysis">
 <h3>Spin Analysis<a class="headerlink" href="#spin-analysis" title="Link to this heading">¶</a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">twiss</span></code> can additionally analyze the spin dynamics by setting <code class="docutils literal notranslate"><span class="pre">spin=true</span></code>. This enables
+<p><code class="docutils literal notranslate"><span class="pre">twiss</span></code> can additionally analyze the spin dynamics by setting <code class="docutils literal notranslate"><span class="pre">spin=true</span></code>. This
+enables
 computation of the invariant spin field (as a Taylor series in the phase space coordinates if requested) and the amplitude-dependent spin tune:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -1037,7 +1067,8 @@ INDEX  COEFFICIENT             ORDER   EXPONENTS
 </div>
 </div>
 </div>
-<p>With <code class="docutils literal notranslate"><span class="pre">as_taylor_series=true</span></code>, the components of the ISF are returned as full Taylor series in
+<p>With <code class="docutils literal notranslate"><span class="pre">as_taylor_series=true</span></code>, the components of the ISF are returned
+as full Taylor series in
 the phase space variables <span class="math notranslate nohighlight">\((x,p_x,y,p_y,z,\delta)\)</span>, rather than just returning <span class="math notranslate nohighlight">\(\hat{n}_0\)</span> (the invariant spin field on the closed orbit). The spin tune, accessible as <code class="docutils literal notranslate"><span class="pre">tw.qspin</span></code>, is likewise an <code class="docutils literal notranslate"><span class="pre">AmplitudeDependentValue</span></code>:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -1109,7 +1140,8 @@ tw.dq2 = -0.00825315324032125
 </div>
 </div>
 </div>
-<p>Lastly, we need to specify our “knobs” - the things we want to change to achieve our targets. This is done using <code class="docutils literal notranslate"><span class="pre">&#64;knob</span></code> with the normal sextupole strengths <code class="docutils literal notranslate"><span class="pre">Kn2</span></code> of <code class="docutils literal notranslate"><span class="pre">sf</span></code> and <code class="docutils literal notranslate"><span class="pre">sd</span></code>:</p>
+<p>Lastly, we need to specify our “knobs” - the things we want to change to achieve our targets. This
+is done using <code class="docutils literal notranslate"><span class="pre">&#64;knob</span></code> with the normal sextupole strengths <code class="docutils literal notranslate"><span class="pre">Kn2</span></code> of <code class="docutils literal notranslate"><span class="pre">sf</span></code> and <code class="docutils literal notranslate"><span class="pre">sd</span></code>:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="p">[</span><span class="nd">@knob</span><span class="p">(</span><span class="n">sf</span><span class="o">.</span><span class="n">Kn2</span><span class="p">),</span><span class="w"> </span><span class="nd">@knob</span><span class="p">(</span><span class="n">sd</span><span class="o">.</span><span class="n">Kn2</span><span class="p">)]</span>
@@ -1124,7 +1156,8 @@ tw.dq2 = -0.00825315324032125
 </div>
 </div>
 </div>
-<p>Putting this all together into SciBmad’s <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> function, we can now run the optimization:</p>
+<p>Putting this all together into SciBmad’s <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> function, we can now run
+the optimization:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">te</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lazy_twiss</span><span class="p">(</span><span class="n">fodo</span><span class="p">)</span>
@@ -1134,7 +1167,7 @@ tw.dq2 = -0.00825315324032125
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 1 iterations, 2 evaluations (1 with derivatives), 0.944 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 1 iterations, 2 evaluations (1 with derivatives), 0.726 s
  Target       value  goal    met
  q1[delta=1]  1.0    == 1.0  yes
  q2[delta=1]  1.0    == 1.0  yes
@@ -1181,14 +1214,15 @@ df:
 </div>
 </div>
 </div>
-<p>Under the hood, <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> uses SciBmad’s automatic differentiation and parametric normal form to achieve an exact, and fast, match.</p>
+<p>Under the hood, <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> uses SciBmad’s automatic differentiation and
+parametric normal form to achieve an exact, and fast, match.</p>
 <p><code class="docutils literal notranslate"><span class="pre">lazy_twiss</span></code> enables powerful accelerator lattice design and optimization workflows. Outputs of a lazy twiss (such as the optics functions) can be passed into other lazy twisses as initial conditions. For example, after matching arc FODO cells, one can pass the output values easily into another lazy twiss that is then used to match the arc FODO cells to a straight section. Derivatives of various quantities including w.r.t. knobs can also be matched through the same interface, for example as done in the Linear Optics from Closed Orbits (LOCO) algorithm. For all details, see the <a class="reference internal" href="optimize.html"><span class="std std-doc">Matching and Optimization</span></a> section of the documentation.</p>
 </section>
 <section id="track">
 <h3>Track<a class="headerlink" href="#track" title="Link to this heading">¶</a></h3>
 <p>To do particle tracking, a single function <code class="docutils literal notranslate"><span class="pre">track</span></code> is provided, which accepts initial phase
-space coordinates as an <code class="docutils literal notranslate"><span class="pre">n_particle</span> <span class="pre">x</span> <span class="pre">6</span></code> matrix (the coordinates are described on the
-<a class="reference internal" href="track.html"><span class="std std-doc">Track</span></a> page):</p>
+space coordinates as an <code class="docutils literal notranslate"><span class="pre">n_particle</span> <span class="pre">x</span> <span class="pre">6</span></code> matrix (the
+coordinates are described on the <a class="reference internal" href="track.html"><span class="std std-doc">Track</span></a> page):</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="cm">#=</span>
@@ -1226,7 +1260,7 @@ config:
  use_KA                          = false
  use_explicit_SIMD               = true
 
-elapsed_time = 0.000355393 seconds
+elapsed_time = 0.000235079 seconds
 
 start = 1
 turns = 0:1:10
@@ -1255,25 +1289,29 @@ bunch                    the Bunch at the end of tracking
 </div>
 <div class="cell_output docutils container">
 <div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>11-element Vector{Float64}:
- 2.794471200343871e-6
- 1.2044937302411735e-5
- 2.1512017216364646e-5
- 3.0079758711775367e-5
- 3.6737964470992326e-5
- 4.0701488866557474e-5
- 4.150300239121146e-5
- 3.904818258775584e-5
- 3.362677260727786e-5
- 2.5878229020052084e-5
- 1.6716100766006833e-5
+ 1.4460195241673014e-6
+ 1.598883081074287e-5
+ 2.979223169267412e-5
+ 4.1226519472978835e-5
+ 4.894020134370927e-5
+ 5.202110822683979e-5
+ 5.01053337860211e-5
+ 4.342050938434772e-5
+ 3.275813768060458e-5
+ 1.9378621953923635e-5
+ 4.860945001013906e-6
 </pre></div>
 </div>
 </div>
 </div>
-<p>To save them at other places, give the elements (or positions inside elements) with <code class="docutils literal notranslate"><span class="pre">at</span></code>, and read them with the element first, as for the <code class="docutils literal notranslate"><span class="pre">twiss</span></code> results, e.g. <code class="docutils literal notranslate"><span class="pre">res.x[qd,</span> <span class="pre">turn=10]</span></code>. See the <a class="reference internal" href="track.html"><span class="std std-doc">Track</span></a> page for more details.</p>
+<p>To save them at other places, give the elements (or positions inside elements) with <code class="docutils literal notranslate"><span class="pre">at</span></code>, and read
+them with the element first, as for the <code class="docutils literal notranslate"><span class="pre">twiss</span></code> results, e.g.
+<code class="docutils literal notranslate"><span class="pre">res.x[qd,</span> <span class="pre">turn=10]</span></code>. See the <a class="reference internal" href="track.html"><span class="std std-doc">Track</span></a> page for more details.</p>
 <p>On the CPU, all tracking will automatically be parallelized using single instruction,
 multiple data (SIMD) if your hardware supports it. CPU multithreading can also be enabled by
-starting Julia with threads, and setting <code class="docutils literal notranslate"><span class="pre">use_cpu_multithreading=true</span></code>. For more details,
+starting Julia with threads, and setting
+<code class="docutils literal notranslate"><span class="pre">use_cpu_multithreading=true</span></code>.
+For more details,
 see the <a class="reference internal" href="track.html#cpuparallel"><span class="std std-ref">CPU Parallelization</span></a> section of the manual.</p>
 <p>For GPU parallelized tracking, simply initialize your initial particle coordinates as a GPU
 array. For example:</p>
@@ -1396,7 +1434,8 @@ such as phase trombones</p></li>
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=8a448e45"></script>
+</div><script>window.SCIBMAD_DOCS_LANGUAGE = 'julia';</script>
+    <script src="_static/documentation_options.js?v=8a448e45"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
@@ -1404,7 +1443,8 @@ such as phase trombones</p></li>
     <script src="_static/copybutton.js?v=552d2a3d"></script>
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
-    <script src="_static/topbar-github.js?v=c13617d6"></script>
+    <script src="_static/language-switch.js?v=f13d272b"></script>
+    <script src="_static/topbar-github.js?v=dd1f48a0"></script>
     <script src="_static/sidebar-current.js?v=23c44312"></script>
     </body>
 </html>

@@ -14,7 +14,7 @@
     <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=0d90b94b" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=4fe4be39" />
     
     
 
@@ -205,12 +205,11 @@
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul class="current">
 <li class="toctree-l1 current has-children current-page"><a class="current reference internal" href="#">Installation</a><input aria-label="Toggle navigation of Installation" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="#updating-scibmad">Updating SciBmad</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#adding-other-packages">Adding Other Packages</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#adding-gpu-support">Adding GPU Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#plotting">Plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#julia-and-python">Julia and Python</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -224,6 +223,22 @@
 <p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="ring-design/index.html">Ring Design Tutorial</a><input aria-label="Toggle navigation of Ring Design Tutorial" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/fodo.html">1. FODO Cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dispersion-suppressor.html">2. Dispersion Suppressor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/coordinates.html">4. Machine Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/ring.html">5. Constructing the Ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/interaction-region.html">6. Low-Beta Interaction Region Insertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tune-cell.html">7. Tune Cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/phase-space.html">8. Particle Phase Space Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/rf.html">9. RF Cavities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tracking.html">10. Introduction to Long Term Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/control.html">11. Deferred Expressions and Contexts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dynamic-aperture.html">12. Dynamic Aperture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/comparing.html">13. Comparing Lattices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/orbit-correction.html">14. Orbit Correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/spin.html">15. Spin Tracking with Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/answers.html">Answers to Selected Exercises</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ring-design/index.html#how-the-tutorial-works">How the tutorial works</a></li>
 </ul>
 </li>
@@ -369,7 +384,6 @@
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ad-examples.html">Automatic differentiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/orbit-response.html">Orbit response</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="examples/python/ags-spin-ramp.html">AGS spin ramp</a></li>
 </ul>
 </li>
 </ul>
@@ -420,6 +434,15 @@
 <li class="toctree-l2"><a class="reference internal" href="governance.html#ai-contribution-guidelines">AI Contribution Guidelines</a></li>
 </ul>
 </li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="developers.html">For Developers</a><input aria-label="Toggle navigation of For Developers" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#developers-python">Working on the Python Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
 </ul>
 
 </div>
@@ -440,12 +463,12 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/blob/main/docs/src/installation.md?plain=true" title="View this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/blob/main/docs/src/installation.md?plain=true" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
 </div><div class="edit-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/edit/main/docs/src/installation.md" rel="edit" title="Edit this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/edit/main/docs/src/installation.md" rel="edit" title="Edit this page">
     <svg><use href="#svg-pencil"></use></svg>
     <span class="visually-hidden">Edit this page</span>
   </a>
@@ -466,7 +489,9 @@
 <h1>Installation<a class="headerlink" href="#installation" title="Link to this heading">¶</a></h1>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>SciBmad runs on Windows, macOS, and Linux.</p>
+<p>SciBmad runs on Windows, macOS, and Linux, in Julia or in Python. This documentation has a
+version for each language, and the installation is different for each: choose your language
+with the “Julia | Python” switch at the top right of every page.</p>
 </div>
 <p>SciBmad is written in the <a class="reference external" href="https://julialang.org/">Julia programming language</a>, and we recommend using Julia for the best experience. If you are new to Julia, these
 resources might be helpful:</p>
@@ -500,13 +525,13 @@ resources might be helpful:</p>
 </div>
 <p>To see the full list of packages included in the SciBmad distribution, run <code class="docutils literal notranslate"><span class="pre">versions(all=true);</span></code> in the <code class="docutils literal notranslate"><span class="pre">scibmad</span></code> Julia.</p>
 <p>To exit, run <code class="docutils literal notranslate"><span class="pre">exit()</span></code>, or enter Ctrl + D.</p>
-<section id="updating-scibmad">
-<h2>Updating SciBmad<a class="headerlink" href="#updating-scibmad" title="Link to this heading">¶</a></h2>
+<div class="docutils">
+<p class="rubric" id="updating-scibmad">Updating SciBmad</p>
 <p>SciBmad can be updated using the usual machinery of <code class="docutils literal notranslate"><span class="pre">conda</span></code>:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">conda</span> <span class="n">update</span> <span class="o">-</span><span class="n">c</span> <span class="n">bmad</span><span class="o">-</span><span class="n">sim</span> <span class="n">scibmad</span>
 </pre></div>
 </div>
-</section>
+</div>
 <section id="jupyter-kernel-installation">
 <h2>Jupyter Kernel Installation<a class="headerlink" href="#jupyter-kernel-installation" title="Link to this heading">¶</a></h2>
 <p><a class="reference external" href="https://jupyterlab.readthedocs.io/en/stable/index.html">JupyterLab</a> is a widely used computational notebook authoring and editing environment, and may be a helpful companion when using SciBmad. Installation instructions for JupyterLab can be found <a class="reference external" href="https://jupyterlab.readthedocs.io/en/stable/getting_started/installation.html">here</a>.</p>
@@ -543,37 +568,10 @@ resources might be helpful:</p>
 <h2>Plotting<a class="headerlink" href="#plotting" title="Link to this heading">¶</a></h2>
 <p>The SciBmad distribution includes the CairoMakie and GLMakie packages from the <a class="reference external" href="https://docs.makie.org/stable/">Makie</a> ecosystem, and <a class="reference external" href="https://docs.juliaplots.org/stable/">Plots</a>. Our personal preference is Makie.</p>
 </section>
-<section id="using-scibmad-from-python">
-<h2>Using SciBmad from Python<a class="headerlink" href="#using-scibmad-from-python" title="Link to this heading">¶</a></h2>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p>The SciBmad Python interface is still early in development, and may have poor performance and usability. For now, we encourage using SciBmad from Julia.</p>
-</div>
-<p>SciBmad can also be used from Python through
-<a class="reference external" href="https://juliapy.github.io/PythonCall.jl/stable/juliacall/">juliacall</a>, which runs Julia inside
-Python. Install it with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">juliacall</span></code>, add SciBmad once with</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">juliapkg</span>
-<span class="n">juliapkg</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">"SciBmad"</span><span class="p">,</span> <span class="s2">"7bf6e793-a2ec-421f-8700-d1465381ee80"</span><span class="p">)</span>
-</pre></div>
-</div>
-<p>and load it in your scripts or notebooks:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">juliacall</span><span class="w"> </span><span class="kn">import</span> <span class="n">Main</span> <span class="k">as</span> <span class="n">jl</span>
-<span class="n">jl</span><span class="o">.</span><span class="n">seval</span><span class="p">(</span><span class="s2">"using SciBmad"</span><span class="p">)</span>
-</pre></div>
-</div>
-<p>The first time, juliacall installs Julia and SciBmad, which takes a while. The Julia code in this
-documentation then translates to Python as follows:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-
-<span class="n">q</span> <span class="o">=</span> <span class="n">jl</span><span class="o">.</span><span class="n">Quadrupole</span><span class="p">(</span><span class="n">L</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">Kn1</span><span class="o">=</span><span class="mf">0.36</span><span class="p">)</span>  <span class="c1"># Julia functions through jl, with the same keyword arguments</span>
-<span class="n">jl</span><span class="o">.</span><span class="n">seval</span><span class="p">(</span><span class="s2">"x = [1.0 2.0; 3.0 4.0]"</span><span class="p">)</span>  <span class="c1"># Julia code without a Python equivalent, as a string</span>
-<span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">jl</span><span class="o">.</span><span class="n">x</span><span class="p">)</span>                <span class="c1"># Julia arrays as NumPy arrays (indices count from 0)</span>
-<span class="n">b</span> <span class="o">=</span> <span class="n">jl</span><span class="o">.</span><span class="n">Array</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>                     <span class="c1"># NumPy arrays as Julia arrays, for performance</span>
-</pre></div>
-</div>
-<p>Some results in Julia are read with keywords inside the square brackets, such as <code class="docutils literal notranslate"><span class="pre">x[turn=3]</span></code>.
-Python has no such syntax: write <code class="docutils literal notranslate"><span class="pre">jl.getindex(x,</span> <span class="pre">turn=3)</span></code> instead (in general, <code class="docutils literal notranslate"><span class="pre">x[i,</span> <span class="pre">k=1]</span></code> is
-<code class="docutils literal notranslate"><span class="pre">jl.getindex(x,</span> <span class="pre">i,</span> <span class="pre">k=1)</span></code>). The <a class="reference internal" href="examples-index.html"><span class="std std-doc">examples</span></a> include Python notebooks.</p>
+<section id="julia-and-python">
+<h2>Julia and Python<a class="headerlink" href="#julia-and-python" title="Link to this heading">¶</a></h2>
+<p>SciBmad can also be used from Python, with the Python package <code class="docutils literal notranslate"><span class="pre">scibmad</span></code> (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">pyscibmad</span></code>), which runs Julia inside Python. Every example in this documentation is also shown
+in Python: switch with the “Julia | Python” button at the top of the page.</p>
 </section>
 <section id="next-steps">
 <h2>Next Steps<a class="headerlink" href="#next-steps" title="Link to this heading">¶</a></h2>
@@ -637,12 +635,11 @@ Python has no such syntax: write <code class="docutils literal notranslate"><spa
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Installation</a><ul>
-<li><a class="reference internal" href="#updating-scibmad">Updating SciBmad</a></li>
 <li><a class="reference internal" href="#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li><a class="reference internal" href="#adding-other-packages">Adding Other Packages</a></li>
 <li><a class="reference internal" href="#adding-gpu-support">Adding GPU Support</a></li>
 <li><a class="reference internal" href="#plotting">Plotting</a></li>
-<li><a class="reference internal" href="#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li><a class="reference internal" href="#julia-and-python">Julia and Python</a></li>
 <li><a class="reference internal" href="#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -655,13 +652,15 @@ Python has no such syntax: write <code class="docutils literal notranslate"><spa
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=8a448e45"></script>
+</div><script>window.SCIBMAD_DOCS_LANGUAGE = 'julia';</script>
+    <script src="_static/documentation_options.js?v=8a448e45"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="_static/copybutton.js?v=552d2a3d"></script>
-    <script src="_static/topbar-github.js?v=c13617d6"></script>
+    <script src="_static/language-switch.js?v=f13d272b"></script>
+    <script src="_static/topbar-github.js?v=dd1f48a0"></script>
     <script src="_static/sidebar-current.js?v=23c44312"></script>
     </body>
 </html>

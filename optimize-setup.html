@@ -14,7 +14,7 @@
     <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=0d90b94b" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=4fe4be39" />
     
     
 
@@ -205,12 +205,11 @@
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="installation.html">Installation</a><input aria-label="Toggle navigation of Installation" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#updating-scibmad">Updating SciBmad</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#adding-other-packages">Adding Other Packages</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#adding-gpu-support">Adding GPU Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#plotting">Plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#julia-and-python">Julia and Python</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -224,6 +223,22 @@
 <p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="ring-design/index.html">Ring Design Tutorial</a><input aria-label="Toggle navigation of Ring Design Tutorial" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/fodo.html">1. FODO Cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dispersion-suppressor.html">2. Dispersion Suppressor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/coordinates.html">4. Machine Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/ring.html">5. Constructing the Ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/interaction-region.html">6. Low-Beta Interaction Region Insertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tune-cell.html">7. Tune Cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/phase-space.html">8. Particle Phase Space Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/rf.html">9. RF Cavities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tracking.html">10. Introduction to Long Term Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/control.html">11. Deferred Expressions and Contexts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dynamic-aperture.html">12. Dynamic Aperture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/comparing.html">13. Comparing Lattices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/orbit-correction.html">14. Orbit Correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/spin.html">15. Spin Tracking with Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/answers.html">Answers to Selected Exercises</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ring-design/index.html#how-the-tutorial-works">How the tutorial works</a></li>
 </ul>
 </li>
@@ -369,7 +384,6 @@
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ad-examples.html">Automatic differentiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/orbit-response.html">Orbit response</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="examples/python/ags-spin-ramp.html">AGS spin ramp</a></li>
 </ul>
 </li>
 </ul>
@@ -420,6 +434,15 @@
 <li class="toctree-l2"><a class="reference internal" href="governance.html#ai-contribution-guidelines">AI Contribution Guidelines</a></li>
 </ul>
 </li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="developers.html">For Developers</a><input aria-label="Toggle navigation of For Developers" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#developers-python">Working on the Python Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
 </ul>
 
 </div>
@@ -440,12 +463,12 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/blob/main/docs/src/optimize-setup.md?plain=true" title="View this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/blob/main/docs/src/optimize-setup.md?plain=true" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
 </div><div class="edit-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/edit/main/docs/src/optimize-setup.md" rel="edit" title="Edit this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/edit/main/docs/src/optimize-setup.md" rel="edit" title="Edit this page">
     <svg><use href="#svg-pencil"></use></svg>
     <span class="visually-hidden">Edit this page</span>
   </a>
@@ -501,8 +524,8 @@ minimize, the knobs, and the solvers. The examples use the FODO cell of
 </pre></div>
 </div>
 <p>An inequality only acts while it is violated. A target counts as met when it is within its
-tolerance, which is <code class="docutils literal notranslate"><span class="pre">1e-8</span></code> unless you set it with <code class="docutils literal notranslate"><span class="pre">Target</span></code>. A <code class="docutils literal notranslate"><span class="pre">weight</span></code> makes a target count more
-or less than the others while they cannot all be met:</p>
+tolerance, which is <code class="docutils literal notranslate"><span class="pre">1e-8</span></code> unless you set it with <code class="docutils literal notranslate"><span class="pre">Target</span></code>. A <code class="docutils literal notranslate"><span class="pre">weight</span></code> makes a
+target count more or less than the others while they cannot all be met:</p>
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">Target</span><span class="p">(</span><span class="n">tw</span><span class="o">.</span><span class="n">q1</span><span class="p">,</span><span class="w"> </span><span class="mf">0.25</span><span class="p">;</span><span class="w"> </span><span class="n">tol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">)</span>
 <span class="n">Target</span><span class="p">(</span><span class="n">tw</span><span class="o">.</span><span class="n">beta1</span><span class="p">[</span><span class="n">qd</span><span class="p">];</span><span class="w"> </span><span class="n">lower</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">upper</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="n">weight</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
 </pre></div>
@@ -533,10 +556,11 @@ splatting those values with <code class="docutils literal notranslate"><span cla
 (each times its weight) is made as small as possible. If they cannot all vanish, the result
 balances them, so give targets that must hold a larger weight, as here. A positive factor, as in
 <code class="docutils literal notranslate"><span class="pre">10*sum(abs2,</span> <span class="pre">exprs)</span></code>, weighs all the expressions together.</p>
-<p><code class="docutils literal notranslate"><span class="pre">minimize</span></code> can also be a vector of expressions, each an objective of its own, for solvers that
-take several: <code class="docutils literal notranslate"><span class="pre">CMAES</span></code> (see <a class="reference internal" href="optimize-dynamic-aperture.html#optimize-dynamicaperture-objectives"><span class="std std-ref">Several Objectives</span></a>) and other
-optimizers (see <a class="reference internal" href="optimize-external.html"><span class="std std-doc">Using Other Optimizers</span></a>). <code class="docutils literal notranslate"><span class="pre">GN</span></code> and <code class="docutils literal notranslate"><span class="pre">LM</span></code> take only one sum of
-squares, and give an error otherwise.</p>
+<p><code class="docutils literal notranslate"><span class="pre">minimize</span></code> can also be a vector of expressions, each an objective of its
+own, for solvers that take several: <code class="docutils literal notranslate"><span class="pre">CMAES</span></code> (see
+<a class="reference internal" href="optimize-dynamic-aperture.html#optimize-dynamicaperture-objectives"><span class="std std-ref">Several Objectives</span></a>) and other optimizers (see
+<a class="reference internal" href="optimize-external.html"><span class="std std-doc">Using Other Optimizers</span></a>). <code class="docutils literal notranslate"><span class="pre">GN</span></code> and <code class="docutils literal notranslate"><span class="pre">LM</span></code> take only one sum of squares, and
+give an error otherwise.</p>
 </section>
 <section id="optimize-knobs">
 <span id="knobs"></span><h2>Knobs<a class="headerlink" href="#optimize-knobs" title="Link to this heading">¶</a></h2>
@@ -551,7 +575,8 @@ squares, and give an error otherwise.</p>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">&#64;knob</span> <span class="pre">qf.Kn1</span></code> is the same as <code class="docutils literal notranslate"><span class="pre">Knob(qf,</span> <span class="pre">:Kn1)</span></code>. Setting a parameter of an element changes it
 everywhere the element is placed (see <a class="reference internal" href="beamline.html"><span class="std std-doc">Defining a Beamline</span></a>), so <code class="docutils literal notranslate"><span class="pre">&#64;knob(qf.Kn1)</span></code>
-varies all <code class="docutils literal notranslate"><span class="pre">qf</span></code>s together. To vary several different elements together, or to build any other
+varies all <code class="docutils literal notranslate"><span class="pre">qf</span></code>s together.</p>
+<p>To vary several different elements together, or to build any other
 knob, use a <a class="reference internal" href="defexpr.html"><span class="std std-doc">deferred expression</span></a> and vary the variable it depends on:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -564,7 +589,7 @@ knob, use a <a class="reference internal" href="defexpr.html"><span class="std s
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 2 iterations, 3 evaluations (1 with derivatives), 1.18 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 2 iterations, 3 evaluations (1 with derivatives), 1.07 s
  Target  value         goal     met
  q1      0.2499999998  == 0.25  yes
  Knob  before  after        lower  upper
@@ -589,29 +614,31 @@ across a bound instead of stopping there:</p>
 </section>
 <section id="optimize-solvers">
 <span id="solvers"></span><h2>Solvers<a class="headerlink" href="#optimize-solvers" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">optimize!</span></code> takes Gauss-Newton steps (<code class="docutils literal notranslate"><span class="pre">solver</span> <span class="pre">=</span> <span class="pre">GN()</span></code>, the default), which find a nearby
-solution. With <code class="docutils literal notranslate"><span class="pre">solver</span> <span class="pre">=</span> <span class="pre">LM()</span></code> it uses the Levenberg-Marquardt method of
+<p><code class="docutils literal notranslate"><span class="pre">optimize!</span></code> takes Gauss-Newton steps (<code class="docutils literal notranslate"><span class="pre">solver</span> <span class="pre">=</span> <span class="pre">GN()</span></code>,
+the default), which find a nearby solution. With <code class="docutils literal notranslate"><span class="pre">solver</span> <span class="pre">=</span> <span class="pre">LM()</span></code> it uses the
+Levenberg-Marquardt method of
 <a class="reference external" href="https://mattsignorelli.github.io/BatchSolve.jl/dev/guide/">BatchSolve</a> instead. Like every such
 method, it can stop at a point that small changes cannot improve, even though a solution exists
-elsewhere. A better starting point, bounds on the knobs, or a search of the whole range of the
-knobs with <code class="docutils literal notranslate"><span class="pre">CMAES</span></code> (below) then help.</p>
+elsewhere. A better starting point, bounds on the knobs, or a search of the whole range of the knobs
+with <code class="docutils literal notranslate"><span class="pre">CMAES</span></code> (below) then help.</p>
 <p>Computing the Jacobian costs more than computing the values alone, for many knobs many times
 more. Both methods therefore keep the Jacobian for the next steps as long as each step does about
 as well as it predicts, and compute it anew where a step does clearly worse.
-<code class="docutils literal notranslate"><span class="pre">GN(reuse_jacobian</span> <span class="pre">=</span> <span class="pre">false)</span></code> (or <code class="docutils literal notranslate"><span class="pre">LM(reuse_jacobian</span> <span class="pre">=</span> <span class="pre">false)</span></code>) computes it after every
-step.</p>
+<code class="docutils literal notranslate"><span class="pre">GN(reuse_jacobian</span> <span class="pre">=</span> <span class="pre">false)</span></code> (or
+<code class="docutils literal notranslate"><span class="pre">LM(reuse_jacobian</span> <span class="pre">=</span> <span class="pre">false)</span></code>) computes it after every step.</p>
 <p>The settings of a solver are given with it, as here, and are listed below. The largest number of
 iterations is a keyword argument of <code class="docutils literal notranslate"><span class="pre">optimize!</span></code>, <code class="docutils literal notranslate"><span class="pre">maxiter</span></code> (50 by default).</p>
-<p>Optimizing the same problem again with <code class="docutils literal notranslate"><span class="pre">optimize!(res)</span></code>, for an earlier result <code class="docutils literal notranslate"><span class="pre">res</span></code>, starts
+<p>Optimizing the same problem again with <code class="docutils literal notranslate"><span class="pre">optimize!(res)</span></code>, for an earlier
+result <code class="docutils literal notranslate"><span class="pre">res</span></code>, starts
 from the last Jacobian of the problem, as in the <a class="reference internal" href="optimize-applications.html#optimize-orbit"><span class="std std-ref">orbit correction</span></a> with the
 sextupoles turned on in steps.</p>
-<p><code class="docutils literal notranslate"><span class="pre">solver</span> <span class="pre">=</span> <span class="pre">CMAES()</span></code> is an evolution strategy. It needs no derivatives, and searches the whole range
-between the bounds of the knobs, which every knob must have. It takes any targets and objectives:
-targets are constraints, and several objectives are minimized together. It computes many settings
-of the knobs at once and needs many more evaluations than <code class="docutils literal notranslate"><span class="pre">GN</span></code>, so it is meant for quantities
-without derivatives, such as the dynamic aperture, and for problems with many local minima. Its
-iterations are generations, each a set of settings of the knobs.
-<a class="reference internal" href="optimize-dynamic-aperture.html"><span class="std std-doc">Dynamic Aperture Optimization</span></a> shows it at work.</p>
+<p><code class="docutils literal notranslate"><span class="pre">solver</span> <span class="pre">=</span> <span class="pre">CMAES()</span></code> is an evolution strategy. It needs no derivatives, and
+searches the whole range between the bounds of the knobs, which every knob must have. It takes any
+targets and objectives: targets are constraints, and several objectives are minimized together. It
+computes many settings of the knobs at once and needs many more evaluations than <code class="docutils literal notranslate"><span class="pre">GN</span></code>, so it is
+meant for quantities without derivatives, such as the dynamic aperture, and for problems with many
+local minima. Its iterations are generations, each a set of settings of the knobs. <a class="reference internal" href="optimize-dynamic-aperture.html"><span class="std std-doc">Dynamic Aperture
+Optimization</span></a> shows it at work.</p>
 <div class="julia-docstring docutils container">
 <p class="julia-docstring-header"><code class="julia-docstring-name docutils literal notranslate"><span class="pre">Target</span></code> — <em>Type</em>.</p>
 <div class="julia-docstring-signature highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">Target</span><span class="p">(</span><span class="n">expr</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">;</span><span class="w"> </span><span class="n">tol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span><span class="w"> </span><span class="n">weight</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">)</span>
@@ -726,8 +753,9 @@ stays an ordinary constraint.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">sigma</span></code>: initial step size, as a fraction of the bounds. Default is 0.3</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">repeats</span></code>: independent runs per weight vector, each from its own random mean. Runs that find
 the same best value with the same knobs are evidence that it is the best one can get</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">weights</span></code>: one weight per objective, or a vector of such vectors for runs aiming at several
-points of the Pareto front (each with <code class="docutils literal notranslate"><span class="pre">repeats</span></code> runs). Default is 1 for each</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">weights</span></code>: one weight per objective, or a vector of such vectors (or a matrix with one in each
+row) for runs aiming at several points of the Pareto front (each with <code class="docutils literal notranslate"><span class="pre">repeats</span></code> runs). Default
+is 1 for each</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reference</span></code>: the point <code class="docutils literal notranslate"><span class="pre">z</span></code>. Default is 0 for each objective</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rng</span></code>: the random number generator (a copy of it is used, and kept in the result so that
 <code class="docutils literal notranslate"><span class="pre">optimize!(res)</span></code> continues exactly as an uninterrupted optimization)</p></li>
@@ -848,13 +876,15 @@ the row of the archive.</p>
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=8a448e45"></script>
+</div><script>window.SCIBMAD_DOCS_LANGUAGE = 'julia';</script>
+    <script src="_static/documentation_options.js?v=8a448e45"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="_static/copybutton.js?v=552d2a3d"></script>
-    <script src="_static/topbar-github.js?v=c13617d6"></script>
+    <script src="_static/language-switch.js?v=f13d272b"></script>
+    <script src="_static/topbar-github.js?v=dd1f48a0"></script>
     <script src="_static/sidebar-current.js?v=23c44312"></script>
     </body>
 </html>

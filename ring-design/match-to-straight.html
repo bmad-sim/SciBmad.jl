@@ -14,7 +14,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=0d90b94b" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=4fe4be39" />
     
     
 
@@ -205,12 +205,11 @@
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../installation.html">Installation</a><input aria-label="Toggle navigation of Installation" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../installation.html#updating-scibmad">Updating SciBmad</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#adding-other-packages">Adding Other Packages</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#adding-gpu-support">Adding GPU Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#plotting">Plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../installation.html#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../installation.html#julia-and-python">Julia and Python</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -224,7 +223,23 @@
 <p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
 <ul class="current">
 <li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">Ring Design Tutorial</a><input aria-label="Toggle navigation of Ring Design Tutorial" checked="" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
-<li class="toctree-l2 current current-page"><a class="reference internal" href="index.html#how-the-tutorial-works">How the tutorial works</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fodo.html">1. FODO Cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispersion-suppressor.html">2. Dispersion Suppressor</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">3. Matching the Dispersion Suppressor to the Straight Section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html">4. Machine Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring.html">5. Constructing the Ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interaction-region.html">6. Low-Beta Interaction Region Insertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tune-cell.html">7. Tune Cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="phase-space.html">8. Particle Phase Space Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rf.html">9. RF Cavities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tracking.html">10. Introduction to Long Term Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="control.html">11. Deferred Expressions and Contexts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic-aperture.html">12. Dynamic Aperture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="comparing.html">13. Comparing Lattices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="orbit-correction.html">14. Orbit Correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spin.html">15. Spin Tracking with Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="answers.html">Answers to Selected Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#how-the-tutorial-works">How the tutorial works</a></li>
 </ul>
 </li>
 </ul>
@@ -369,7 +384,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/ad-examples.html">Automatic differentiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/orbit-response.html">Orbit response</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../examples/python/ags-spin-ramp.html">AGS spin ramp</a></li>
 </ul>
 </li>
 </ul>
@@ -420,6 +434,15 @@
 <li class="toctree-l2"><a class="reference internal" href="../governance.html#ai-contribution-guidelines">AI Contribution Guidelines</a></li>
 </ul>
 </li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developers.html">For Developers</a><input aria-label="Toggle navigation of For Developers" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#developers-python">Working on the Python Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
 </ul>
 
 </div>
@@ -440,12 +463,12 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/blob/main/docs/src/ring-design/match-to-straight.md?plain=true" title="View this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/blob/main/docs/src/ring-design/match-to-straight.md?plain=true" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
 </div><div class="edit-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/edit/main/docs/src/ring-design/match-to-straight.md" rel="edit" title="Edit this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/edit/main/docs/src/ring-design/match-to-straight.md" rel="edit" title="Edit this page">
     <svg><use href="#svg-pencil"></use></svg>
     <span class="visually-hidden">Edit this page</span>
   </a>
@@ -516,7 +539,9 @@ section quadrupoles:</p></li>
 <ol class="arabic simple" start="3">
 <li><p>Define the matching section <code class="docutils literal notranslate"><span class="pre">mssf</span></code> of the figure, with the straight section drifts <code class="docutils literal notranslate"><span class="pre">db</span></code>, and the
 line <code class="docutils literal notranslate"><span class="pre">arc_to_ssf</span></code> from the end of the arc to the straight section, which contains the
-dispersion suppressor and the matching section. In Julia, <code class="docutils literal notranslate"><span class="pre">[a;</span> <span class="pre">b]</span></code> joins the vectors <code class="docutils literal notranslate"><span class="pre">a</span></code> and <code class="docutils literal notranslate"><span class="pre">b</span></code>:</p></li>
+dispersion suppressor and the matching section. In
+Julia, <code class="docutils literal notranslate"><span class="pre">[a;</span> <span class="pre">b]</span></code> joins the vectors <code class="docutils literal notranslate"><span class="pre">a</span></code>
+and <code class="docutils literal notranslate"><span class="pre">b</span></code>:</p></li>
 </ol>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -537,7 +562,8 @@ dispersion suppressor and the matching section. In Julia, <code class="docutils 
 <li><p>The last four quadrupoles need to be matched so that at the end of <code class="docutils literal notranslate"><span class="pre">arc_to_ssf</span></code> the Twiss
 parameters are equal to the periodic ones of the straight section FODO cells. These are
 computed by the lazy twiss <code class="docutils literal notranslate"><span class="pre">tw_ssf</span></code> of the straight section cell (chapter 1, exercise 2): its
-Twiss parameters at the beginning of the cell are <code class="docutils literal notranslate"><span class="pre">tw_ssf.beta1[begin]</span></code> and so on. The targets
+Twiss parameters at the beginning of the cell are
+<code class="docutils literal notranslate"><span class="pre">tw_ssf.beta1[begin]</span></code> and so on. The targets
 therefore compare two quantities, one of each lazy twiss:</p></li>
 </ol>
 <div class="cell docutils container">
@@ -562,7 +588,8 @@ these targets follow.</p>
 <ol class="arabic simple" start="5">
 <li><p>Run the match. A matching problem like this one can have several solutions: the knobs that make
 the targets hold are not unique. Which solution is found depends on the starting point and on
-the method of the optimizer. From the strengths of the straight section, <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> finds the
+the method of the optimizer. From the strengths of the straight section,
+<code class="docutils literal notranslate"><span class="pre">optimize!</span></code> finds the
 solution of the Bmad version of this tutorial:</p></li>
 </ol>
 <div class="cell docutils container">
@@ -573,7 +600,7 @@ solution of the Bmad version of this tutorial:</p></li>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 11 iterations, 14 evaluations (3 with derivatives), 5.26 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 11 iterations, 14 evaluations (3 with derivatives), 3.91 s
  Target                        value             goal    met
  beta1[end] - beta1[qfss#1]    4.16147472e-9     == 0.0  yes
  alpha1[end] - alpha1[qfss#1]  -2.195252868e-10  == 0.0  yes
@@ -639,15 +666,18 @@ section?</p></li>
 <li><p><strong>Weights:</strong> Optimization success or failure can depend heavily on the relative weights of the
 targets. As an example of this, start again with the unoptimized quadrupoles, and this time give
 the first target the weight <code class="docutils literal notranslate"><span class="pre">1e5</span></code>, by writing it as
-<code class="docutils literal notranslate"><span class="pre">Target(tw_f.beta1[end]</span> <span class="pre">-</span> <span class="pre">tw_ssf.beta1[begin],</span> <span class="pre">0;</span> <span class="pre">weight=1e5)</span></code>. With this, how well does the
+<code class="docutils literal notranslate"><span class="pre">Target(tw_f.beta1[end]</span> <span class="pre">-</span> <span class="pre">tw_ssf.beta1[begin],</span> <span class="pre">0;</span> <span class="pre">weight=1e5)</span></code>.
+With this, how well does the
 optimization do?</p></li>
 <li><p><strong>Several solutions:</strong> Start again with the unoptimized quadrupoles, and run the match with
-the Levenberg-Marquardt method (<code class="docutils literal notranslate"><span class="pre">solver=:lm</span></code>). Check that the solution is different, and that
-it meets the targets. Compare the maximum beta functions in the matching section for both
-solutions, for example with <code class="docutils literal notranslate"><span class="pre">value(maximum(tw_f.beta1[&quot;qff2:qdf3&quot;]))</span></code>. Which would you choose?</p></li>
+the Levenberg-Marquardt method (<code class="docutils literal notranslate"><span class="pre">solver=LM()</span></code>). Check that the solution
+is different, and that it meets the targets. Compare the maximum beta functions in the matching
+section for both solutions, for example with
+<code class="docutils literal notranslate"><span class="pre">value(maximum(tw_f.beta1[&quot;qff2:qdf3&quot;]))</span></code>.
+Which would you choose?</p></li>
 </ol>
 <p>The solution of exercise 1 is in the lattice file of this chapter,
-<a class="reference external" href="https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/03-match-to-straight.jl"><code class="docutils literal notranslate"><span class="pre">lattices/03-match-to-straight.jl</span></code></a>.</p>
+<a class="reference external" href="https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/03-match-to-straight.jl"><code class="docutils literal notranslate"><span class="pre">lattices/03-match-to-straight.jl</span></code></a>.</p>
 </section>
 </section>
 
@@ -721,7 +751,8 @@ solutions, for example with <code class="docutils literal notranslate"><span cla
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=8a448e45"></script>
+</div><script>window.SCIBMAD_DOCS_LANGUAGE = 'julia';</script>
+    <script src="../_static/documentation_options.js?v=8a448e45"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
@@ -729,7 +760,8 @@ solutions, for example with <code class="docutils literal notranslate"><span cla
     <script src="../_static/copybutton.js?v=552d2a3d"></script>
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
-    <script src="../_static/topbar-github.js?v=c13617d6"></script>
+    <script src="../_static/language-switch.js?v=f13d272b"></script>
+    <script src="../_static/topbar-github.js?v=dd1f48a0"></script>
     <script src="../_static/sidebar-current.js?v=23c44312"></script>
     </body>
 </html>

@@ -14,7 +14,7 @@
     <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=0d90b94b" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=4fe4be39" />
     
     
 
@@ -205,12 +205,11 @@
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="installation.html">Installation</a><input aria-label="Toggle navigation of Installation" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#updating-scibmad">Updating SciBmad</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#adding-other-packages">Adding Other Packages</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#adding-gpu-support">Adding GPU Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#plotting">Plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#julia-and-python">Julia and Python</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -224,6 +223,22 @@
 <p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="ring-design/index.html">Ring Design Tutorial</a><input aria-label="Toggle navigation of Ring Design Tutorial" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/fodo.html">1. FODO Cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dispersion-suppressor.html">2. Dispersion Suppressor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/coordinates.html">4. Machine Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/ring.html">5. Constructing the Ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/interaction-region.html">6. Low-Beta Interaction Region Insertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tune-cell.html">7. Tune Cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/phase-space.html">8. Particle Phase Space Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/rf.html">9. RF Cavities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tracking.html">10. Introduction to Long Term Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/control.html">11. Deferred Expressions and Contexts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dynamic-aperture.html">12. Dynamic Aperture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/comparing.html">13. Comparing Lattices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/orbit-correction.html">14. Orbit Correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/spin.html">15. Spin Tracking with Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/answers.html">Answers to Selected Exercises</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ring-design/index.html#how-the-tutorial-works">How the tutorial works</a></li>
 </ul>
 </li>
@@ -369,7 +384,6 @@
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ad-examples.html">Automatic differentiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/orbit-response.html">Orbit response</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="examples/python/ags-spin-ramp.html">AGS spin ramp</a></li>
 </ul>
 </li>
 </ul>
@@ -420,6 +434,15 @@
 <li class="toctree-l2"><a class="reference internal" href="governance.html#ai-contribution-guidelines">AI Contribution Guidelines</a></li>
 </ul>
 </li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="developers.html">For Developers</a><input aria-label="Toggle navigation of For Developers" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#developers-python">Working on the Python Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
 </ul>
 
 </div>
@@ -440,12 +463,12 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/blob/main/docs/src/optimize-external.md?plain=true" title="View this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/blob/main/docs/src/optimize-external.md?plain=true" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
 </div><div class="edit-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/edit/main/docs/src/optimize-external.md" rel="edit" title="Edit this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/edit/main/docs/src/optimize-external.md" rel="edit" title="Edit this page">
     <svg><use href="#svg-pencil"></use></svg>
     <span class="visually-hidden">Edit this page</span>
   </a>
@@ -464,8 +487,9 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="optimize-external">
 <span id="using-other-optimizers"></span><h1>Using Other Optimizers<a class="headerlink" href="#optimize-external" title="Link to this heading">¶</a></h1>
-<p>For other methods than the solvers of <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> (see <a class="reference internal" href="optimize-setup.html#optimize-solvers"><span class="std std-ref">Solvers</span></a>), an
-optimization problem can be given to the optimization packages of Julia. The examples use the FODO
+<p>For other methods than the solvers of <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> (see
+<a class="reference internal" href="optimize-setup.html#optimize-solvers"><span class="std std-ref">Solvers</span></a>), an optimization problem can be given to the optimization packages of
+Julia. The examples use the FODO
 cell of <a class="reference internal" href="optimize.html"><span class="std std-doc">Matching and Optimization</span></a> and its lazy twiss:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -510,24 +534,26 @@ ask for. It and its functions are not exported: write them with <code class="doc
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">prob.x</span></code>, <code class="docutils literal notranslate"><span class="pre">prob.lower</span></code>, <code class="docutils literal notranslate"><span class="pre">prob.upper</span></code>: the current values and the bounds of the knobs</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">SciBmad.residuals(prob,</span> <span class="pre">x)</span></code>: the vector of the distances from the targets (each times its
-weight), at the knob values <code class="docutils literal notranslate"><span class="pre">x</span></code>, followed by the expressions of the sum of squares to minimize,
-if any</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">SciBmad.residuals_and_jacobian(prob,</span> <span class="pre">x)</span></code>: these and their exact derivatives with respect to the
-knobs</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">SciBmad.penalty(prob,</span> <span class="pre">x)</span></code>: one number, the sum of their squares. It is <code class="docutils literal notranslate"><span class="pre">Inf</span></code> where the lattice
+<li><p><code class="docutils literal notranslate"><span class="pre">SciBmad.residuals(prob,</span> <span class="pre">x)</span></code>: the vector of the distances from the
+targets (each times its weight), at the knob values <code class="docutils literal notranslate"><span class="pre">x</span></code>, followed by the expressions of the sum of
+squares to minimize, if any</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SciBmad.residuals_and_jacobian(prob,</span> <span class="pre">x)</span></code>: these and
+their exact derivatives with respect to the knobs</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SciBmad.penalty(prob,</span> <span class="pre">x)</span></code>: one number, the sum of their squares. It
+is <code class="docutils literal notranslate"><span class="pre">Inf</span></code> where the lattice
 has no solution, for example where it is unstable</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">value(prob,</span> <span class="pre">x)</span></code>: the values <code class="docutils literal notranslate"><span class="pre">f</span></code> of the quantities to minimize (one per entry of <code class="docutils literal notranslate"><span class="pre">minimize</span></code>), and
-for each target <code class="docutils literal notranslate"><span class="pre">g</span></code>, its weight times (its distance from its goal minus its tolerance). A target
-is met where <code class="docutils literal notranslate"><span class="pre">g</span> <span class="pre">&lt;=</span> <span class="pre">0</span></code>, the form that optimizers with constraints take. Where the lattice has no
-solution, <code class="docutils literal notranslate"><span class="pre">f</span></code> and <code class="docutils literal notranslate"><span class="pre">g</span></code> are <code class="docutils literal notranslate"><span class="pre">Inf</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">value(prob,</span> <span class="pre">X)</span></code>: the same for many settings of the knobs at once, one per row of the matrix
-<code class="docutils literal notranslate"><span class="pre">X</span></code>: <code class="docutils literal notranslate"><span class="pre">F[c,</span> <span class="pre">:]</span></code> and <code class="docutils literal notranslate"><span class="pre">G[c,</span> <span class="pre">:]</span></code> for the row <code class="docutils literal notranslate"><span class="pre">c</span></code> (see below)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">value(prob,</span> <span class="pre">x)</span></code>: the values <code class="docutils literal notranslate"><span class="pre">f</span></code> of the quantities to minimize (one per
+entry of <code class="docutils literal notranslate"><span class="pre">minimize</span></code>), and for each target <code class="docutils literal notranslate"><span class="pre">g</span></code>, its weight times (its distance from its goal minus
+its tolerance). A target is met where <code class="docutils literal notranslate"><span class="pre">g</span> <span class="pre">&lt;=</span> <span class="pre">0</span></code>, the form that optimizers with constraints take.
+Where the lattice has no solution, <code class="docutils literal notranslate"><span class="pre">f</span></code> and <code class="docutils literal notranslate"><span class="pre">g</span></code> are <code class="docutils literal notranslate"><span class="pre">Inf</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">value(prob,</span> <span class="pre">X)</span></code>: the same for many settings of the knobs at once, one
+per row of the matrix <code class="docutils literal notranslate"><span class="pre">X</span></code>: <code class="docutils literal notranslate"><span class="pre">F[c,</span> <span class="pre">:]</span></code> and <code class="docutils literal notranslate"><span class="pre">G[c,</span> <span class="pre">:]</span></code> for the row <code class="docutils literal notranslate"><span class="pre">c</span></code> (see below)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">setknobs!(prob,</span> <span class="pre">x)</span></code>: sets the knobs</p></li>
 </ul>
 <p>The residuals and the penalty need a problem that <code class="docutils literal notranslate"><span class="pre">GN</span></code> and <code class="docutils literal notranslate"><span class="pre">LM</span></code> can solve: targets, and at most
 one sum of squares to minimize. These functions set the knobs to <code class="docutils literal notranslate"><span class="pre">x</span></code>, so the lattice is
-left at the last <code class="docutils literal notranslate"><span class="pre">x</span></code> an optimizer tried. Finish with <code class="docutils literal notranslate"><span class="pre">setknobs!</span></code> at the solution, as below.</p>
+left at the last <code class="docutils literal notranslate"><span class="pre">x</span></code> an optimizer tried. Finish with <code class="docutils literal notranslate"><span class="pre">setknobs!</span></code> at the
+solution, as below.</p>
 <p>For example, with <code class="docutils literal notranslate"><span class="pre">NewtonRaphson</span></code> of
 <a class="reference external" href="https://docs.sciml.ai/NonlinearSolve/stable/"><code class="docutils literal notranslate"><span class="pre">NonlinearSolve</span></code></a>:</p>
 <div class="cell docutils container">
@@ -580,11 +606,12 @@ df:
 <span class="n">setknobs!</span><span class="p">(</span><span class="n">prob</span><span class="p">,</span><span class="w"> </span><span class="n">Metaheuristics</span><span class="o">.</span><span class="n">minimizer</span><span class="p">(</span><span class="n">res</span><span class="p">))</span>
 </pre></div>
 </div>
-<p>Such a global search can be finished with <code class="docutils literal notranslate"><span class="pre">optimize!(prob)</span></code>, which then starts from its result.</p>
-<p><code class="docutils literal notranslate"><span class="pre">value(prob,</span> <span class="pre">X)</span></code> computes the sources that can compute many settings of the knobs together only
-once, for example a lazy dynamic aperture whose knobs are all variables of the context of its
-beamline (see <a class="reference internal" href="optimize-dynamic-aperture.html"><span class="std std-doc">Dynamic Aperture Optimization</span></a>). Metaheuristics
-computes a population in this form with <code class="docutils literal notranslate"><span class="pre">parallel_evaluation</span> <span class="pre">=</span> <span class="pre">true</span></code>, here for its
+<p>Such a global search can be finished with <code class="docutils literal notranslate"><span class="pre">optimize!(prob)</span></code>, which then
+starts from its result.</p>
+<p><code class="docutils literal notranslate"><span class="pre">value(prob,</span> <span class="pre">X)</span></code> computes the sources that can compute many settings of
+the knobs together only once, for example a lazy dynamic aperture whose knobs are all variables of
+the context of its beamline (see <a class="reference internal" href="optimize-dynamic-aperture.html"><span class="std std-doc">Dynamic Aperture Optimization</span></a>).</p>
+<p>Metaheuristics computes a population in this form with <code class="docutils literal notranslate"><span class="pre">parallel_evaluation</span> <span class="pre">=</span> <span class="pre">true</span></code>, here for its
 multi-objective NSGA-II, with the areas of a dynamic aperture at two δ as the objectives:</p>
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">lda</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lazy_dynamic_aperture</span><span class="p">(</span><span class="n">fodo</span><span class="p">;</span><span class="w"> </span><span class="n">n_turns</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="n">emit_1</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span><span class="w"> </span><span class="n">emit_2</span><span class="o">=</span><span class="mf">1e-10</span><span class="p">,</span><span class="w"> </span><span class="n">n_r</span><span class="o">=</span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="n">n_theta</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
 <span class="w">                            </span><span class="n">max_sig_x</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span><span class="w"> </span><span class="n">max_sig_y</span><span class="o">=</span><span class="mi">3000</span><span class="p">,</span><span class="w"> </span><span class="n">deltas</span><span class="o">=</span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.01</span><span class="p">])</span>
@@ -604,22 +631,24 @@ multi-objective NSGA-II, with the areas of a dynamic aperture at two δ as the o
 target written with <code class="docutils literal notranslate"><span class="pre">==</span></code> is in <code class="docutils literal notranslate"><span class="pre">G</span></code>, met within its tolerance. NSGA-II computes <code class="docutils literal notranslate"><span class="pre">2N</span></code> new candidates
 per generation, and Metaheuristics stops when it has computed <code class="docutils literal notranslate"><span class="pre">f_calls_limit</span></code> candidates, before
 <code class="docutils literal notranslate"><span class="pre">iterations</span></code> unless that is <code class="docutils literal notranslate"><span class="pre">Inf</span></code>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">CMAES</span></code> of <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> takes the same problems. Some of what it does is its own: it moves candidates
-onto targets that are linear in the knobs, starts with cheaper settings of the sources (<code class="docutils literal notranslate"><span class="pre">fidelity</span></code>),
-and continues from an earlier result. For another optimizer, linear targets are ordinary
-constraints, and <code class="docutils literal notranslate"><span class="pre">value(prob,</span> <span class="pre">X)</span></code> computes the sources with their own settings (or with those given
-as its keyword argument <code class="docutils literal notranslate"><span class="pre">fidelity</span></code>). Periodic knobs are wrapped by <code class="docutils literal notranslate"><span class="pre">value</span></code> itself, so any value
-within their bounds is valid.</p>
+<p><code class="docutils literal notranslate"><span class="pre">CMAES</span></code> of <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> takes the same problems. Some of what it does is its
+own: it moves candidates onto targets that are linear in the knobs, starts with cheaper settings of
+the sources (<code class="docutils literal notranslate"><span class="pre">fidelity</span></code>), and continues from an earlier result. For another optimizer, linear
+targets are ordinary constraints, and <code class="docutils literal notranslate"><span class="pre">value(prob,</span> <span class="pre">X)</span></code> computes the
+sources with their own settings (or with those given as its keyword argument <code class="docutils literal notranslate"><span class="pre">fidelity</span></code>). Periodic
+knobs are wrapped by <code class="docutils literal notranslate"><span class="pre">value</span></code> itself, so any value within their bounds is valid.</p>
 <section id="how-it-works">
 <h2>How It Works<a class="headerlink" href="#how-it-works" title="Link to this heading">¶</a></h2>
 <p>The knobs are made parameters of the truncated power series that <code class="docutils literal notranslate"><span class="pre">twiss</span></code> computes with (see
 <a class="reference internal" href="parametric-nf.html"><span class="std std-doc">Parametric Normal Form</span></a>), with the truncation orders that the quantities and
 their derivatives need. One <code class="docutils literal notranslate"><span class="pre">twiss</span></code> calculation per lazy twiss then gives the values and all
 derivatives, and the lattice is restored afterwards. While this runs, the lattice holds these
-parameters, so <code class="docutils literal notranslate"><span class="pre">optimize!</span></code>, <code class="docutils literal notranslate"><span class="pre">value</span></code> and <code class="docutils literal notranslate"><span class="pre">value_and_jacobian</span></code> must not be used from several threads
+parameters, so <code class="docutils literal notranslate"><span class="pre">optimize!</span></code>, <code class="docutils literal notranslate"><span class="pre">value</span></code> and <code class="docutils literal notranslate"><span class="pre">value_and_jacobian</span></code>, <code class="docutils literal notranslate"><span class="pre">sb.value</span></code> and
+<code class="docutils literal notranslate"><span class="pre">sb.value_and_jacobian</span></code> must not be used from several threads
 at once on the same lattice.</p>
 <p>Making a parameter a knob sets it, as <code class="docutils literal notranslate"><span class="pre">qf.Kn1</span> <span class="pre">=</span> <span class="pre">0.38</span></code> does. If the parameter was set to a deferred
-expression, that dependence is then broken, also by <code class="docutils literal notranslate"><span class="pre">value</span></code> and <code class="docutils literal notranslate"><span class="pre">value_and_jacobian</span></code>. To keep it,
+expression, that dependence is then broken, also by <code class="docutils literal notranslate"><span class="pre">value</span></code> and
+<code class="docutils literal notranslate"><span class="pre">value_and_jacobian</span></code>. To keep it,
 vary the variable the expression depends on. Deferred expressions and contexts that knobs act
 through must not be restricted to a number type such as <code class="docutils literal notranslate"><span class="pre">DefExpr{Float64}</span></code> or
 <code class="docutils literal notranslate"><span class="pre">Context{Float64}</span></code>.</p>
@@ -750,13 +779,15 @@ times each expression of <code class="docutils literal notranslate"><span class=
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=8a448e45"></script>
+</div><script>window.SCIBMAD_DOCS_LANGUAGE = 'julia';</script>
+    <script src="_static/documentation_options.js?v=8a448e45"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="_static/copybutton.js?v=552d2a3d"></script>
-    <script src="_static/topbar-github.js?v=c13617d6"></script>
+    <script src="_static/language-switch.js?v=f13d272b"></script>
+    <script src="_static/topbar-github.js?v=dd1f48a0"></script>
     <script src="_static/sidebar-current.js?v=23c44312"></script>
     </body>
 </html>

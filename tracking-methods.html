@@ -14,7 +14,7 @@
     <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=0d90b94b" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=4fe4be39" />
     
     
 
@@ -205,12 +205,11 @@
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="installation.html">Installation</a><input aria-label="Toggle navigation of Installation" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#updating-scibmad">Updating SciBmad</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#adding-other-packages">Adding Other Packages</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#adding-gpu-support">Adding GPU Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#plotting">Plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#julia-and-python">Julia and Python</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -224,6 +223,22 @@
 <p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="ring-design/index.html">Ring Design Tutorial</a><input aria-label="Toggle navigation of Ring Design Tutorial" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/fodo.html">1. FODO Cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dispersion-suppressor.html">2. Dispersion Suppressor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/coordinates.html">4. Machine Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/ring.html">5. Constructing the Ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/interaction-region.html">6. Low-Beta Interaction Region Insertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tune-cell.html">7. Tune Cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/phase-space.html">8. Particle Phase Space Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/rf.html">9. RF Cavities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tracking.html">10. Introduction to Long Term Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/control.html">11. Deferred Expressions and Contexts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dynamic-aperture.html">12. Dynamic Aperture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/comparing.html">13. Comparing Lattices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/orbit-correction.html">14. Orbit Correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/spin.html">15. Spin Tracking with Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/answers.html">Answers to Selected Exercises</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ring-design/index.html#how-the-tutorial-works">How the tutorial works</a></li>
 </ul>
 </li>
@@ -369,7 +384,6 @@
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ad-examples.html">Automatic differentiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/orbit-response.html">Orbit response</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="examples/python/ags-spin-ramp.html">AGS spin ramp</a></li>
 </ul>
 </li>
 </ul>
@@ -420,6 +434,15 @@
 <li class="toctree-l2"><a class="reference internal" href="governance.html#ai-contribution-guidelines">AI Contribution Guidelines</a></li>
 </ul>
 </li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="developers.html">For Developers</a><input aria-label="Toggle navigation of For Developers" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#developers-python">Working on the Python Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
 </ul>
 
 </div>
@@ -440,12 +463,12 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/blob/main/docs/src/tracking-methods.md?plain=true" title="View this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/blob/main/docs/src/tracking-methods.md?plain=true" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
 </div><div class="edit-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/edit/main/docs/src/tracking-methods.md" rel="edit" title="Edit this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/edit/main/docs/src/tracking-methods.md" rel="edit" title="Edit this page">
     <svg><use href="#svg-pencil"></use></svg>
     <span class="visually-hidden">Edit this page</span>
   </a>
@@ -514,9 +537,9 @@ method to use instead. For example, <code class="docutils literal notranslate"><
   <span class="p">[</span><span class="mi">8</span><span class="p">]</span> <span class="n">prepare</span>
     <span class="o">@</span> <span class="o">~/.</span><span class="n">julia</span><span class="o">/</span><span class="n">packages</span><span class="o">/</span><span class="n">BeamTracking</span><span class="o">/</span><span class="n">nZtDK</span><span class="o">/</span><span class="n">ext</span><span class="o">/</span><span class="n">BeamTrackingBeamlinesExt</span><span class="o">/</span><span class="n">prepared_bl</span><span class="o">.</span><span class="n">jl</span><span class="p">:</span><span class="mi">166</span> <span class="p">[</span><span class="n">inlined</span><span class="p">]</span>
   <span class="p">[</span><span class="mi">9</span><span class="p">]</span> <span class="n">_track</span><span class="p">(</span><span class="n">bl</span><span class="p">::</span><span class="n">Beamline</span><span class="p">,</span> <span class="n">bunch</span><span class="p">::</span><span class="n">Bunch</span><span class="p">{</span><span class="err">…</span><span class="p">},</span> <span class="n">config</span><span class="p">::</span><span class="n">TrackConfig</span><span class="p">,</span> <span class="n">groupsize</span><span class="p">::</span><span class="n">Nothing</span><span class="p">,</span> <span class="n">step_start</span><span class="p">::</span><span class="n">Int64</span><span class="p">,</span> <span class="n">locations</span><span class="p">::</span><span class="n">Tuple</span><span class="p">{</span><span class="err">…</span><span class="p">},</span> <span class="n">loc_steps</span><span class="p">::</span><span class="n">Vector</span><span class="p">{</span><span class="err">…</span><span class="p">},</span> <span class="n">n_steps_turn</span><span class="p">::</span><span class="n">Int64</span><span class="p">,</span> <span class="p">::</span><span class="n">Val</span><span class="p">{</span><span class="err">…</span><span class="p">},</span> <span class="n">_start</span><span class="p">::</span><span class="n">Int64</span><span class="p">)</span>
-    <span class="o">@</span> <span class="n">SciBmad</span> <span class="o">~/</span><span class="n">work</span><span class="o">/</span><span class="n">SciBmad</span><span class="o">.</span><span class="n">jl</span><span class="o">/</span><span class="n">SciBmad</span><span class="o">.</span><span class="n">jl</span><span class="o">/</span><span class="n">src</span><span class="o">/</span><span class="n">track</span><span class="o">.</span><span class="n">jl</span><span class="p">:</span><span class="mi">526</span>
+    <span class="o">@</span> <span class="n">SciBmad</span> <span class="o">~/</span><span class="n">work</span><span class="o">/</span><span class="n">SciBmad</span><span class="o">/</span><span class="n">SciBmad</span><span class="o">/</span><span class="n">julia</span><span class="o">/</span><span class="n">src</span><span class="o">/</span><span class="n">track</span><span class="o">.</span><span class="n">jl</span><span class="p">:</span><span class="mi">532</span>
  <span class="p">[</span><span class="mi">10</span><span class="p">]</span> <span class="n">track</span><span class="p">(</span><span class="n">bl</span><span class="p">::</span><span class="n">Beamline</span><span class="p">;</span> <span class="n">v0</span><span class="p">::</span><span class="n">Matrix</span><span class="p">{</span><span class="err">…</span><span class="p">},</span> <span class="n">spin</span><span class="p">::</span><span class="n">Bool</span><span class="p">,</span> <span class="n">q0</span><span class="p">::</span><span class="n">Nothing</span><span class="p">,</span> <span class="n">weight</span><span class="p">::</span><span class="n">Nothing</span><span class="p">,</span> <span class="n">callbacks</span><span class="p">::</span><span class="n">Tuple</span><span class="p">{},</span> <span class="n">species</span><span class="p">::</span><span class="n">Species</span><span class="p">,</span> <span class="n">bunch</span><span class="p">::</span><span class="n">Bunch</span><span class="p">{</span><span class="err">…</span><span class="p">},</span> <span class="n">start</span><span class="p">::</span><span class="n">Int64</span><span class="p">,</span> <span class="n">at</span><span class="p">::</span><span class="n">Nothing</span><span class="p">,</span> <span class="n">config</span><span class="p">::</span><span class="n">TrackConfig</span><span class="p">,</span> <span class="n">n_turns</span><span class="p">::</span><span class="n">Int64</span><span class="p">,</span> <span class="n">save_every_n_turns</span><span class="p">::</span><span class="n">Int64</span><span class="p">,</span> <span class="n">in_body_coordinates</span><span class="p">::</span><span class="n">Bool</span><span class="p">,</span> <span class="n">save_reference</span><span class="p">::</span><span class="n">Bool</span><span class="p">,</span> <span class="n">scalar_params</span><span class="p">::</span><span class="n">Bool</span><span class="p">,</span> <span class="n">rf_on</span><span class="p">::</span><span class="n">Bool</span><span class="p">,</span> <span class="n">ramp_particle_energy_without_rf</span><span class="p">::</span><span class="n">Bool</span><span class="p">,</span> <span class="n">ramp_update_each_particle</span><span class="p">::</span><span class="n">Bool</span><span class="p">,</span> <span class="n">batch_start</span><span class="p">::</span><span class="n">Int64</span><span class="p">,</span> <span class="n">verbose</span><span class="p">::</span><span class="n">Bool</span><span class="p">,</span> <span class="n">groupsize</span><span class="p">::</span><span class="n">Int64</span><span class="p">,</span> <span class="n">use_cpu_multithreading</span><span class="p">::</span><span class="n">Bool</span><span class="p">,</span> <span class="n">use_KA</span><span class="p">::</span><span class="n">Bool</span><span class="p">,</span> <span class="n">use_explicit_SIMD</span><span class="p">::</span><span class="n">Bool</span><span class="p">)</span>
-    <span class="o">@</span> <span class="n">SciBmad</span> <span class="o">~/</span><span class="n">work</span><span class="o">/</span><span class="n">SciBmad</span><span class="o">.</span><span class="n">jl</span><span class="o">/</span><span class="n">SciBmad</span><span class="o">.</span><span class="n">jl</span><span class="o">/</span><span class="n">src</span><span class="o">/</span><span class="n">track</span><span class="o">.</span><span class="n">jl</span><span class="p">:</span><span class="mi">478</span>
+    <span class="o">@</span> <span class="n">SciBmad</span> <span class="o">~/</span><span class="n">work</span><span class="o">/</span><span class="n">SciBmad</span><span class="o">/</span><span class="n">SciBmad</span><span class="o">/</span><span class="n">julia</span><span class="o">/</span><span class="n">src</span><span class="o">/</span><span class="n">track</span><span class="o">.</span><span class="n">jl</span><span class="p">:</span><span class="mi">484</span>
  <span class="p">[</span><span class="mi">11</span><span class="p">]</span> <span class="n">top</span><span class="o">-</span><span class="n">level</span> <span class="n">scope</span>
     <span class="o">@</span> <span class="n">In</span><span class="p">[</span><span class="mi">3</span><span class="p">]:</span><span class="mi">3</span>
  <span class="p">[</span><span class="mi">12</span><span class="p">]</span> <span class="nb">eval</span><span class="p">(</span><span class="n">m</span><span class="p">::</span><span class="n">Module</span><span class="p">,</span> <span class="n">e</span><span class="p">::</span><span class="n">Any</span><span class="p">)</span>
@@ -770,13 +793,15 @@ support spin tracking at the moment.</p>
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=8a448e45"></script>
+</div><script>window.SCIBMAD_DOCS_LANGUAGE = 'julia';</script>
+    <script src="_static/documentation_options.js?v=8a448e45"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="_static/copybutton.js?v=552d2a3d"></script>
-    <script src="_static/topbar-github.js?v=c13617d6"></script>
+    <script src="_static/language-switch.js?v=f13d272b"></script>
+    <script src="_static/topbar-github.js?v=dd1f48a0"></script>
     <script src="_static/sidebar-current.js?v=23c44312"></script>
     </body>
 </html>

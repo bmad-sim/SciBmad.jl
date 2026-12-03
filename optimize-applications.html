@@ -14,7 +14,7 @@
     <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=0d90b94b" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=4fe4be39" />
     
     
 
@@ -205,12 +205,11 @@
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="installation.html">Installation</a><input aria-label="Toggle navigation of Installation" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#updating-scibmad">Updating SciBmad</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#adding-other-packages">Adding Other Packages</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#adding-gpu-support">Adding GPU Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#plotting">Plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#julia-and-python">Julia and Python</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -224,6 +223,22 @@
 <p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="ring-design/index.html">Ring Design Tutorial</a><input aria-label="Toggle navigation of Ring Design Tutorial" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/fodo.html">1. FODO Cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dispersion-suppressor.html">2. Dispersion Suppressor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/coordinates.html">4. Machine Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/ring.html">5. Constructing the Ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/interaction-region.html">6. Low-Beta Interaction Region Insertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tune-cell.html">7. Tune Cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/phase-space.html">8. Particle Phase Space Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/rf.html">9. RF Cavities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/tracking.html">10. Introduction to Long Term Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/control.html">11. Deferred Expressions and Contexts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/dynamic-aperture.html">12. Dynamic Aperture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/comparing.html">13. Comparing Lattices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/orbit-correction.html">14. Orbit Correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/spin.html">15. Spin Tracking with Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring-design/answers.html">Answers to Selected Exercises</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ring-design/index.html#how-the-tutorial-works">How the tutorial works</a></li>
 </ul>
 </li>
@@ -369,7 +384,6 @@
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ad-examples.html">Automatic differentiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/orbit-response.html">Orbit response</a></li>
 <li class="toctree-l2"><a class="reference internal" href="examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="examples/python/ags-spin-ramp.html">AGS spin ramp</a></li>
 </ul>
 </li>
 </ul>
@@ -420,6 +434,15 @@
 <li class="toctree-l2"><a class="reference internal" href="governance.html#ai-contribution-guidelines">AI Contribution Guidelines</a></li>
 </ul>
 </li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="developers.html">For Developers</a><input aria-label="Toggle navigation of For Developers" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#developers-python">Working on the Python Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
 </ul>
 
 </div>
@@ -440,12 +463,12 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/blob/main/docs/src/optimize-applications.md?plain=true" title="View this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/blob/main/docs/src/optimize-applications.md?plain=true" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
 </div><div class="edit-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/edit/main/docs/src/optimize-applications.md" rel="edit" title="Edit this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/edit/main/docs/src/optimize-applications.md" rel="edit" title="Edit this page">
     <svg><use href="#svg-pencil"></use></svg>
     <span class="visually-hidden">Edit this page</span>
   </a>
@@ -464,11 +487,13 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="optimize-applications">
 <span id="orbit-correction-loco-and-open-lines"></span><h1>Orbit Correction, LOCO and Open Lines<a class="headerlink" href="#optimize-applications" title="Link to this heading">¶</a></h1>
-<p>This page shows <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> at work on orbit correction, on fitting a measured orbit response
-matrix (as in LOCO), and on lines that are not periodic.</p>
+<p>This page shows <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> at work on orbit correction, on fitting a measured
+orbit response matrix (as in LOCO), and on lines that are not periodic.</p>
 <section id="optimize-orbit">
 <span id="orbit-correction"></span><h2>Orbit Correction<a class="headerlink" href="#optimize-orbit" title="Link to this heading">¶</a></h2>
-<p>The closed orbit is a column of <code class="docutils literal notranslate"><span class="pre">twiss</span></code> like any other (<code class="docutils literal notranslate"><span class="pre">tw.x[bpm]</span></code>, <code class="docutils literal notranslate"><span class="pre">tw.y[bpm]</span></code>, …), so <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> can do orbit correction too. Here is a ring of ten cells, each with a misaligned quadrupole, a
+<p>The closed orbit is a column of <code class="docutils literal notranslate"><span class="pre">twiss</span></code> like any other (<code class="docutils literal notranslate"><span class="pre">tw.x[bpm]</span></code>, <code class="docutils literal notranslate"><span class="pre">tw.y[bpm]</span></code>, …), so
+<code class="docutils literal notranslate"><span class="pre">optimize!</span></code> can do orbit correction too. Here is a ring of ten cells, each with
+a misaligned quadrupole, a
 horizontal corrector and a BPM. The strengths of all correctors come from one vector variable of
 the context, <code class="docutils literal notranslate"><span class="pre">kicks</span></code> (and gradient errors of the quadrupoles from another, <code class="docutils literal notranslate"><span class="pre">dk</span></code>, used below):</p>
 <div class="cell docutils container">
@@ -504,8 +529,8 @@ the context, <code class="docutils literal notranslate"><span class="pre">kicks<
 </div>
 </div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">minimize</span> <span class="pre">=</span> <span class="pre">sum(abs2,</span> <span class="pre">orbit)</span></code> makes the orbit at the BPMs as small as possible (in the
-least-squares sense), varying every corrector:</p>
+<p><code class="docutils literal notranslate"><span class="pre">minimize</span> <span class="pre">=</span> <span class="pre">sum(abs2,</span> <span class="pre">orbit)</span></code> makes the orbit at the BPMs
+as small as possible (in the least-squares sense), varying every corrector:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">optimize!</span><span class="p">(</span><span class="n">vary</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nd">@knob</span><span class="p">(</span><span class="n">ring</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">kicks</span><span class="p">)],</span><span class="w"> </span><span class="n">minimize</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sum</span><span class="p">(</span><span class="n">abs2</span><span class="p">,</span><span class="w"> </span><span class="n">orbit</span><span class="p">))</span>
@@ -599,11 +624,12 @@ ks = 1.0: Jacobians 2, evaluations 18
 </div>
 </div>
 </div>
-<p>Each <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> of the same problem starts from the last Jacobian computed for it. The orbit
-changes little from one step to the next, and so does its Jacobian, so most steps need no new
-one. A match normally ends with a newly computed Jacobian, so that its result is a minimum. With
-<code class="docutils literal notranslate"><span class="pre">GN(final_jacobian</span> <span class="pre">=</span> <span class="pre">false)</span></code> the kept Jacobian may end it, and the result is the minimum
-according to that Jacobian. Matching once more with a new Jacobian shows how close that was:</p>
+<p>Each <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> of the same problem starts from the last Jacobian computed for
+it. The orbit changes little from one step to the next, and so does its Jacobian, so most steps need
+no new one. A match normally ends with a newly computed Jacobian, so that its result is a minimum.
+With <code class="docutils literal notranslate"><span class="pre">GN(final_jacobian</span> <span class="pre">=</span> <span class="pre">false)</span></code> the kept Jacobian may end it,
+and the result is the minimum according to that Jacobian. Matching once more with a new Jacobian
+shows how close that was:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">x_kept</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span><span class="p">(</span><span class="n">sorbit</span><span class="p">)</span>
@@ -620,8 +646,8 @@ according to that Jacobian. Matching once more with a new Jacobian shows how clo
 </div>
 </div>
 <p>The orbit response matrix, the change of the orbit at each BPM per kick of each corrector, is a
-matrix of derivatives (<code class="docutils literal notranslate"><span class="pre">deriv</span></code>, see <a class="reference internal" href="optimize.html#optimize-derivatives"><span class="std std-ref">Values and Derivatives</span></a>), here with
-respect to the entries of <code class="docutils literal notranslate"><span class="pre">kicks</span></code>:</p>
+matrix of derivatives (<code class="docutils literal notranslate"><span class="pre">deriv</span></code>, see <a class="reference internal" href="optimize.html#optimize-derivatives"><span class="std std-ref">Values and
+Derivatives</span></a>), here with respect to the entries of <code class="docutils literal notranslate"><span class="pre">kicks</span></code>:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">R</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="n">deriv</span><span class="p">(</span><span class="n">twr</span><span class="o">.</span><span class="n">x</span><span class="p">[</span><span class="n">bpm</span><span class="p">],</span><span class="w"> </span><span class="n">Knob</span><span class="p">(</span><span class="n">ring</span><span class="o">.</span><span class="n">context</span><span class="p">,</span><span class="w"> </span><span class="ss">:kicks</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">))</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">bpm</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">bpms</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="mi">1</span><span class="o">:</span><span class="n">ncell</span><span class="p">]</span>
@@ -720,7 +746,7 @@ matched to 0.25, and is matched to a waist with beta functions of 10 m at its en
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 9 iterations, 12 evaluations (3 with derivatives), 8.39 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 9 iterations, 12 evaluations (3 with derivatives), 6.45 s
  Target       value             goal     met
  beta1[end]   10.0              == 10.0  yes
  beta2[end]   10.0              == 10.0  yes
@@ -737,10 +763,12 @@ matched to 0.25, and is matched to a waist with beta functions of 10 m at its en
 </div>
 <p>Because the start of the line is taken from the cell each time, quadrupoles of the cell could be
 varied in the same match. A whole ring can be built this way piece by piece: match the arc cell,
-then a dispersion suppressor that follows it (<code class="docutils literal notranslate"><span class="pre">tl.dx[end]</span> <span class="pre">==</span> <span class="pre">0,</span> <span class="pre">tl.dpx[end]</span> <span class="pre">==</span> <span class="pre">0</span></code>), then the
+then a dispersion suppressor that follows it
+(<code class="docutils literal notranslate"><span class="pre">tl.dx[end]</span> <span class="pre">==</span> <span class="pre">0,</span> <span class="pre">tl.dpx[end]</span> <span class="pre">==</span> <span class="pre">0</span></code>), then the
 straight section that follows the suppressor, and finally the tunes and chromaticities of the
 complete ring.</p>
-<p>The Twiss parameters at the start can be knobs too: give <code class="docutils literal notranslate"><span class="pre">initial</span></code> as a <code class="docutils literal notranslate"><span class="pre">Context</span></code>, and vary its
+<p>The Twiss parameters at the start can be knobs too: give <code class="docutils literal notranslate"><span class="pre">initial</span></code> as a
+<code class="docutils literal notranslate"><span class="pre">Context</span></code>, and vary its
 variables. Here, with the quadrupoles as matched above, they are matched so that the line ends in
 a waist with beta functions of 5 m:</p>
 <div class="cell docutils container">
@@ -755,7 +783,7 @@ a waist with beta functions of 5 m:</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 13 iterations, 19 evaluations (5 with derivatives), 0.926 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 13 iterations, 19 evaluations (5 with derivatives), 0.727 s
  Target       value             goal    met
  beta1[end]   5.000000002       == 5.0  yes
  beta2[end]   5.0               == 5.0  yes
@@ -842,13 +870,15 @@ a waist with beta functions of 5 m:</p>
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=8a448e45"></script>
+</div><script>window.SCIBMAD_DOCS_LANGUAGE = 'julia';</script>
+    <script src="_static/documentation_options.js?v=8a448e45"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="_static/copybutton.js?v=552d2a3d"></script>
-    <script src="_static/topbar-github.js?v=c13617d6"></script>
+    <script src="_static/language-switch.js?v=f13d272b"></script>
+    <script src="_static/topbar-github.js?v=dd1f48a0"></script>
     <script src="_static/sidebar-current.js?v=23c44312"></script>
     </body>
 </html>

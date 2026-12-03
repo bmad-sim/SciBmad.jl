@@ -14,7 +14,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=0d90b94b" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=4fe4be39" />
     
     
 
@@ -205,12 +205,11 @@
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../installation.html">Installation</a><input aria-label="Toggle navigation of Installation" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../installation.html#updating-scibmad">Updating SciBmad</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#adding-other-packages">Adding Other Packages</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#adding-gpu-support">Adding GPU Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#plotting">Plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../installation.html#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../installation.html#julia-and-python">Julia and Python</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -224,7 +223,23 @@
 <p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
 <ul class="current">
 <li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">Ring Design Tutorial</a><input aria-label="Toggle navigation of Ring Design Tutorial" checked="" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
-<li class="toctree-l2 current current-page"><a class="reference internal" href="index.html#how-the-tutorial-works">How the tutorial works</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">1. FODO Cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispersion-suppressor.html">2. Dispersion Suppressor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html">4. Machine Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring.html">5. Constructing the Ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interaction-region.html">6. Low-Beta Interaction Region Insertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tune-cell.html">7. Tune Cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="phase-space.html">8. Particle Phase Space Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rf.html">9. RF Cavities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tracking.html">10. Introduction to Long Term Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="control.html">11. Deferred Expressions and Contexts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic-aperture.html">12. Dynamic Aperture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="comparing.html">13. Comparing Lattices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="orbit-correction.html">14. Orbit Correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spin.html">15. Spin Tracking with Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="answers.html">Answers to Selected Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#how-the-tutorial-works">How the tutorial works</a></li>
 </ul>
 </li>
 </ul>
@@ -369,7 +384,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/ad-examples.html">Automatic differentiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/orbit-response.html">Orbit response</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../examples/python/ags-spin-ramp.html">AGS spin ramp</a></li>
 </ul>
 </li>
 </ul>
@@ -420,6 +434,15 @@
 <li class="toctree-l2"><a class="reference internal" href="../governance.html#ai-contribution-guidelines">AI Contribution Guidelines</a></li>
 </ul>
 </li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developers.html">For Developers</a><input aria-label="Toggle navigation of For Developers" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#developers-python">Working on the Python Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
 </ul>
 
 </div>
@@ -440,12 +463,12 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/blob/main/docs/src/ring-design/fodo.md?plain=true" title="View this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/blob/main/docs/src/ring-design/fodo.md?plain=true" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
 </div><div class="edit-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/edit/main/docs/src/ring-design/fodo.md" rel="edit" title="Edit this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/edit/main/docs/src/ring-design/fodo.md" rel="edit" title="Edit this page">
     <svg><use href="#svg-pencil"></use></svg>
     <span class="visually-hidden">Edit this page</span>
   </a>
@@ -570,8 +593,10 @@ quadrupole strength <span class="math notranslate nohighlight">\(K_1\)</span>, i
 </div>
 </div>
 </div>
-<p>The <code class="docutils literal notranslate"><span class="pre">&#64;elements</span></code> block names each element after its variable (<code class="docutils literal notranslate"><span class="pre">qf.name</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;qf&quot;</span></code>). <code class="docutils literal notranslate"><span class="pre">fodoaf</span></code> is a
-plain Julia vector of the elements in the order of the cell, and the <code class="docutils literal notranslate"><span class="pre">Beamline</span></code> <code class="docutils literal notranslate"><span class="pre">cell_af</span></code> places
+<p>The <code class="docutils literal notranslate"><span class="pre">&#64;elements</span></code> block names each element after its variable (<code class="docutils literal notranslate"><span class="pre">qf.name</span></code>
+is <code class="docutils literal notranslate"><span class="pre">&quot;qf&quot;</span></code>). <code class="docutils literal notranslate"><span class="pre">fodoaf</span></code> is a
+plain Julia vector of the elements in the order of the cell, and the
+<code class="docutils literal notranslate"><span class="pre">Beamline</span></code> <code class="docutils literal notranslate"><span class="pre">cell_af</span></code> places
 them along a reference trajectory for an electron with the reference momentum <code class="docutils literal notranslate"><span class="pre">pc_ref</span></code>. A
 <code class="docutils literal notranslate"><span class="pre">Beamline</span></code> is what SciBmad analyzes and tracks through. The same element can be placed in many
 beamlines and many times in one: changing a parameter of <code class="docutils literal notranslate"><span class="pre">qf</span></code> changes it everywhere it is placed.
@@ -619,7 +644,8 @@ compaction. The table has one row per location: here the beginning of every elem
 is integrated in one step) and the end of the cell. The columns are the position <code class="docutils literal notranslate"><span class="pre">s</span></code>, the beta
 functions, the phase advances <code class="docutils literal notranslate"><span class="pre">phi1</span></code> and <code class="docutils literal notranslate"><span class="pre">phi2</span></code> (in units of 2π), the dispersion <code class="docutils literal notranslate"><span class="pre">dx</span></code>, and so on.</p>
 <p>The columns are read at a location, which can be given by an element (placed once) or by its
-index in the beamline. <code class="docutils literal notranslate"><span class="pre">end</span></code> is the end of the beamline. For example, at the end of the cell:</p>
+index in the beamline. <code class="docutils literal notranslate"><span class="pre">end</span></code> is the end of the
+beamline. For example, at the end of the cell:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">tw</span><span class="o">.</span><span class="n">beta1</span><span class="p">[</span><span class="k">end</span><span class="p">],</span><span class="w"> </span><span class="n">tw</span><span class="o">.</span><span class="n">alpha1</span><span class="p">[</span><span class="k">end</span><span class="p">],</span><span class="w"> </span><span class="n">tw</span><span class="o">.</span><span class="n">dx</span><span class="p">[</span><span class="k">end</span><span class="p">],</span><span class="w"> </span><span class="n">tw</span><span class="o">.</span><span class="n">phi1</span><span class="p">[</span><span class="k">end</span><span class="p">]</span>
@@ -659,7 +685,8 @@ selected:</p>
 <div class="cell_output docutils container">
 <div class="output text_html"><div><div style = "float: left;"><span>9×6 DataFrame</span></div><div style = "clear: both;"></div></div><div class = "data-frame" style = "overflow-x: scroll;"><table class = "data-frame" style = "margin-bottom: 6px;"><thead><tr class = "columnLabelRow"><th class = "stubheadLabel" style = "font-weight: bold; text-align: right;">Row</th><th style = "text-align: left;">name</th><th style = "text-align: left;">s</th><th style = "text-align: left;">beta1</th><th style = "text-align: left;">alpha1</th><th style = "text-align: left;">phi1</th><th style = "text-align: left;">dx</th></tr><tr class = "columnLabelRow"><th class = "stubheadLabel" style = "font-weight: bold; text-align: right;"></th><th title = "String" style = "text-align: left;">String</th><th title = "Float64" style = "text-align: left;">Float64</th><th title = "Float64" style = "text-align: left;">Float64</th><th title = "Float64" style = "text-align: left;">Float64</th><th title = "Float64" style = "text-align: left;">Float64</th><th title = "Float64" style = "text-align: left;">Float64</th></tr></thead><tbody><tr class = "dataRow"><td class = "rowLabel" style = "font-weight: bold; text-align: right;">1</td><td style = "text-align: left;">qf</td><td style = "text-align: right;">0.0</td><td style = "text-align: right;">43.8974</td><td style = "text-align: right;">-4.42109</td><td style = "text-align: right;">0.0</td><td style = "text-align: right;">0.384121</td></tr><tr class = "dataRow"><td class = "rowLabel" style = "font-weight: bold; text-align: right;">2</td><td style = "text-align: left;">d1</td><td style = "text-align: right;">0.5</td><td style = "text-align: right;">43.8974</td><td style = "text-align: right;">4.42109</td><td style = "text-align: right;">0.00178278</td><td style = "text-align: right;">0.383709</td></tr><tr class = "dataRow"><td class = "rowLabel" style = "font-weight: bold; text-align: right;">3</td><td style = "text-align: left;">b</td><td style = "text-align: right;">1.109</td><td style = "text-align: right;">38.6861</td><td style = "text-align: right;">4.13605</td><td style = "text-align: right;">0.00413489</td><td style = "text-align: right;">0.359635</td></tr><tr class = "dataRow"><td class = "rowLabel" style = "font-weight: bold; text-align: right;">4</td><td style = "text-align: left;">d2</td><td style = "text-align: right;">7.96916</td><td style = "text-align: right;">3.9665</td><td style = "text-align: right;">0.925475</td><td style = "text-align: right;">0.0975364</td><td style = "text-align: right;">0.170101</td></tr><tr class = "dataRow"><td class = "rowLabel" style = "font-weight: bold; text-align: right;">5</td><td style = "text-align: left;">qd</td><td style = "text-align: right;">9.21016</td><td style = "text-align: right;">2.3903</td><td style = "text-align: right;">0.344629</td><td style = "text-align: right;">0.163559</td><td style = "text-align: right;">0.150579</td></tr><tr class = "dataRow"><td class = "rowLabel" style = "font-weight: bold; text-align: right;">6</td><td style = "text-align: left;">d1</td><td style = "text-align: right;">9.71016</td><td style = "text-align: right;">2.3903</td><td style = "text-align: right;">-0.344629</td><td style = "text-align: right;">0.197669</td><td style = "text-align: right;">0.150175</td></tr><tr class = "dataRow"><td class = "rowLabel" style = "font-weight: bold; text-align: right;">7</td><td style = "text-align: left;">b</td><td style = "text-align: right;">10.3192</td><td style = "text-align: right;">2.98364</td><td style = "text-align: right;">-0.62967</td><td style = "text-align: right;">0.234285</td><td style = "text-align: right;">0.15876</td></tr><tr class = "dataRow"><td class = "rowLabel" style = "font-weight: bold; text-align: right;">8</td><td style = "text-align: left;">d2</td><td style = "text-align: right;">17.1793</td><td style = "text-align: right;">33.6451</td><td style = "text-align: right;">-3.84024</td><td style = "text-align: right;">0.354304</td><td style = "text-align: right;">0.33709</td></tr><tr class = "dataRow"><td class = "rowLabel" style = "font-weight: bold; text-align: right;">9</td><td style = "text-align: left;">END</td><td style = "text-align: right;">18.4203</td><td style = "text-align: right;">43.8974</td><td style = "text-align: right;">-4.42109</td><td style = "text-align: right;">0.359445</td><td style = "text-align: right;">0.384121</td></tr></tbody></table></div></div></div>
 </div>
-<p>To plot the optics, use a plotting package such as <a class="reference external" href="https://docs.makie.org/stable/">Makie</a>:</p>
+<p>To plot the optics, use a plotting package such as
+[Makie](https://docs.makie.org/stable/):</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="k">using</span><span class="w"> </span><span class="n">CairoMakie</span>
@@ -683,10 +710,10 @@ selected:</p>
 follow the optics inside the elements.</p>
 <section id="matching">
 <h3>Matching<a class="headerlink" href="#matching" title="Link to this heading">¶</a></h3>
-<p>Given our arbitrary choice of quadrupole strengths, the phase advance through our FODO cell is
-not 90°. In order to determine which strengths produce the desired phase advance, the optimizer
-of SciBmad, <code class="docutils literal notranslate"><span class="pre">optimize!</span></code>, can be used. It needs to know the targets (what should be achieved) and the
-knobs (what may be changed).</p>
+<p>Given our arbitrary choice of quadrupole strengths, the phase advance through our FODO cell is not
+90°. In order to determine which strengths produce the desired phase advance, the optimizer of
+SciBmad, <code class="docutils literal notranslate"><span class="pre">optimize!</span></code>, can be used. It needs to know the targets (what should be
+achieved) and the knobs (what may be changed).</p>
 <p>The targets are written with the quantities of <code class="docutils literal notranslate"><span class="pre">twiss</span></code>. <code class="docutils literal notranslate"><span class="pre">lazy_twiss</span></code> gives access to all of them
 in the same way as the result of <code class="docutils literal notranslate"><span class="pre">twiss</span></code> does, but computes nothing until it is needed:</p>
 <div class="cell docutils container">
@@ -717,7 +744,8 @@ written with <code class="docutils literal notranslate"><span class="pre">==</sp
 </div>
 </div>
 </div>
-<p>The knobs are the parameters to vary, given with <code class="docutils literal notranslate"><span class="pre">&#64;knob</span></code>. Here they are the strengths <code class="docutils literal notranslate"><span class="pre">Kn1</span></code> of
+<p>The knobs are the parameters to vary, given with <code class="docutils literal notranslate"><span class="pre">&#64;knob</span></code>. Here they are the
+strengths <code class="docutils literal notranslate"><span class="pre">Kn1</span></code> of
 <code class="docutils literal notranslate"><span class="pre">qf</span></code> and <code class="docutils literal notranslate"><span class="pre">qd</span></code>:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -733,18 +761,20 @@ written with <code class="docutils literal notranslate"><span class="pre">==</sp
 </div>
 </div>
 </div>
-<p>Optimization involves the minimization of a merit function, which <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> evaluates as</p>
+<p>Optimization involves the minimization of a merit function, which <code class="docutils literal notranslate"><span class="pre">optimize!</span></code>
+evaluates as</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[\mathcal{M} = \sum_i \left( w_i \, \delta D_i \right)^2\]</div>
 </div>
 <p>where the sum is over the targets, <span class="math notranslate nohighlight">\(w_i\)</span> are their weights (1 by default) and <span class="math notranslate nohighlight">\(\delta D_i\)</span> is the
 difference of the value of target <span class="math notranslate nohighlight">\(i\)</span> from its goal. For <code class="docutils literal notranslate"><span class="pre">tw_af.q1</span> <span class="pre">==</span> <span class="pre">0.25</span></code>, this is the value of
-<code class="docutils literal notranslate"><span class="pre">tw_af.q1</span></code> (computed from the lattice) minus 0.25. A target counts as met when <span class="math notranslate nohighlight">\(\delta D_i\)</span> is within
-its tolerance, <code class="docutils literal notranslate"><span class="pre">1e-8</span></code> by default. Weights and tolerances are set by writing a target as, e.g.,
-<code class="docutils literal notranslate"><span class="pre">Target(tw_af.q1,</span> <span class="pre">0.25;</span> <span class="pre">weight=10,</span> <span class="pre">tol=1e-10)</span></code>. Weights can have a large effect on optimizations
-when the targets cannot all be met. Often the best way to choose them is by trial and error: is
-the optimization converging well or not?</p>
+<code class="docutils literal notranslate"><span class="pre">tw_af.q1</span></code> (computed from the lattice) minus 0.25. A target counts as met when <span class="math notranslate nohighlight">\(\delta D_i\)</span> is
+within its tolerance, <code class="docutils literal notranslate"><span class="pre">1e-8</span></code> by default. Weights and tolerances are set by writing a target as,
+e.g.,
+<code class="docutils literal notranslate"><span class="pre">Target(tw_af.q1,</span> <span class="pre">0.25;</span> <span class="pre">weight=10,</span> <span class="pre">tol=1e-10)</span></code>.
+Weights can have a large effect on optimizations when the targets cannot all be met. Often the best
+way to choose them is by trial and error: is the optimization converging well or not?</p>
 <p>Now the match is run:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -753,7 +783,7 @@ the optimization converging well or not?</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 6 iterations, 8 evaluations (2 with derivatives), 4.13 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (all targets met) with Gauss-Newton: 6 iterations, 8 evaluations (2 with derivatives), 3.23 s
  Target  value         goal     met
  q1      0.2500000023  == 0.25  yes
  q2      0.2500000023  == 0.25  yes
@@ -764,8 +794,8 @@ the optimization converging well or not?</p>
 </div>
 </div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">optimize!</span></code> reports whether the match converged, the value of each target and its goal, and the
-values of the knobs before and after. The knobs are now set to their new values:</p>
+<p><code class="docutils literal notranslate"><span class="pre">optimize!</span></code> reports whether the match converged, the value of each target and its
+goal, and the values of the knobs before and after. The knobs are now set to their new values:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">qf</span><span class="o">.</span><span class="n">Kn1</span><span class="p">,</span><span class="w"> </span><span class="n">qd</span><span class="o">.</span><span class="n">Kn1</span>
@@ -792,18 +822,18 @@ values of the knobs before and after. The knobs are now set to their new values:
 </div>
 </div>
 </div>
-<p>Most optimizers need the derivatives of the targets with respect to the knobs. Other codes, such
-as Tao, compute them with finite differences, which are approximate, need a step size, and need
-one more calculation for each knob. SciBmad computes the exact derivatives with respect to all
-knobs at once, with automatic differentiation (see
-<a class="reference internal" href="../optimize.html"><span class="std std-doc">Matching and Optimization</span></a>). <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> takes Gauss-Newton steps (the smallest
-change of the knobs that meets the targets to first order), and shorter or damped steps where those
-do not improve the match. It finds a nearby solution, and converges to a local optimum. For a global search, see
-<a class="reference internal" href="../optimize-external.html"><span class="std std-doc">Using Other Optimizers</span></a>.</p>
-<p>There is no need to save the optimized lattice to a file: the strengths of <code class="docutils literal notranslate"><span class="pre">qf</span></code> and <code class="docutils literal notranslate"><span class="pre">qd</span></code> have
-been changed, and every beamline in which they are placed now has them. In your lattice file,
-keep the <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> call after the definitions. It runs each time the file is included, so the file
-records how the strengths were found.</p>
+<p>Most optimizers need the derivatives of the targets with respect to the knobs. Other codes, such as
+Tao, compute them with finite differences, which are approximate, need a step size, and need one
+more calculation for each knob. SciBmad computes the exact derivatives with respect to all knobs at
+once, with automatic differentiation (see <a class="reference internal" href="../optimize.html"><span class="std std-doc">Matching and Optimization</span></a>).
+<code class="docutils literal notranslate"><span class="pre">optimize!</span></code> takes Gauss-Newton steps (the smallest change of the knobs that meets
+the targets to first order), and shorter or damped steps where those do not improve the match. It
+finds a nearby solution, and converges to a local optimum. For a global search, see <a class="reference internal" href="../optimize-external.html"><span class="std std-doc">Using Other
+Optimizers</span></a>.</p>
+<p>There is no need to save the optimized lattice to a file: the strengths of <code class="docutils literal notranslate"><span class="pre">qf</span></code> and <code class="docutils literal notranslate"><span class="pre">qd</span></code> have been
+changed, and every beamline in which they are placed now has them. In your lattice file, keep the
+<code class="docutils literal notranslate"><span class="pre">optimize!</span></code> call after the definitions. It runs each time the file is included, so
+the file records how the strengths were found.</p>
 </section>
 </section>
 <section id="exercises">
@@ -832,8 +862,8 @@ start with focusing quadrupoles, have different periodic beta and alpha function
 that both cells, for the same phase advance of 90°, have exactly the same quadrupole strengths.
 Explain why this is so.</p></li>
 <li><p><strong>Arc and chord lengths:</strong> What is the difference between the arc length <code class="docutils literal notranslate"><span class="pre">L</span></code> of the bends and
-their chord length? Check with the geometry: the chord of an arc of length <span class="math notranslate nohighlight">\(L\)</span> and radius
-<span class="math notranslate nohighlight">\(\rho = L/\theta\)</span> is <span class="math notranslate nohighlight">\(2\rho\sin(\theta/2)\)</span>. The curvature of the reference trajectory in a bend is
+their chord length? Check with the geometry: the chord of an arc of length <span class="math notranslate nohighlight">\(L\)</span> and radius <span class="math notranslate nohighlight">\(\rho =
+L/\theta\)</span> is <span class="math notranslate nohighlight">\(2\rho\sin(\theta/2)\)</span>. The curvature of the reference trajectory in a bend is
 <code class="docutils literal notranslate"><span class="pre">b.g_ref</span></code> (in 1/m).</p></li>
 <li><p><strong>Finding elements:</strong> What do the following lines give? See
 <a class="reference internal" href="../beamline.html#search-name"><span class="std std-ref">Searching by Name</span></a>.</p>
@@ -843,15 +873,17 @@ their chord length? Check with the geometry: the chord of an arc of length <span
 </div>
 </li>
 <li><p><strong>Targets and knobs:</strong> A target and a knob are objects of their own. Look at their
-documentation with <code class="docutils literal notranslate"><span class="pre">?Target</span></code> and <code class="docutils literal notranslate"><span class="pre">?Knob</span></code> in the REPL, and find out how to give a knob lower
+documentation with <code class="docutils literal notranslate"><span class="pre">?Target</span></code> and <code class="docutils literal notranslate"><span class="pre">?Knob</span></code>
+in the REPL, and find out how to give a knob lower
 and upper bounds.</p></li>
 <li><p><strong>Fewer targets:</strong> Run the match with only the target <code class="docutils literal notranslate"><span class="pre">tw_af.q1</span> <span class="pre">==</span> <span class="pre">0.25</span></code>, starting from
 <code class="docutils literal notranslate"><span class="pre">qf.Kn1</span> <span class="pre">=</span> <span class="pre">0.4</span></code> and <code class="docutils literal notranslate"><span class="pre">qd.Kn1</span> <span class="pre">=</span> <span class="pre">-0.4</span></code> again. Is the match successful? What is the vertical phase
-advance afterwards? With more knobs than targets, many solutions exist, and <code class="docutils literal notranslate"><span class="pre">optimize!</span></code> returns
-one near the starting point.</p></li>
+advance afterwards? With more knobs than targets, many solutions exist, and
+<code class="docutils literal notranslate"><span class="pre">optimize!</span></code> returns one
+near the starting point.</p></li>
 </ol>
 <p>The solutions of exercises 1 to 3 are in the lattice file of this chapter,
-<a class="reference external" href="https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/01-fodo.jl"><code class="docutils literal notranslate"><span class="pre">lattices/01-fodo.jl</span></code></a>.</p>
+<a class="reference external" href="https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/01-fodo.jl"><code class="docutils literal notranslate"><span class="pre">lattices/01-fodo.jl</span></code></a>.</p>
 </section>
 </section>
 
@@ -928,7 +960,8 @@ one near the starting point.</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=8a448e45"></script>
+</div><script>window.SCIBMAD_DOCS_LANGUAGE = 'julia';</script>
+    <script src="../_static/documentation_options.js?v=8a448e45"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
@@ -936,7 +969,8 @@ one near the starting point.</p></li>
     <script src="../_static/copybutton.js?v=552d2a3d"></script>
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
-    <script src="../_static/topbar-github.js?v=c13617d6"></script>
+    <script src="../_static/language-switch.js?v=f13d272b"></script>
+    <script src="../_static/topbar-github.js?v=dd1f48a0"></script>
     <script src="../_static/sidebar-current.js?v=23c44312"></script>
     </body>
 </html>

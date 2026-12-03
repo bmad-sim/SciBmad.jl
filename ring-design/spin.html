@@ -3,7 +3,7 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Appendix: SciBmad from Python" href="python.html"><link rel="prev" title="14. Orbit Correction" href="orbit-correction.html">
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Answers to Selected Exercises" href="answers.html"><link rel="prev" title="14. Orbit Correction" href="orbit-correction.html">
         <link rel="prefetch" href="../_static/SciBmad-Logo.png" as="image">
         <link rel="prefetch" href="../_static/SciBmad-Logo-dark.png" as="image">
 
@@ -14,7 +14,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=0d90b94b" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=4fe4be39" />
     
     
 
@@ -205,12 +205,11 @@
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../installation.html">Installation</a><input aria-label="Toggle navigation of Installation" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../installation.html#updating-scibmad">Updating SciBmad</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#adding-other-packages">Adding Other Packages</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#adding-gpu-support">Adding GPU Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#plotting">Plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../installation.html#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../installation.html#julia-and-python">Julia and Python</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -224,7 +223,23 @@
 <p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
 <ul class="current">
 <li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">Ring Design Tutorial</a><input aria-label="Toggle navigation of Ring Design Tutorial" checked="" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
-<li class="toctree-l2 current current-page"><a class="reference internal" href="index.html#how-the-tutorial-works">How the tutorial works</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fodo.html">1. FODO Cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispersion-suppressor.html">2. Dispersion Suppressor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html">4. Machine Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring.html">5. Constructing the Ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interaction-region.html">6. Low-Beta Interaction Region Insertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tune-cell.html">7. Tune Cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="phase-space.html">8. Particle Phase Space Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rf.html">9. RF Cavities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tracking.html">10. Introduction to Long Term Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="control.html">11. Deferred Expressions and Contexts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic-aperture.html">12. Dynamic Aperture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="comparing.html">13. Comparing Lattices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="orbit-correction.html">14. Orbit Correction</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">15. Spin Tracking with Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="answers.html">Answers to Selected Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#how-the-tutorial-works">How the tutorial works</a></li>
 </ul>
 </li>
 </ul>
@@ -369,7 +384,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/ad-examples.html">Automatic differentiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/orbit-response.html">Orbit response</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../examples/python/ags-spin-ramp.html">AGS spin ramp</a></li>
 </ul>
 </li>
 </ul>
@@ -420,6 +434,15 @@
 <li class="toctree-l2"><a class="reference internal" href="../governance.html#ai-contribution-guidelines">AI Contribution Guidelines</a></li>
 </ul>
 </li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developers.html">For Developers</a><input aria-label="Toggle navigation of For Developers" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#developers-python">Working on the Python Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
 </ul>
 
 </div>
@@ -440,12 +463,12 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/blob/main/docs/src/ring-design/spin.md?plain=true" title="View this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/blob/main/docs/src/ring-design/spin.md?plain=true" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
 </div><div class="edit-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/edit/main/docs/src/ring-design/spin.md" rel="edit" title="Edit this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/edit/main/docs/src/ring-design/spin.md" rel="edit" title="Edit this page">
     <svg><use href="#svg-pencil"></use></svg>
     <span class="visually-hidden">Edit this page</span>
   </a>
@@ -467,8 +490,10 @@
 <section id="introduction">
 <h2>Introduction<a class="headerlink" href="#introduction" title="Link to this heading">¶</a></h2>
 <p>SciBmad computes the most important quantities of polarization analysis, such as the invariant spin
-field and the amplitude-dependent spin tune (with <code class="docutils literal notranslate"><span class="pre">twiss(…;</span> <span class="pre">spin=true)</span></code>, see <a class="reference internal" href="../twiss.html#twiss-spin"><span class="std std-ref">Twiss</span></a>),
-and tracks spins (with <code class="docutils literal notranslate"><span class="pre">track(…;</span> <span class="pre">spin=true)</span></code>). In this chapter, we will ramp the energy of a storage
+field and the amplitude-dependent spin tune (with
+<code class="docutils literal notranslate"><span class="pre">twiss(…;</span> <span class="pre">spin=true)</span></code>, see <a class="reference internal" href="../twiss.html#twiss-spin"><span class="std std-ref">Twiss</span></a>),
+and tracks spins (with <code class="docutils literal notranslate"><span class="pre">track(…;</span> <span class="pre">spin=true)</span></code>). In this chapter, we
+will ramp the energy of a storage
 ring through a spin-orbit resonance, calculate the polarization transmission, and compare it with
 the resonance strength computed from the invariant spin field, with the Froissart-Stora formula.</p>
 <p>In a perfectly flat ring (a ring in which the only magnetic fields on the closed orbit are vertical),
@@ -567,7 +592,7 @@ config:
  use_KA                          = false
  use_explicit_SIMD               = true
 
-elapsed_time = 2.688228269 seconds
+elapsed_time = 1.940032121 seconds
 
 start = 1
 turns = 0:1:5000
@@ -659,7 +684,9 @@ df:
 </div>
 </div>
 <p>The derivatives of <span class="math notranslate nohighlight">\(\hat{n}\)</span> with respect to <span class="math notranslate nohighlight">\(y\)</span> and <span class="math notranslate nohighlight">\(p_y\)</span> are coefficients of the Taylor series:
-<code class="docutils literal notranslate"><span class="pre">t[[0,0,1,0,0,0]]</span></code> is the coefficient of <span class="math notranslate nohighlight">\(y\)</span>. A particle with the vertical action <span class="math notranslate nohighlight">\(J_2\)</span> is at
+<code class="docutils literal notranslate"><span class="pre">t[[0,0,1,0,0,0]]</span></code> is the coefficient of
+<span class="math notranslate nohighlight">\(y\)</span>. A particle with the vertical
+action <span class="math notranslate nohighlight">\(J_2\)</span> is at
 <span class="math notranslate nohighlight">\(y = \sqrt{2J_2\beta_2}\cos\phi\)</span>, <span class="math notranslate nohighlight">\(p_y = -\sqrt{2J_2/\beta_2}\,(\sin\phi + \alpha_2\cos\phi)\)</span>. Its
 action is that of the tracked particle, which started at <span class="math notranslate nohighlight">\(y = y_0\)</span>, <span class="math notranslate nohighlight">\(p_y = 0\)</span>. The tilt of
 <span class="math notranslate nohighlight">\(\hat{n}\)</span>, averaged over the phase <span class="math notranslate nohighlight">\(\phi\)</span>:</p>
@@ -738,12 +765,12 @@ of the lattice.</p></li>
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="python.html">
+          <a class="next-page" href="answers.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">Appendix: SciBmad from Python</div>
+                <div class="title">Answers to Selected Exercises</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
@@ -803,7 +830,8 @@ of the lattice.</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=8a448e45"></script>
+</div><script>window.SCIBMAD_DOCS_LANGUAGE = 'julia';</script>
+    <script src="../_static/documentation_options.js?v=8a448e45"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
@@ -811,7 +839,8 @@ of the lattice.</p></li>
     <script src="../_static/copybutton.js?v=552d2a3d"></script>
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
-    <script src="../_static/topbar-github.js?v=c13617d6"></script>
+    <script src="../_static/language-switch.js?v=f13d272b"></script>
+    <script src="../_static/topbar-github.js?v=dd1f48a0"></script>
     <script src="../_static/sidebar-current.js?v=23c44312"></script>
     </body>
 </html>

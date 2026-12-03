@@ -3,7 +3,7 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Defining a LatElement" href="../element.html"><link rel="prev" title="Appendix: SciBmad from Python" href="python.html">
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Defining a LatElement" href="../element.html"><link rel="prev" title="15. Spin Tracking with Ramping" href="spin.html">
         <link rel="prefetch" href="../_static/SciBmad-Logo.png" as="image">
         <link rel="prefetch" href="../_static/SciBmad-Logo-dark.png" as="image">
 
@@ -14,7 +14,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=0d90b94b" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=4fe4be39" />
     
     
 
@@ -205,12 +205,11 @@
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../installation.html">Installation</a><input aria-label="Toggle navigation of Installation" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../installation.html#updating-scibmad">Updating SciBmad</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#adding-other-packages">Adding Other Packages</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#adding-gpu-support">Adding GPU Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#plotting">Plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../installation.html#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../installation.html#julia-and-python">Julia and Python</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -224,7 +223,23 @@
 <p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
 <ul class="current">
 <li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">Ring Design Tutorial</a><input aria-label="Toggle navigation of Ring Design Tutorial" checked="" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
-<li class="toctree-l2 current current-page"><a class="reference internal" href="index.html#how-the-tutorial-works">How the tutorial works</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fodo.html">1. FODO Cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispersion-suppressor.html">2. Dispersion Suppressor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html">4. Machine Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring.html">5. Constructing the Ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interaction-region.html">6. Low-Beta Interaction Region Insertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tune-cell.html">7. Tune Cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="phase-space.html">8. Particle Phase Space Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rf.html">9. RF Cavities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tracking.html">10. Introduction to Long Term Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="control.html">11. Deferred Expressions and Contexts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic-aperture.html">12. Dynamic Aperture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="comparing.html">13. Comparing Lattices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="orbit-correction.html">14. Orbit Correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spin.html">15. Spin Tracking with Ramping</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Answers to Selected Exercises</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#how-the-tutorial-works">How the tutorial works</a></li>
 </ul>
 </li>
 </ul>
@@ -369,7 +384,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/ad-examples.html">Automatic differentiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/orbit-response.html">Orbit response</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../examples/python/ags-spin-ramp.html">AGS spin ramp</a></li>
 </ul>
 </li>
 </ul>
@@ -420,6 +434,15 @@
 <li class="toctree-l2"><a class="reference internal" href="../governance.html#ai-contribution-guidelines">AI Contribution Guidelines</a></li>
 </ul>
 </li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developers.html">For Developers</a><input aria-label="Toggle navigation of For Developers" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#developers-python">Working on the Python Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
 </ul>
 
 </div>
@@ -440,12 +463,12 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/blob/main/docs/src/ring-design/answers.md?plain=true" title="View this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/blob/main/docs/src/ring-design/answers.md?plain=true" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
 </div><div class="edit-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/edit/main/docs/src/ring-design/answers.md" rel="edit" title="Edit this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/edit/main/docs/src/ring-design/answers.md" rel="edit" title="Edit this page">
     <svg><use href="#svg-pencil"></use></svg>
     <span class="visually-hidden">Edit this page</span>
   </a>
@@ -467,14 +490,14 @@
 <section id="chapter-1-fodo-cells">
 <h2>Chapter 1: FODO Cells<a class="headerlink" href="#chapter-1-fodo-cells" title="Link to this heading">¶</a></h2>
 <p><strong>Exercises 1 to 3:</strong> See the lattice file
-<a class="reference external" href="https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/01-fodo.jl"><code class="docutils literal notranslate"><span class="pre">lattices/01-fodo.jl</span></code></a>.</p>
+<a class="reference external" href="https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/01-fodo.jl"><code class="docutils literal notranslate"><span class="pre">lattices/01-fodo.jl</span></code></a>.</p>
 <p><strong>Exercise 4:</strong> For a FODO cell of thin quadrupoles with the focal length <span class="math notranslate nohighlight">\(f\)</span> and the length <span class="math notranslate nohighlight">\(L\)</span>
 between them (half the cell length <span class="math notranslate nohighlight">\(L_c = 2L\)</span>), the phase advance <span class="math notranslate nohighlight">\(\mu\)</span> per cell is given by
 <span class="math notranslate nohighlight">\(\sin(\mu/2) = L/(2f)\)</span>. For <span class="math notranslate nohighlight">\(\mu = 90°\)</span> and <span class="math notranslate nohighlight">\(L = 9.21\)</span> m, <span class="math notranslate nohighlight">\(f = L/\sqrt{2} = 6.513\)</span> m, i.e. an
-integrated strength <span class="math notranslate nohighlight">\(1/f = 0.1535\)</span> m⁻¹, close to <span class="math notranslate nohighlight">\(K_1 L\)</span> of the thick quadrupoles,
-<span class="math notranslate nohighlight">\(0.3128 \cdot 0.5 = 0.1564\)</span> m⁻¹. The beta functions at the quadrupoles are
-<span class="math notranslate nohighlight">\(\beta_\pm = L_c (1 \pm \sin(\mu/2))/\sin\mu\)</span>: 31.44 m and 5.395 m, compared to 30.63 m and 5.549 m at
-the beginnings of the thick quadrupoles:</p>
+integrated strength <span class="math notranslate nohighlight">\(1/f = 0.1535\)</span> m⁻¹, close to <span class="math notranslate nohighlight">\(K_1 L\)</span> of the thick quadrupoles, <span class="math notranslate nohighlight">\(0.3128 \cdot 0.5
+= 0.1564\)</span> m⁻¹. The beta functions at the quadrupoles are <span class="math notranslate nohighlight">\(\beta_\pm = L_c (1 \pm
+\sin(\mu/2))/\sin\mu\)</span>: 31.44 m and 5.395 m, compared to 30.63 m and 5.549 m at the beginnings of the
+thick quadrupoles:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="k">using</span><span class="w"> </span><span class="n">SciBmad</span>
@@ -523,7 +546,8 @@ the reversal changes the sign of α.</p>
 respect to δ at <span class="math notranslate nohighlight">\(p_x = p_y = 0\)</span> (on the closed orbit of our ring) is
 <span class="math notranslate nohighlight">\(d\eta_x/ds = \partial p_x/\partial\delta\)</span>, the column <code class="docutils literal notranslate"><span class="pre">dpx</span></code>. With an orbit, the two differ, by the
 derivative of the denominator.</p>
-<p><strong>Exercise 5:</strong> <code class="docutils literal notranslate"><span class="pre">maxiter</span></code>, e.g. <code class="docutils literal notranslate"><span class="pre">optimize!(...;</span> <span class="pre">maxiter=100)</span></code>.</p>
+<p><strong>Exercise 5:</strong> <code class="docutils literal notranslate"><span class="pre">maxiter</span></code>, e.g.
+<code class="docutils literal notranslate"><span class="pre">optimize!(...;</span> <span class="pre">maxiter=100)</span></code>.</p>
 </section>
 <section id="chapter-4-machine-coordinates">
 <h2>Chapter 4: Machine Coordinates<a class="headerlink" href="#chapter-4-machine-coordinates" title="Link to this heading">¶</a></h2>
@@ -569,16 +593,15 @@ quadrupole: <span class="math notranslate nohighlight">\(p_x \approx +K_1 L \Del
 <h2>Chapter 8: Particle Phase Space Coordinates<a class="headerlink" href="#chapter-8-particle-phase-space-coordinates" title="Link to this heading">¶</a></h2>
 <p><strong>Exercise 1:</strong> The phase space momenta <span class="math notranslate nohighlight">\(p_x\)</span>, <span class="math notranslate nohighlight">\(p_y\)</span> and <span class="math notranslate nohighlight">\(p_z\)</span> do not change through a drift, and
 therefore have the same values at the end of the drift as at the beginning. Since <span class="math notranslate nohighlight">\(p_y\)</span> is zero, <span class="math notranslate nohighlight">\(y\)</span>
-stays zero. The horizontal momentum is <span class="math notranslate nohighlight">\(P_x = (1 + p_z)\,p_x P_0 = 0.4\,P_0\)</span>, not to be confused with
-the phase space momentum <span class="math notranslate nohighlight">\(p_x = 0.2\)</span>. The longitudinal momentum is
-<span class="math notranslate nohighlight">\(P_s = \sqrt{(1 + p_z)^2 - p_x^2}\,P_0 = 3.97994974842648\,P_0\)</span>. With the starting position <span class="math notranslate nohighlight">\(x_0 = 0\)</span>,
-the position at the end is <span class="math notranslate nohighlight">\(x = x_0 + L P_x/P_s = 0.20100756305184242\)</span> m, where <span class="math notranslate nohighlight">\(L\)</span> is the length of
-the drift.</p>
-<p>The reference time at the end is <span class="math notranslate nohighlight">\(t_\mathrm{ref} = L/(\beta_\mathrm{ref} c) = 2/c\)</span>, with the reference
-velocity approximated as the speed of light. The time of the particle is
-<span class="math notranslate nohighlight">\(t = L\sqrt{1 + (P_x/P_s)^2}/(\beta c) = 2.010075630518424/c\)</span>, also with <span class="math notranslate nohighlight">\(\beta = 1\)</span>. So
-<span class="math notranslate nohighlight">\(z = -\beta c\,(t - t_\mathrm{ref}) = -0.010075630518424\)</span> m. The exact result of SciBmad differs
-slightly, due to the approximation <span class="math notranslate nohighlight">\(\beta = \beta_\mathrm{ref} = 1\)</span>:</p>
+stays zero. The horizontal momentum is <span class="math notranslate nohighlight">\(P_x = (1 + p_z)\,p_x P_0 = 0.4\,P_0\)</span>, not to be confused
+with the phase space momentum <span class="math notranslate nohighlight">\(p_x = 0.2\)</span>. The longitudinal momentum is <span class="math notranslate nohighlight">\(P_s = \sqrt{(1 + p_z)^2 -
+p_x^2}\,P_0 = 3.97994974842648\,P_0\)</span>. With the starting position <span class="math notranslate nohighlight">\(x_0 = 0\)</span>, the position at the end
+is <span class="math notranslate nohighlight">\(x = x_0 + L P_x/P_s = 0.20100756305184242\)</span> m, where <span class="math notranslate nohighlight">\(L\)</span> is the length of the drift.</p>
+<p>The reference time at the end is <span class="math notranslate nohighlight">\(t_\mathrm{ref} = L/(\beta_\mathrm{ref} c) = 2/c\)</span>, with the
+reference velocity approximated as the speed of light. The time of the particle is <span class="math notranslate nohighlight">\(t = L\sqrt{1 +
+(P_x/P_s)^2}/(\beta c) = 2.010075630518424/c\)</span>, also with <span class="math notranslate nohighlight">\(\beta = 1\)</span>. So <span class="math notranslate nohighlight">\(z = -\beta c\,(t -
+t_\mathrm{ref}) = -0.010075630518424\)</span> m. The exact result of SciBmad differs slightly, due to the
+approximation <span class="math notranslate nohighlight">\(\beta = \beta_\mathrm{ref} = 1\)</span>:</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-julia notranslate"><div class="highlight"><pre><span></span><span class="n">drift</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Beamline</span><span class="p">([</span><span class="n">Drift</span><span class="p">(</span><span class="n">L</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)],</span><span class="w"> </span><span class="n">species_ref</span><span class="o">=</span><span class="n">Species</span><span class="p">(</span><span class="s">"proton"</span><span class="p">),</span><span class="w"> </span><span class="n">E_ref</span><span class="o">=</span><span class="mf">1e12</span><span class="p">)</span>
@@ -621,13 +644,14 @@ velocities before and after the cavity:</p>
 </div>
 </div>
 </div>
-<p>The two ratios differ by <span class="math notranslate nohighlight">\(1.4\cdot10^{-4}\)</span>: inside the cavity, the particle and the reference particle
-move with different velocities, which changes <span class="math notranslate nohighlight">\(t - t_\mathrm{ref}\)</span> a little. This is proportional to
-the length of the cavity: with <code class="docutils literal notranslate"><span class="pre">L</span> <span class="pre">=</span> <span class="pre">1e-9</span></code>, the ratios agree to <span class="math notranslate nohighlight">\(1.4\cdot10^{-7}\)</span>.</p>
+<p>The two ratios differ by <span class="math notranslate nohighlight">\(1.4\cdot10^{-4}\)</span>: inside the cavity, the particle and the reference
+particle move with different velocities, which changes <span class="math notranslate nohighlight">\(t - t_\mathrm{ref}\)</span> a little. This is
+proportional to the length of the cavity: with <code class="docutils literal notranslate"><span class="pre">L</span> <span class="pre">=</span> <span class="pre">1e-9</span></code>, the ratios agree to <span class="math notranslate nohighlight">\(1.4\cdot10^{-7}\)</span>.</p>
 </section>
 <section id="chapter-11-deferred-expressions-and-contexts">
 <h2>Chapter 11: Deferred Expressions and Contexts<a class="headerlink" href="#chapter-11-deferred-expressions-and-contexts" title="Link to this heading">¶</a></h2>
-<p><strong>Exercise 1:</strong> <code class="docutils literal notranslate"><span class="pre">q.Kn1</span> <span class="pre">=</span> <span class="pre">DefExpr(c</span> <span class="pre">-&gt;</span> <span class="pre">0.7*clamp(c.hh,</span> <span class="pre">0,</span> <span class="pre">1))</span></code></p>
+<p><strong>Exercise 1:</strong>
+<code class="docutils literal notranslate"><span class="pre">q.Kn1</span> <span class="pre">=</span> <span class="pre">DefExpr(c</span> <span class="pre">-&gt;</span> <span class="pre">0.7*clamp(c.hh,</span> <span class="pre">0,</span> <span class="pre">1))</span></code></p>
 <p><strong>Exercise 2:</strong></p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -648,8 +672,10 @@ the length of the cavity: with <code class="docutils literal notranslate"><span 
 </div>
 </div>
 </div>
-<p><strong>Exercise 3:</strong> With a variable for the offset, e.g. <code class="docutils literal notranslate"><span class="pre">q.x_offset</span> <span class="pre">=</span> <span class="pre">DefExpr(c</span> <span class="pre">-&gt;</span> <span class="pre">c.girder_dx)</span></code> and
-<code class="docutils literal notranslate"><span class="pre">b.x_offset</span> <span class="pre">=</span> <span class="pre">DefExpr(c</span> <span class="pre">-&gt;</span> <span class="pre">c.girder_dx)</span></code>. (A girder also moves its elements when it is rotated, which
+<p><strong>Exercise 3:</strong> With a variable for the offset, e.g.
+<code class="docutils literal notranslate"><span class="pre">q.x_offset</span> <span class="pre">=</span> <span class="pre">DefExpr(c</span> <span class="pre">-&gt;</span> <span class="pre">c.girder_dx)</span></code> and
+<code class="docutils literal notranslate"><span class="pre">b.x_offset</span> <span class="pre">=</span> <span class="pre">DefExpr(c</span> <span class="pre">-&gt;</span> <span class="pre">c.girder_dx)</span></code>. (A
+girder also moves its elements when it is rotated, which
 this does not describe.)</p>
 </section>
 <section id="chapter-13-comparing-lattices">
@@ -713,14 +739,14 @@ Gγ = 51.82: spin tune AmplitudeDependentValue:
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="python.html">
+          <a class="prev-page" href="spin.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">Appendix: SciBmad from Python</div>
+                <div class="title">15. Spin Tracking with Ramping</div>
                 
               </div>
             </a>
@@ -774,7 +800,8 @@ Gγ = 51.82: spin tune AmplitudeDependentValue:
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=8a448e45"></script>
+</div><script>window.SCIBMAD_DOCS_LANGUAGE = 'julia';</script>
+    <script src="../_static/documentation_options.js?v=8a448e45"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
@@ -782,7 +809,8 @@ Gγ = 51.82: spin tune AmplitudeDependentValue:
     <script src="../_static/copybutton.js?v=552d2a3d"></script>
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
-    <script src="../_static/topbar-github.js?v=c13617d6"></script>
+    <script src="../_static/language-switch.js?v=f13d272b"></script>
+    <script src="../_static/topbar-github.js?v=dd1f48a0"></script>
     <script src="../_static/sidebar-current.js?v=23c44312"></script>
     </body>
 </html>

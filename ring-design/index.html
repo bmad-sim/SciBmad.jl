@@ -14,7 +14,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=0d90b94b" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=4fe4be39" />
     
     
 
@@ -205,12 +205,11 @@
 <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
 <ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../installation.html">Installation</a><input aria-label="Toggle navigation of Installation" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../installation.html#updating-scibmad">Updating SciBmad</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#jupyter-kernel-installation">Jupyter Kernel Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#adding-other-packages">Adding Other Packages</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#adding-gpu-support">Adding GPU Support</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#plotting">Plotting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../installation.html#using-scibmad-from-python">Using SciBmad from Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../installation.html#julia-and-python">Julia and Python</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html#next-steps">Next Steps</a></li>
 </ul>
 </li>
@@ -224,6 +223,22 @@
 <p class="caption" role="heading"><span class="caption-text">Tutorial</span></p>
 <ul class="current">
 <li class="toctree-l1 current has-children current-page"><a class="current reference internal" href="#">Ring Design Tutorial</a><input aria-label="Toggle navigation of Ring Design Tutorial" checked="" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="fodo.html">1. FODO Cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispersion-suppressor.html">2. Dispersion Suppressor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="match-to-straight.html">3. Matching the Dispersion Suppressor to the Straight Section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coordinates.html">4. Machine Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring.html">5. Constructing the Ring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interaction-region.html">6. Low-Beta Interaction Region Insertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tune-cell.html">7. Tune Cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="phase-space.html">8. Particle Phase Space Coordinates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rf.html">9. RF Cavities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tracking.html">10. Introduction to Long Term Tracking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="control.html">11. Deferred Expressions and Contexts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dynamic-aperture.html">12. Dynamic Aperture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="comparing.html">13. Comparing Lattices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="orbit-correction.html">14. Orbit Correction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spin.html">15. Spin Tracking with Ramping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="answers.html">Answers to Selected Exercises</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#how-the-tutorial-works">How the tutorial works</a></li>
 </ul>
 </li>
@@ -369,7 +384,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/ad-examples.html">Automatic differentiation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/orbit-response.html">Orbit response</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../examples/julia/ags-spin-ramp.html">AGS spin ramp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../examples/python/ags-spin-ramp.html">AGS spin ramp</a></li>
 </ul>
 </li>
 </ul>
@@ -420,6 +434,15 @@
 <li class="toctree-l2"><a class="reference internal" href="../governance.html#ai-contribution-guidelines">AI Contribution Guidelines</a></li>
 </ul>
 </li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developers.html">For Developers</a><input aria-label="Toggle navigation of For Developers" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#repository-layout">Repository Layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#working-on-the-julia-package">Working on the Julia Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#developers-python">Working on the Python Package</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#writing-the-documentation">Writing the Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#continuous-integration">Continuous Integration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developers.html#making-a-release">Making a Release</a></li>
+</ul>
+</li>
 </ul>
 
 </div>
@@ -440,12 +463,12 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/blob/main/docs/src/ring-design/index.md?plain=true" title="View this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/blob/main/docs/src/ring-design/index.md?plain=true" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
 </div><div class="edit-this-page">
-  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad.jl/edit/main/docs/src/ring-design/index.md" rel="edit" title="Edit this page">
+  <a class="muted-link" href="https://github.com/bmad-sim/SciBmad/edit/main/docs/src/ring-design/index.md" rel="edit" title="Edit this page">
     <svg><use href="#svg-pencil"></use></svg>
     <span class="visually-hidden">Edit this page</span>
   </a>
@@ -476,8 +499,12 @@ real collider ring, as well as experience using SciBmad.</p>
 (J. Devlin, G. Hoffstaetter, D. Kuzovkova, D. Sagan, M. Signorelli, J. Unger, N. Wang), and
 designs the same ring. It is meant to teach accelerator physics at the level of a graduate
 course. It is assumed that you know something about beta functions, dispersion and closed orbits.
-No prior experience with SciBmad or Julia is assumed, but it helps to have read the
-<a class="reference internal" href="../quickstart.html"><span class="std std-doc">Quickstart Guide</span></a> first.</p>
+No prior experience with SciBmad or Julia is assumed,
+but it helps to have read the
+<a class="reference internal" href="../quickstart.html"><span class="std std-doc">Quickstart Guide</span></a> first. Every example is shown in Julia or in Python, as
+chosen with the switch at the top of the page.</p>
+<div class="toctree-wrapper compound">
+</div>
 <section id="how-the-tutorial-works">
 <h2>How the tutorial works<a class="headerlink" href="#how-the-tutorial-works" title="Link to this heading">¶</a></h2>
 <p>Each chapter starts with a short introduction to what is to be done, followed by an example. The
@@ -495,70 +522,84 @@ file, such as the phase advance of the arc cells, all the matches that depend on
 Nothing has to be copied from one file to another.</p>
 <p>For each chapter that adds to the ring, the state of the lattice file at the end of the chapter
 is provided in the directory
-<a class="reference external" href="https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices"><code class="docutils literal notranslate"><span class="pre">docs/src/ring-design/lattices</span></code></a>.
-Each of these files starts by including the file of the previous chapter. To start with a later
+<a class="reference external" href="https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices"><code class="docutils literal notranslate"><span class="pre">docs/src/ring-design/lattices</span></code></a>.</p>
+<p>Each of these files starts by including the file of the previous chapter. To start with a later
 chapter, or to compare with your own work, include the file of the chapter before it, e.g.
 <code class="docutils literal notranslate"><span class="pre">include(&quot;lattices/05-ring.jl&quot;)</span></code>.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Chapter</p></th>
-<th class="head"><p>Lattice file</p></th>
+<th class="head"><p>Lattice file (Julia)</p></th>
+<th class="head"><p>Lattice module (Python)</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="fodo.html"><span class="std std-doc">1. FODO Cells</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">01-fodo.jl</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ch01_fodo.py</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="dispersion-suppressor.html"><span class="std std-doc">2. Dispersion Suppressor</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">02-dispersion-suppressor.jl</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ch02_dispersion_suppressor.py</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="match-to-straight.html"><span class="std std-doc">3. Matching to the Straight Section</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">03-match-to-straight.jl</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ch03_match_to_straight.py</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="coordinates.html"><span class="std std-doc">4. Machine Coordinates</span></a></p></td>
+<td><p></p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="ring.html"><span class="std std-doc">5. Constructing the Ring</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">05-ring.jl</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ch05_ring.py</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="interaction-region.html"><span class="std std-doc">6. Low-Beta Interaction Region</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">06-interaction-region.jl</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ch06_interaction_region.py</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="tune-cell.html"><span class="std std-doc">7. Tune Cell</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">07-tune-cell.jl</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ch07_tune_cell.py</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="phase-space.html"><span class="std std-doc">8. Particle Phase Space Coordinates</span></a></p></td>
+<td><p></p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="rf.html"><span class="std std-doc">9. RF Cavities</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">09-rf.jl</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ch09_rf.py</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="tracking.html"><span class="std std-doc">10. Long Term Tracking</span></a></p></td>
+<td><p></p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="control.html"><span class="std std-doc">11. Deferred Expressions and Contexts</span></a></p></td>
 <td><p></p></td>
+<td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="dynamic-aperture.html"><span class="std std-doc">12. Dynamic Aperture</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">12-sextupoles.jl</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ch12_sextupoles.py</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="comparing.html"><span class="std std-doc">13. Comparing Lattices</span></a></p></td>
+<td><p></p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="orbit-correction.html"><span class="std std-doc">14. Orbit Correction</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">14-orbit-correction.jl</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ch14_orbit_correction.py</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="spin.html"><span class="std std-doc">15. Spin Tracking with Ramping</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">15-spin.jl</span></code> (a separate ring)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ch15_spin.py</span></code></p></td>
 </tr>
 </tbody>
 </table>
 </div>
 <p>The SciBmad documentation describes everything used here in more detail. Links to the relevant
 pages are given along the way.</p>
-<div class="toctree-wrapper compound">
-</div>
 </section>
 </section>
 
@@ -630,13 +671,15 @@ pages are given along the way.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=8a448e45"></script>
+</div><script>window.SCIBMAD_DOCS_LANGUAGE = 'julia';</script>
+    <script src="../_static/documentation_options.js?v=8a448e45"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=552d2a3d"></script>
-    <script src="../_static/topbar-github.js?v=c13617d6"></script>
+    <script src="../_static/language-switch.js?v=f13d272b"></script>
+    <script src="../_static/topbar-github.js?v=dd1f48a0"></script>
     <script src="../_static/sidebar-current.js?v=23c44312"></script>
     </body>
 </html>
