@@ -1,20 +1,22 @@
-# rattler-build recipe for the SciBmad distribution.
+# rattler-build recipe for the SciBmad distribution, run by .github/workflows/Release.yml.
 #
 # This repackages the payload staged by `meta/conda/stage.jl`; it does not build
 # anything. The payload is already a complete Julia installation with every package
 # precompiled, which is the whole point of the distribution -- rebuilding it here
 # would reintroduce the wait it exists to avoid.
 #
-# Build (from the repository root, after staging):
-#     julia --project=meta meta/conda/stage.jl --target-arch=aarch64 --tarball
-#     SCIBMAD_PAYLOAD=$PWD/build/conda/payload \
+# Build (from distribution/, after staging):
+#     julia --project=meta meta/conda/stage.jl --target-arch=aarch64
+#     SCIBMAD_VERSION=0.9.0 SCIBMAD_PAYLOAD=$PWD/build/conda/payload \
 #       rattler-build build --recipe meta/conda/recipe --output-dir build/conda/pkg
 #
+# The version is SciBmad's; SCIBMAD_BUILD_NUMBER counts rebuilds of the same SciBmad version.
 # `build.sh` / `build.bat` are picked up automatically from this directory; there is
 # deliberately no `script:` field naming them.
 
 context:
-  version: ${{ env.get("SCIBMAD_VERSION", default="26.09.01") }}
+  version: ${{ env.get("SCIBMAD_VERSION") }}
+  build_number: ${{ env.get("SCIBMAD_BUILD_NUMBER", default="0") }}
   payload: ${{ env.get("SCIBMAD_PAYLOAD", default="../../../build/conda/payload") }}
 
 package:
@@ -40,7 +42,7 @@ source:
     use_gitignore: false
 
 build:
-  number: 0
+  number: ${{ build_number | int }}
 
   dynamic_linking:
     # Julia resolves its own libraries relative to the executable, and the payload
@@ -79,7 +81,7 @@ tests:
           - scibmad -e "using SciBmad; println(42)"
 
 about:
-  homepage: https://github.com/bmad-sim/SciBmad-Distribution
+  homepage: https://github.com/bmad-sim/SciBmad/tree/main/distribution
   summary: Julia distribution for accelerator physics simulation
   description: |
     A precompiled, self-contained distribution of SciBmad and its ecosystem. Ships a
@@ -87,7 +89,7 @@ about:
     multi-minute precompilation on first use.
   license: GPL-3.0-or-later
   license_file: payload/LICENSE.md
-  repository: https://github.com/bmad-sim/SciBmad-Distribution
+  repository: https://github.com/bmad-sim/SciBmad
 
 extra:
   recipe-maintainers:

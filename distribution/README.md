@@ -1,4 +1,4 @@
-# SciBmad-Distribution
+# SciBmad Distribution
 
 A Julia **distribution** that ships [SciBmad](https://github.com/bmad-sim/SciBmad) — the Julia
 toolkit for charged particle beam dynamics. Besides SciBmad, this distribution bundles a number of additional
@@ -38,9 +38,8 @@ recompiled.
 
 ## Installation
 
-There are two ways to install: from conda, or from an app installer. Conda is the
-easier one and is recommended. The app installer route is documented at the
-very end of this README file.
+The distribution is installed with conda (or mamba, micromamba, pixi), from the `bmad-sim`
+channel on anaconda.org.
 
 Note that the distribution ships its own Julia, so Julia does not need to be installed
 separately. The bundled Julia is version 1.13.
@@ -79,7 +78,7 @@ Then open a new terminal and run the install again.
 
 Useful Conda commands:
 ```bash
-conda list | grep scibmad        # Installed version, e.g. 0.5.2+26.09.01 -- see "Version numbers" below.
+conda list | grep scibmad        # Installed version, e.g. 0.9.0 -- see "Version numbers" below.
 conda search -c bmad-sim scibmad # List all versions available on the channel.
 conda update -c bmad-sim scibmad # Update to the latest version.
 conda uninstall scibmad          # Uninstall. No channel needed: it only removes what is installed.
@@ -87,16 +86,18 @@ conda uninstall scibmad          # Uninstall. No channel needed: it only removes
 
 ### Version numbers
 
-A conda version looks like `0.5.2+26.09.01`. The first part is the version of `SciBmad`
-itself; the part after the `+` is the date the distribution was built, as `YY.MM.DD` with
-month and day zero-padded. So `0.5.2+26.09.01` is SciBmad 0.5.2, built on 1 September 2026.
+The version of the conda package is the version of `SciBmad` it ships, e.g. `0.9.0`. A
+rebuild of the same SciBmad version (e.g. with fixes to the distribution itself) has a higher
+build number, the number at the end of the build string that `conda list` shows (`h60d57d3_1`).
+Releases up to 0.6.0 were versioned `<SciBmad version>+<build date>`, e.g. `0.6.0+26.10.14`.
+
+The channel keeps the two newest releases. The packages of every release since 0.9.0 are on its
+[GitHub release page](https://github.com/bmad-sim/SciBmad/releases); install one with
+`conda install <file>`.
 
 ## Running the Distribution
 
 - If installed with conda, run `scibmad`. This starts Julia in the terminal.
-
-- If installed from an installer, run the `SciBmadDistribution` app. This should open a
-  Julia window.
 
 - In Julia, the command `using SciBmad` will load the Distribution.
 
@@ -144,7 +145,7 @@ result can be used programmatically.
 Note that `Pkg.status()` does *not* answer this question. The bundled packages live in
 their own project, so what it reports is your own project, which on a fresh install is
 empty. Use `versions()` instead. And make sure you are running the distribution's Julia --
-`scibmad`, or the app -- rather than another Julia you have installed, which knows nothing
+`scibmad` -- rather than another Julia you have installed, which knows nothing
 about any of this.
 
 ## Setting up the Distribution for use from Jupyter
@@ -213,93 +214,66 @@ whatever kernel it defaults to.
 
 # For Maintainers:
 
-## Building
+## Releases
 
-- If desired, modify the set of packages to be bundled by editing `Project.toml`.
+The distribution is built by `.github/workflows/Release.yml` of this repository, from the
+staging driver and recipe under `meta/conda/`, for five platforms: macOS (x86_64, arm64), Linux
+(x86_64, aarch64) and Windows (x86_64). It is published to the `bmad-sim` channel on
+anaconda.org.
 
-- Edit `Project.toml`: set the `SciBmad` compat entry to the version to build the distribution
-  around. Also update the `version` string to the current date. The format is `"YY.M.D"` where
-  `M` is the month and `D` is the day without any leading zeros. Example: Use `"26.8.3"` 
-  instead of `"26.08.03"`. 
-
-  If changing the Julia version, this needs to be changed in three files: `Project.toml`, 
-  `meta/Project.toml`, and `.github/workflows/Release.yml`
-
-- Re-resolve the package set so that `Manifest.toml` matches the new compat entry;
-  ```bash
-  julia --project=. -e 'using Pkg; Pkg.update()'
-  ```
-
-- Install the build dependencies. This also re-resolves `meta/Manifest.toml` against the Julia
-  version set in `meta/Project.toml`, so it is required even if you skip the local build below:
+- **A SciBmad release builds and publishes it.** When SciBmad `<version>` is registered, TagBot
+  pushes the tag `v<version>`. The workflow then builds the distribution with that SciBmad,
+  publishes it, attaches the packages to the GitHub release, and publishes the Python package
+  (`python/`) to PyPI and the channel. The release fails before building if the versions of
+  `julia/Project.toml` and the Python package are not all `<version>`.
+- **SciBmad is chosen when building**, by `meta/scibmad.jl`: the tag's version for a release,
+  the newest registered version by default otherwise. `Manifest.toml` holds the versions of all
+  other packages. The packages of the SciBmad ecosystem take the newest versions that SciBmad
+  allows, all others stay as in `Manifest.toml` (the patches in `meta/patches/` are made for
+  those versions).
+- **A pull request that changes `distribution/`** builds and tests every platform and
+  publishes nothing.
+- **By hand**: in GitHub under `Actions`, press `Release`, then `Run workflow`. Inputs:
+  - `scibmad`: `latest` (default), a registered version such as `0.8.0`, or `checkout` for
+    `julia/` of the branch or tag the run is on.
+  - `publish`: upload to the channel. Left unticked, the packages stay as workflow artifacts
+    (5 days), which is the way to check a change without putting anything on the channel.
+  - `build_number`: raise it to republish the same SciBmad version (run on its tag, so that
+    the packages are also attached to its GitHub release).
+  - `platforms`: a comma-separated list instead of `all` (`macos-x86_64`, `macos-aarch64`,
+    `linux-x86_64`, `linux-aarch64`, `windows-x86_64`), so one target can be rebuilt without
+    waiting on the other four. Each job spends about an hour precompiling.
+  - `artifacts_from_run`: publish the packages an earlier run built, skipping the builds, for
+    when only the upload failed.
+  - `remove_previous_release`: see below.
+- **The channel keeps two releases.** Its storage quota is about 10 GiB and a release is
+  4-5 GiB. A push that would lift the storage over the limit fails with `402 Payment
+  Required` after every platform has built, and leaves a version on the channel with no files
+  under it (bmad-sim/SciBmad-Distribution#32). The workflow therefore deletes everything
+  older than the previous release before uploading, using the organization token
+  `ANACONDA_API_TOKEN`. If several old versions are there, the one kept is the newest of those
+  with the most platforms. `remove_previous_release` also deletes the previous release, after
+  the upload and only if the new release has every platform the previous one has.
+- **To change the bundled packages** or update them, edit `Project.toml` and run
+  `julia --project=. -e 'using Pkg; Pkg.update()'` with Julia 1.13 (check the patches in
+  `meta/patches/` against the new versions). Changing the Julia version takes `Project.toml`,
+  `meta/Project.toml` and `.github/workflows/Release.yml`, and re-resolving both manifests.
+- **A local build** of the host platform (about an hour) catches a broken build before the
+  five-platform matrix:
   ```bash
   julia --project=meta -e 'using Pkg; Pkg.instantiate()'
+  julia --project=. meta/scibmad.jl latest
+  julia --project=meta meta/conda/stage.jl --dest=build/conda
   ```
-
-- Optionally, verify the build locally. This is not needed to produce a release but can save time
-  when debugging. The output goes
-  to the gitignored `build` directory, and the release workflow rebuilds everything from a fresh
-  checkout. It may be worth doing to catch a broken build in one local run rather than after
-  a five-platform CI matrix, but it targets the host platform only, so it cannot reproduce the
-  platform-specific failures the workflow guards against:
-  ```bash
-  julia --project=meta -m AppBundler build . --build-dir=build --selfsign
-  ```
-
-- Push the updated `Project.toml`, `Manifest.toml`, `meta/Project.toml` and `meta/Manifest.toml`
-  to the GitHub repo main branch via a Pull Request. `meta/Manifest.toml` 
-  records the Julia version the build dependencies were resolved against, and the
-  release workflow installs exactly the versions it pins.
-
-- **A conda publish keeps the previous release on anaconda.org and deletes older ones.**
-  The channel's storage quota is about 10 GiB and a release is about 4-5 GiB, so only two
-  fit. A push that would lift the storage over the limit fails with `402 Payment Required`
-  after every platform has built, and leaves a version on the channel with no files under
-  it (Issue #32). The conda workflow therefore deletes everything older than the previous
-  release before uploading, using its organization token. If several old versions are
-  there, the one kept is the newest of those with the most platforms.
-
-  To drop the previous release as well, tick `remove_previous_release` when running the
-  workflow. That happens after the upload, and only if the new release has every platform
-  the previous one has. Creating a GitHub release also publishes, and always keeps the
-  previous release. Deleted files cannot be recovered.
-
-- In GitHub under the `Actions` menu, press `Build Release Assets` and then `Run workflow`. 
-  To have the bundles attached to a release, put the tag of an existing release in the optional
-  `Release tag to upload to` field; left empty, the run only leaves the bundles as workflow
-  artifacts, which are deleted after a day. The same workflow also runs automatically whenever
-  a release is created.
-
-## Conda packaging
-
-The conda package is built and published by a separate workflow from the installers, in
-`.github/workflows/Conda.yml`, from the recipe and staging driver under `meta/conda/`. It
-publishes to the `bmad-sim` channel on anaconda.org.
-
-To publish a release: in GitHub under `Actions`, press `Build and Publish Conda Packages`,
-then `Run workflow`, and tick `publish`. Left unticked, the run builds and tests every
-platform and leaves the packages as workflow artifacts, which is the way to check a change
-without putting anything on the channel. The same workflow runs automatically when a
-release is created. Two other inputs are useful:
-
-- `platforms` takes a comma-separated list instead of `all`, so one target can be rebuilt
-  without waiting on the other four -- each job spends over an hour precompiling. The
-  names are `macos-x86_64`, `macos-aarch64`, `linux-x86_64`, `linux-aarch64` and
-  `windows-x86_64`, not the conda subdir names.
-- `artifacts_from_run` takes the ID of an earlier run and publishes the packages that run
-  produced, skipping the builds entirely. This is for when the packages are fine and only
-  the upload failed; it turns a three-hour retry into a two-minute one.
+  The payload is then in `build/conda/payload`; `bin/julia` there runs it.
 
 Some things about this are not obvious from the files:
 
 - `meta/conda/stage.jl` calls `AppBundler`'s `JuliaImg.stage` directly rather than going
-  through `AppBundler.main`. The DMG, MSIX and Snap paths each wrap the same payload in a
-  differently shaped container, while `stage` is the step underneath all of them, so
-  calling it gives one layout on every platform and skips code signing -- which a conda
-  package neither needs nor wants, since an absent signature is nothing for Gatekeeper to
-  reject.
+  through `AppBundler.main`, which wraps the payload in an app container (DMG, MSIX, Snap):
+  `stage` gives one layout on every platform and no code signing.
 
-- The payload is staged with `RUNTIME_MODE=MIN`, not the `SANDBOX` the installers use.
+- The payload is staged with `RUNTIME_MODE=MIN`, not the `SANDBOX` of AppBundler's app containers.
   SANDBOX has `AppEnv` locate the per-user depot through the container it assumes it is
   running in, and a conda install is in no container: outside one, the Snap and MSIX code
   paths both fall back to a temporary directory, and anything the user installed with
@@ -367,8 +341,7 @@ Some things about this are not obvious from the files:
   the tag the payload got the wrong LLVMExtra artifact, LLVM.jl failed to load while
   packages were precompiled, and SciBmad and about half the other packages were left
   without a cache. AppBundler still reports success in that case, so `stage.jl` fails the
-  build if any of the project's packages has no precompile cache. `Release.yml` builds
-  through `AppBundler.main` and does not get this fix.
+  build if any of the project's packages has no precompile cache.
 
 - Every matrix entry names its conda subdir explicitly. rattler-build otherwise infers it
   from the machine it is running on, which is wrong for the macOS targets because both are
@@ -536,81 +509,3 @@ forwarding, and in some containers and virtual machines — use `CairoMakie` the
 renders into a browser and is the backend to use from a notebook served over the network. When
 several are loaded, whichever was activated last (`CairoMakie.activate!()` and friends)
 receives the plots.
-
-For the macOS install, the closing `chmod` makes the installed bundle read-only. 
-The distribution ships its Julia
-package cache inside the app itself; if Julia writes there while running, it invalidates the
-app's code signature and macOS then refuses to launch it.
-
-For the macOS install, 
-if you prefer the Finder, the order matters: click the app on the mounted disk image
-*first* and approve it under `Settings -> Privacy & Security`, and only then drag it into
-`Applications`. Dragging before approving is what fails. Then apply the `chmod` command
-above to prevent modification of the app. 
-If the app shows a white "no entry" circle and will not start, 
-something has written a file inside the app bundle after installation, which invalidates its
-code signature. macOS then refuses to launch it and reports nothing at all: no error dialog,
-no crash report, no log entry. Confirm with:
-
-```bash
-codesign --verify --strict /Applications/SciBmadDistribution.app
-```
-
-A reply of `a sealed resource is missing or invalid` identifies this problem, and the
-accompanying `file added:` line names the file responsible. Removing that file restores the
-signature and the app starts normally:
-
-```bash
-sudo rm "/Applications/SciBmadDistribution.app/<path from the file added: line>"
-```
-
-Reinstalling also works, but the problem will recur unless the `chmod -R a-w` step from the
-installation instructions is applied.
-
-## Old Stuff
-
-### App Installation (Not Recommended!)
-
-Conda is recommended because the app installers below are signed with a self-signed
-certificate, which both Windows and macOS refuse to trust without the manual steps
-described there. A conda package carries no signature for them to reject. 
-
-The app installation installs an app into the standard area. Startup means running the app
-instead of using the `scibmad` command from the terminal with a Conda install.
-
-Download the appropriate pre-built distribution (MSIX, Snap, or DMG) from the **Assets**
-section on the [releases page](https://github.com/bmad-sim/SciBmad-Distribution/releases)
-(you may need to expand the Assets dropdown for prerelease versions), then follow the
-instructions for your platform:
-
-- **MSIX (Windows)**: The released bundles are signed with a self-signed certificate, so
-  Windows will not trust them out of the box. Open the MSIX bundle properties and add its
-  certificate to the trusted certificate authorities first (see
-  https://www.advancedinstaller.com/install-test-certificate-from-msix.html). Then
-  double-click the installer and install the app.
-- **Snap (Linux)**: `snap install --classic --dangerous SciBmadDistribution.snap`
-- **DMG (macOS)**: The released bundles are signed with a self-signed certificate, so macOS
-  does not trust them out of the box. In addition, macOS attaches a *quarantine* flag to
-  anything copied out of a downloaded disk image, and Gatekeeper refuses to launch a
-  quarantined app that it cannot verify. To get around the security, 
-  install from the Terminal, substituting the appropriate directory and name of the 
-  dmg file you downloaded in the second line (the other lines do not need to be modified):
-  ```bash
-  sudo rm -rf /Applications/SciBmadDistribution.app
-  hdiutil attach ~/Downloads/scibmaddistribution-26.8.26-aarch64.dmg
-  ditto "/Volumes/SciBmadDistribution Installer/SciBmadDistribution.app" /Applications/SciBmadDistribution.app
-  hdiutil detach "/Volumes/SciBmadDistribution Installer"
-  sudo xattr -dr com.apple.quarantine /Applications/SciBmadDistribution.app
-  sudo chmod -R a-w /Applications/SciBmadDistribution.app
-  ```
-  This may take a minute or two. Note: The `sudo` commands will ask for a password.
-
-  The first line matters when upgrading and is harmless on a first install. `ditto` copies
-  *into* an existing directory rather than replacing it, so any file the old version had and
-  the new one does not survives inside the new bundle. A file that is not in the app's
-  signature is exactly what breaks it: the app then fails to launch with no error at all, in
-  the way described under "Notes" below. Upgrading from a version that bundled a package the
-  new one drops — `Revise` was removed after 26.8.23 — hits this. Deleting the old app first
-  avoids it.
-
-

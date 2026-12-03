@@ -1,17 +1,11 @@
 # Stage the distribution payload as a plain directory, for conda packaging.
 #
-# The DMG/MSIX/Snap build paths all wrap the same payload in a platform-specific
-# container, and each container imposes its own layout: a `.app` with the tree under
-# `Contents/Libraries` on macOS, a snap directory on Linux, an msix directory on
-# Windows. A conda package wants none of that -- it wants the payload itself, in the
-# same shape on every platform, so that one recipe can install it into a prefix.
-#
-# `AppBundler.main ... -D compress=false` gets close, but still produces the three
-# different container shapes. `JuliaImg.stage` is the step underneath all of them and
-# is already platform-parameterised, so calling it directly gives one layout
-# everywhere and skips DMG packing and code signing, neither of which a conda
-# package needs. (Not needing them is the point of the exercise: no signature means
-# nothing for Gatekeeper to reject.)
+# `AppBundler.main` wraps the payload in a platform-specific app container (DMG, MSIX,
+# Snap), each with its own layout. A conda package wants the payload itself, in the same
+# shape on every platform, so that one recipe can install it into a prefix.
+# `JuliaImg.stage` is the step underneath the containers and is already
+# platform-parameterised, so calling it directly gives one layout everywhere and skips
+# packing and code signing.
 #
 # Usage:
 #     julia --project=meta meta/conda/stage.jl --target-arch=aarch64 [--os=macos]
@@ -448,8 +442,8 @@ function main(args)
     arch, os, dest = cfg[:arch], cfg[:os], cfg[:dest]
 
     # Both of these are done here rather than in the workflow, because forgetting
-    # either produces a failure an hour into a build rather than at the start, and
-    # the DMG workflow has already had to learn both of them the hard way.
+    # either produces a failure an hour into a build rather than at the start (the
+    # former DMG workflow learnt both the hard way).
     #
     # `CI` decides how AppBundler compiles the bundled packages (`JuliaImg.jl:93`):
     # unset, it calls `Pkg.precompile`; set -- as it always is on a runner -- it
@@ -467,7 +461,7 @@ function main(args)
     get!(ENV, "JULIA_CONDAPKG_BACKEND", "Null")
 
     # Same preference resolution `AppBundler.main_build` performs, so that a payload
-    # staged here is configured identically to the one inside a released DMG.
+    # staged here is configured as `AppBundler.main` would configure it.
     # `load_preferences` validates `LocalPreferences.toml` against AppBundler's schema
     # and fills in defaults (version from Project.toml, bundle identifier, ...).
     project_preferences = load_preferences(SOURCES_DIR)
@@ -499,7 +493,7 @@ function main(args)
     ispath(payload) && rm(payload; recursive = true, force = true)
     mkpath(payload)
 
-    # RUNTIME_MODE is deliberately MIN rather than the SANDBOX the DMG uses. SANDBOX
+    # RUNTIME_MODE is deliberately MIN rather than the SANDBOX of the app containers. SANDBOX
     # asks AppEnv to find the per-user depot through the container it assumes it is
     # running in, and outside that container two of the three platforms fall back to a
     # temporary directory that is wiped between runs -- `set_depot_path_snap!` when

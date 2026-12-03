@@ -24,6 +24,13 @@ All are local clones in `~/.julia/dev` (local branches may be ahead of GitHub):
 - PySciBmad (Python package `pyscibmad`, `import scibmad as sb`), in `python/` of SciBmad: SciBmad
   from Python, a thin generic layer on juliacall; see "PySciBmad" at the end of this file.
 
+The repository bmad-sim/SciBmad (SciBmad.jl until Dec 2026) holds the Julia package in `julia/`
+(registered with `subdir = "julia"`; paths of SciBmad's source in this file are relative to it),
+the Python package in `python/`, the conda distribution in `distribution/` (bmad-sim/
+SciBmad-Distribution until Dec 2026, moved with its history), and the docs, examples and lattices
+of both languages at the top. `.github/workflows/Release.yml` builds and publishes the distribution
+and the Python package when TagBot pushes a release tag; see `distribution/README.md`.
+
 Versions are coupled: SciBmad 0.9.0 (as 0.8.1) needs BeamTracking 0.10.4, Beamlines 0.14.1,
 AtomicAndPhysicalConstants 0.12, NonlinearNormalForm 0.5.5, GTPSA 1.5.6, TPSAInterface 0.3.1,
 BatchSolve 0.1.10, FundamentalFrequencies 0.1.2 (SciBmad 0.7: BeamTracking 0.9, Beamlines 0.12).
@@ -120,7 +127,7 @@ plainly what was not verified and what could be wrong. Never present unverified 
 
 - Keep scripts, environments, logs and serialized results outside the repositories (a scratch 
   directory); they are not kept between sessions, so recreate them as below.
-- Scratch environment: `Pkg.develop` the local clones (SciBmad, BeamTracking, Beamlines, 
+- Scratch environment: `Pkg.develop` the local clones (SciBmad's `julia/`, BeamTracking, Beamlines, 
   AtomicAndPhysicalConstants, BatchSolve, FundamentalFrequencies, GTPSA, GTPSA_jll, 
   NonlinearNormalForm, TPSAInterface) and add BenchmarkTools, Profile, Test, DelimitedFiles (for 
   BeamTracking's own tests, its test dependencies: see `BeamTracking/AGENTS.md`). One environment 
@@ -129,7 +136,7 @@ plainly what was not verified and what could be wrong. Never present unverified 
   put `[SciBmad]` / `precompile_workload = false` in the environment's `LocalPreferences.toml`, and 
   run Pkg operations with `JULIA_PKG_PRECOMPILE_AUTO=0`. The dependencies keep their caches; 
   SciBmad itself then precompiles in ~45 s.
-- SciBmad tests: `julia --project=<env> -e 'include(joinpath(ENV["HOME"], ".julia/dev/SciBmad/test/runtests.jl"))'`. 
+- SciBmad tests: `julia --project=<env> -e 'include(joinpath(ENV["HOME"], ".julia/dev/SciBmad/julia/test/runtests.jl"))'`. 
   The precompile workload (`@compile_workload` block in `src/SciBmad.jl`) exercises many more paths 
   (tracking with spin, `twiss` orders 1–2, `chrom`, spin, parametric normal forms): run its body as 
   a script after changes, inside the module (`using SciBmad; Core.eval(SciBmad, quote … end)`: 
@@ -965,9 +972,9 @@ values kept alive for the save). With it off the kernels' native code is identic
 - Benchmarks: ESR `twiss(ring)` and `twiss(ring; rf_on=false, chrom=2, cols=["beta1", "dx", "dbeta1"])`, 
   `find_closed_orbit(ring)`, with `ring = include("test/lattices/esr.jl")`. `benchmark/benchmarks.jl` 
   (`SUITE`) has these plus FODO cases (order 2, spin, parametric); `.github/workflows/Benchmark.yml` 
-  runs it with AirspeedVelocity.jl for a PR and its base branch on the same runner (results in the 
-  job summary). The script runs on both revisions, so it may only use API that exists in both 
-  (check it against the base branch's environment). Locally: `include("benchmark/benchmarks.jl"); run(SUITE)`.
+  runs it for a PR and its base branch on the same runner (results in the job summary;
+  AirspeedVelocity.jl, used before, cannot benchmark a package in a subdirectory). The script runs on both revisions, so it may only use API that exists in both 
+  (check it against the base branch's environment). Locally: `include("julia/benchmark/benchmarks.jl"); run(SUITE)`.
 
 ### Comparison with other codes
 
@@ -1592,7 +1599,7 @@ file was the LGPL-2.1 text while its metadata said GPL-3.0-or-later). Facts and 
   autoloaded (scibmad redirects Julia's stdout to the notebook itself, flushed after each cell;
   90 kB of progress lines checked).
 - The SciBmad distribution needs two PythonCall patches to be started from Python
-  (`SciBmad-Distribution/meta/patches/PythonCall`: `src/Core/stdlib.jl`, `ROOT_DIR` baked in;
+  (`distribution/meta/patches/PythonCall`: `src/Core/stdlib.jl`, `ROOT_DIR` baked in;
   `src/C/C.jl`, no bundled Python when embedded). Tested on a hard-linked copy of the installed
   0.6 distribution.
 - 0.9 (Dec 2 2026, PySciBmad branch `scibmad-0.9`): `sb.optimize` (alias of `optimize!`;
