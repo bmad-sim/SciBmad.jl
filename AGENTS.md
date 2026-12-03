@@ -30,6 +30,9 @@ the Python package in `python/`, the conda distribution in `distribution/` (bmad
 SciBmad-Distribution until Dec 2026, moved with its history), and the docs, examples and lattices
 of both languages at the top. `.github/workflows/Release.yml` builds and publishes the distribution
 and the Python package when TagBot pushes a release tag; see `distribution/README.md`.
+The conda channel is the organization `scibmad-forge` on anaconda.org (`CHANNEL` in Release.yml;
+since Dec 3 2026: the login of the old `bmad-sim` organization there is lost, and it keeps 0.6.0).
+conda-forge's `scibmad` 0.1.0 is an unrelated old Python wrapper (conda-forge/scibmad-feedstock).
 
 Versions are coupled: SciBmad 0.9.0 (as 0.8.1) needs BeamTracking 0.10.4, Beamlines 0.14.1,
 AtomicAndPhysicalConstants 0.12, NonlinearNormalForm 0.5.5, GTPSA 1.5.6, TPSAInterface 0.3.1,
