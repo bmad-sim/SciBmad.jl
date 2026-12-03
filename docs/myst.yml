@@ -6,7 +6,7 @@ project:
   # description:
   # keywords: []
   # authors: []
-  github: https://github.com/bmad-sim/SciBmad.jl
+  github: https://github.com/bmad-sim/SciBmad
   # To autogenerate a Table of Contents, run "myst init --write-toc"
 site:
   template: book-theme

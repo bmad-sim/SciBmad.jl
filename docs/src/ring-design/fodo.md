@@ -401,9 +401,9 @@ the file records how the strengths were found.
 
 :::{only} julia
 The solutions of exercises 1 to 3 are in the lattice file of this chapter,
-[`lattices/01-fodo.jl`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/01-fodo.jl).
+[`lattices/01-fodo.jl`](https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/01-fodo.jl).
 :::
 :::{only} python
 The solutions of exercises 1 to 3 are in the lattice file of this chapter,
-[`lattices/ch01_fodo.py`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/ch01_fodo.py).
+[`lattices/ch01_fodo.py`](https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/ch01_fodo.py).
 :::

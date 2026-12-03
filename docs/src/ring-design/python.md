@@ -4,7 +4,7 @@
 Every example of this tutorial is also written in Python: switch to it with the "Julia | Python"
 button at the top of the page. The Python examples use the Python package `scibmad`, which runs
 SciBmad (see [Installation](../installation.md)), with the lattice of each chapter in the
-package [`lattices`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices)
+package [`lattices`](https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices)
 (`from lattices.ch05_ring import *`), the Python version of the Julia lattice files.
 
 ```python

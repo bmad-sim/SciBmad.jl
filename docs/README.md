@@ -10,7 +10,7 @@ This directory contains all documentation for SciBmad, combining narrative docum
 # Python dependency
 pip install -r docs/requirements.txt
 # Julia dependency
-julia --project=docs -e 'using Pkg; Pkg.develop(PackageSpec(path=pwd())); Pkg.instantiate()'
+julia --project=docs -e 'using Pkg; Pkg.develop(PackageSpec(path="julia")); Pkg.instantiate()'
 ```
 
 ### Build All (Combined Documenter + Sphinx) Documentation
@@ -426,8 +426,8 @@ that uses a JS redirect back to the main Sphinx docs.
 - **API reference (Documenter):** sidebar shows "← Documentation" link
 
 Both systems are deployed as a unified site:
-- Main docs at root: `https://bmad-sim.github.io/SciBmad.jl/`
-- API reference: `https://bmad-sim.github.io/SciBmad.jl/api/`
+- Main docs at root: `https://bmad-sim.github.io/SciBmad/`
+- API reference: `https://bmad-sim.github.io/SciBmad/api/`
 
 ## Automatic Deployment
 

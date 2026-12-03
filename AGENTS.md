@@ -24,6 +24,13 @@ All are local clones in `~/.julia/dev` (local branches may be ahead of GitHub):
 - PySciBmad (Python package `pyscibmad`, `import scibmad as sb`), in `python/` of SciBmad: SciBmad
   from Python, a thin generic layer on juliacall; see "PySciBmad" at the end of this file.
 
+The repository bmad-sim/SciBmad (SciBmad.jl until Dec 2026) holds the Julia package in `julia/`
+(registered with `subdir = "julia"`; paths of SciBmad's source in this file are relative to it),
+the Python package in `python/`, the conda distribution in `distribution/` (bmad-sim/
+SciBmad-Distribution until Dec 2026, moved with its history), and the docs, examples and lattices
+of both languages at the top. `.github/workflows/Release.yml` builds and publishes the distribution
+and the Python package when TagBot pushes a release tag; see `distribution/README.md`.
+
 Versions are coupled: SciBmad 0.9.0 (as 0.8.1) needs BeamTracking 0.10.4, Beamlines 0.14.1,
 AtomicAndPhysicalConstants 0.12, NonlinearNormalForm 0.5.5, GTPSA 1.5.6, TPSAInterface 0.3.1,
 BatchSolve 0.1.10, FundamentalFrequencies 0.1.2 (SciBmad 0.7: BeamTracking 0.9, Beamlines 0.12).
@@ -120,7 +127,7 @@ plainly what was not verified and what could be wrong. Never present unverified 
 
 - Keep scripts, environments, logs and serialized results outside the repositories (a scratch 
   directory); they are not kept between sessions, so recreate them as below.
-- Scratch environment: `Pkg.develop` the local clones (SciBmad, BeamTracking, Beamlines, 
+- Scratch environment: `Pkg.develop` the local clones (SciBmad's `julia/`, BeamTracking, Beamlines, 
   AtomicAndPhysicalConstants, BatchSolve, FundamentalFrequencies, GTPSA, GTPSA_jll, 
   NonlinearNormalForm, TPSAInterface) and add BenchmarkTools, Profile, Test, DelimitedFiles (for 
   BeamTracking's own tests, its test dependencies: see `BeamTracking/AGENTS.md`). One environment 
@@ -129,7 +136,7 @@ plainly what was not verified and what could be wrong. Never present unverified 
   put `[SciBmad]` / `precompile_workload = false` in the environment's `LocalPreferences.toml`, and 
   run Pkg operations with `JULIA_PKG_PRECOMPILE_AUTO=0`. The dependencies keep their caches; 
   SciBmad itself then precompiles in ~45 s.
-- SciBmad tests: `julia --project=<env> -e 'include(joinpath(ENV["HOME"], ".julia/dev/SciBmad/test/runtests.jl"))'`. 
+- SciBmad tests: `julia --project=<env> -e 'include(joinpath(ENV["HOME"], ".julia/dev/SciBmad/julia/test/runtests.jl"))'`. 
   The precompile workload (`@compile_workload` block in `src/SciBmad.jl`) exercises many more paths 
   (tracking with spin, `twiss` orders 1–2, `chrom`, spin, parametric normal forms): run its body as 
   a script after changes, inside the module (`using SciBmad; Core.eval(SciBmad, quote … end)`: 
@@ -965,9 +972,9 @@ values kept alive for the save). With it off the kernels' native code is identic
 - Benchmarks: ESR `twiss(ring)` and `twiss(ring; rf_on=false, chrom=2, cols=["beta1", "dx", "dbeta1"])`, 
   `find_closed_orbit(ring)`, with `ring = include("test/lattices/esr.jl")`. `benchmark/benchmarks.jl` 
   (`SUITE`) has these plus FODO cases (order 2, spin, parametric); `.github/workflows/Benchmark.yml` 
-  runs it with AirspeedVelocity.jl for a PR and its base branch on the same runner (results in the 
-  job summary). The script runs on both revisions, so it may only use API that exists in both 
-  (check it against the base branch's environment). Locally: `include("benchmark/benchmarks.jl"); run(SUITE)`.
+  runs it for a PR and its base branch on the same runner (results in the job summary;
+  AirspeedVelocity.jl, used before, cannot benchmark a package in a subdirectory). The script runs on both revisions, so it may only use API that exists in both 
+  (check it against the base branch's environment). Locally: `include("julia/benchmark/benchmarks.jl"); run(SUITE)`.
 
 ### Comparison with other codes
 
@@ -1581,20 +1588,44 @@ file was the LGPL-2.1 text while its metadata said GPL-3.0-or-later). Facts and 
 - Display: `show` with `IOContext(:python => true)`; SciBmad uses it for its hints of indexing
   with keywords (`_kwindex` in `track.jl`: `x(turn=n)` for Python, unchanged in Julia).
 - Runtime: the Julia is chosen at `import scibmad` (explicit, env vars, config, juliacall's env
-  vars, the conda distribution in the environment, juliapkg). juliacall's Python package must be
-  PythonCall's exact version (an assert): for a given project and the distribution, the copy in
-  PythonCall's `pysrc` is put first on `sys.path`. `PYTHON_JULIACALL_HANDLE_SIGNALS=yes` by
-  default: without Julia's signal handlers, any second Julia thread (threads > 1, and the wait
-  thread of Metal.jl) crashes the process at a GC safepoint (SIGBUS in `ijl_process_events`,
-  seen with the GPU dynamic aperture). Julia's SIGINT handler would then end the process on
-  Ctrl-C (in Python code too), so Python's handler is put back after Julia starts: Ctrl-C raises
-  KeyboardInterrupt when Julia returns (checked both ways). juliacall's IPython extension is not
-  autoloaded (scibmad redirects Julia's stdout to the notebook itself, flushed after each cell;
-  90 kB of progress lines checked).
+  vars, the conda distribution in the environment, the downloaded distribution, juliapkg).
+  juliacall's Python package must be PythonCall's exact version (an assert): for a given project and
+  the distribution, the copy in PythonCall's `pysrc` is put first on `sys.path`.
+  `PYTHON_JULIACALL_HANDLE_SIGNALS=yes` by default: without Julia's signal handlers, any second
+  Julia thread (threads > 1, and the wait thread of Metal.jl) crashes the process at a GC safepoint
+  (SIGBUS in `ijl_process_events`, seen with the GPU dynamic aperture). Julia's SIGINT handler would
+  then end the process on Ctrl-C (in Python code too), so Python's handler is put back after Julia
+  starts: Ctrl-C raises KeyboardInterrupt when Julia returns (checked both ways). juliacall's
+  IPython extension is not autoloaded (scibmad redirects Julia's stdout to the notebook itself,
+  flushed after each cell; 90 kB of progress lines checked).
 - The SciBmad distribution needs two PythonCall patches to be started from Python
-  (`SciBmad-Distribution/meta/patches/PythonCall`: `src/Core/stdlib.jl`, `ROOT_DIR` baked in;
+  (`distribution/meta/patches/PythonCall`: `src/Core/stdlib.jl`, `ROOT_DIR` baked in;
   `src/C/C.jl`, no bundled Python when embedded). Tested on a hard-linked copy of the installed
   0.6 distribution.
+- pip installations download the distribution (Dec 3 2026, maintainer: a pip install must not
+  compile SciBmad, whose precompile needs 12-15 GB; `_runtime.py`, "Downloading the SciBmad
+  distribution"): on the first use (`start()`, not at import), the conda package of the platform
+  from the GitHub release `v{SCIBMAD_VERSION}`, found with the index `scibmad-<v>-index.json`
+  that Release.yml attaches (file, sha256, size per conda platform; merged with the index on the
+  release, so rebuilding some platforms keeps the others), else from the conda channel (only the
+  newest releases). Unpacked with `zipfile` + `compression.zstd` (3.14) or `backports.zstd`
+  (a pip dependency below 3.14) + `tarfile` (`filter="data"`, checks by hand where Python lacks
+  it) into `distributions_dir()/<version>` (`~/.local/share/scibmad-dist`, short for Windows'
+  259 characters: the payload's longest path has 160), renamed into place (no lock: concurrent
+  processes each download, the first rename wins; retried on Windows). The package is
+  relocatable (the recipe turns relocation and prefix detection off). PyPI wheels were the
+  alternative: rejected for PyPI's limits (100 MB per file, 10 GB per project by default; ~1 GB
+  per file needed), no symlinks in wheels, a copy per venv. A 404 for the index (version or
+  platform not published) falls back to juliapkg with a notice; an unreachable release is an
+  error (not a silent 12 GB compile). `SCIBMAD_DOWNLOAD=no`/`config --download no`,
+  `SCIBMAD_DISTRIBUTIONS`/`config --distributions`, `SCIBMAD_DIST_URL` (tests, mirrors).
+  macOS: files written by Python carry no quarantine mark (checked: `urllib`, `gh` downloads and
+  the unpacked tree), so Gatekeeper does not check them; `julia` is signed by the Julia project,
+  the pkgimages ad hoc by the linker; the marks are removed if the download has one. Measured
+  (macOS arm64 package of the Release run on #183, SciBmad 0.8.0, local server): download +
+  unpack + start + `using SciBmad` 33.6 s, 2.7 GB, nothing compiled into the user depot, first
+  `twiss` q1 equal to the conda-style run. Tests `tests/test_download.py` (local HTTP server, fake
+  packages; one negative control per safeguard fails one test each).
 - 0.9 (Dec 2 2026, PySciBmad branch `scibmad-0.9`): `sb.optimize` (alias of `optimize!`;
   `sb.match` is gone with `match!`). Keyword arguments and properties named like a Python
   keyword take a trailing underscore (PEP 8), `sb.CMAES(lambda_=8)` (`_julia_name` in

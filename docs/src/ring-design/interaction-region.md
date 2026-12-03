@@ -278,4 +278,4 @@ fig
    SciBmad not need one?
 
 The lattice file of this chapter is
-[`lattices/06-interaction-region.jl`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/06-interaction-region.jl).
+[`lattices/06-interaction-region.jl`](https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/06-interaction-region.jl).

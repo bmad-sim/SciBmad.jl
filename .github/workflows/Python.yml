@@ -1,13 +1,13 @@
 name: Python
 
-# The Python package in python/ (pyscibmad), tested against this checkout of SciBmad.jl
+# The Python package in python/ (pyscibmad), tested against julia/ of this checkout
 on:
   push:
     branches: [main]
     tags: ['*']
-    paths: ['python/**', 'src/**', 'ext/**', 'Project.toml', '.github/workflows/Python.yml']
+    paths: ['python/**', 'julia/src/**', 'julia/ext/**', 'julia/Project.toml', '.github/workflows/Python.yml']
   pull_request:
-    paths: ['python/**', 'src/**', 'ext/**', 'Project.toml', '.github/workflows/Python.yml']
+    paths: ['python/**', 'julia/src/**', 'julia/ext/**', 'julia/Project.toml', '.github/workflows/Python.yml']
   workflow_dispatch:
 
 concurrency:
@@ -45,7 +45,7 @@ jobs:
         run: |
           mkdir -p jlenv
           printf '[SciBmad]\nprecompile_workload = false\n' > jlenv/LocalPreferences.toml
-          julia --project=jlenv -e 'using Pkg; Pkg.develop(path=pwd()); Pkg.add("PythonCall"); Pkg.precompile()'
+          julia --project=jlenv -e 'using Pkg; Pkg.develop(path="julia"); Pkg.add("PythonCall"); Pkg.precompile()'
       - name: Install the Python package
         run: python -m pip install -e "python[test]"
       - name: Test

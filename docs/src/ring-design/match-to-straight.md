@@ -205,4 +205,4 @@ sb.value([tw_f.beta1[-1], tw_ssf.beta1[sb.begin], tw_f.alpha2[-1], tw_ssf.alpha2
    Which would you choose?
 
 The solution of exercise 1 is in the lattice file of this chapter,
-[`lattices/03-match-to-straight.jl`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/03-match-to-straight.jl).
+[`lattices/03-match-to-straight.jl`](https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/03-match-to-straight.jl).

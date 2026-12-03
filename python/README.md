@@ -1,8 +1,8 @@
 # PySciBmad
 
 SciBmad from Python. The package `pyscibmad` (`import scibmad as sb`), in the directory `python/`
-of the SciBmad.jl repository, runs
-[SciBmad.jl](https://github.com/bmad-sim/SciBmad.jl), the Julia toolkit for charged particle
+of the SciBmad repository, runs
+[SciBmad.jl](https://github.com/bmad-sim/SciBmad/tree/main/julia), the Julia toolkit for charged particle
 beam dynamics, inside Python: every function and type of SciBmad is a name of `scibmad`, with
 the same arguments, and the results are Python objects (NumPy arrays where they are numbers).
 
@@ -29,16 +29,16 @@ res = sb.track(fodo, v0=np.random.rand(1000, 6) * 1e-4, n_turns=100)
 res.x(turn=100)                          # Julia's res.x[turn=100]
 ```
 
-The [SciBmad documentation](https://bmad-sim.github.io/SciBmad.jl) shows every example in
+The [SciBmad documentation](https://bmad-sim.github.io/SciBmad) shows every example in
 Python or in Julia (the switch at the top of each page). What Python writes differently from
 Julia, and why, is on its page
-[SciBmad from Python](https://bmad-sim.github.io/SciBmad.jl/python/python.html).
+[SciBmad from Python](https://bmad-sim.github.io/SciBmad/python/python.html).
 
 ## Installation
 
 ```bash
 conda install -c bmad-sim -c conda-forge pyscibmad   # with the precompiled SciBmad distribution
-pip install pyscibmad                                 # or: Julia and SciBmad are installed on first use
+pip install pyscibmad                                 # or: downloads the distribution on first use
 ```
 
 There is nothing else to install: Julia runs inside the Python process. Which Julia runs SciBmad
@@ -52,9 +52,14 @@ is decided at `import scibmad`, in this order:
 4. juliacall's own `PYTHON_JULIACALL_EXE` and `PYTHON_JULIACALL_PROJECT`, if set;
 5. the SciBmad distribution of the current conda environment (`conda install -c bmad-sim
    scibmad`, a Julia with SciBmad and the packages it uses precompiled);
-6. otherwise [juliapkg](https://github.com/JuliaPy/pyjuliapkg) installs Julia and the SciBmad.jl
-   version of this release (`src/scibmad/juliapkg.json`) into the Python environment, once
-   (several minutes, for the precompilation).
+6. otherwise the same distribution, downloaded from the GitHub release of this SciBmad version
+   on first use (up to about 1 GB, once per user) into `~/.local/share/scibmad-dist` (Windows:
+   `%LOCALAPPDATA%\scibmad-dist`; `python -m scibmad config --distributions DIR` to change it,
+   `--download no` or `SCIBMAD_DOWNLOAD=no` to turn it off);
+7. where there is no distribution for the platform, or downloads are off,
+   [juliapkg](https://github.com/JuliaPy/pyjuliapkg) installs Julia and the SciBmad.jl version
+   of this release (`src/scibmad/juliapkg.json`) into the Python environment, once (it compiles
+   SciBmad: this takes long and needs a lot of memory).
 
 Each release of `pyscibmad` is made for one release of SciBmad.jl (`scibmad.SCIBMAD_VERSION`):
 updating the Python package updates SciBmad with it (`pip install -U pyscibmad`, `conda update
@@ -89,11 +94,11 @@ soon as SciBmad has it.
 
 ## Development
 
-From this directory, with a Julia environment that develops this checkout of SciBmad.jl (and the
+From this directory, with a Julia environment that develops `julia/` of this checkout (and the
 other SciBmad packages, if you change them too):
 
 ```bash
-julia --project=myenv -e 'using Pkg; Pkg.develop(path=".."); Pkg.add("PythonCall")'
+julia --project=myenv -e 'using Pkg; Pkg.develop(path="../julia"); Pkg.add("PythonCall")'
 pip install -e ".[test]"
 SCIBMAD_JULIA=$(which julia) SCIBMAD_PROJECT=myenv pytest
 ```

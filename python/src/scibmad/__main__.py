@@ -17,18 +17,24 @@ def main(argv=None):
     c.add_argument("--julia", help="a Julia executable")
     c.add_argument("--project", help="the Julia project in which SciBmad is installed")
     c.add_argument("--threads", help="the number of Julia threads (or auto)")
+    c.add_argument("--download", choices=["yes", "no"],
+                   help="whether the precompiled SciBmad distribution is downloaded when no "
+                        "other Julia is given (default yes)")
+    c.add_argument("--distributions", help="where downloaded distributions are kept")
     c.add_argument("--reset", action="store_true", help="use the default again")
-    sub.add_parser("install", help="install (and precompile) Julia and SciBmad now")
+    sub.add_parser("install", help="install Julia and SciBmad now (download the SciBmad "
+                                   "distribution, or install and compile them with juliapkg)")
     g = sub.add_parser("gpu", help="install the Julia package of a GPU kind")
     g.add_argument("kind", choices=["cuda", "metal", "amdgpu", "oneapi"])
     a = p.parse_args(argv)
     if a.cmd == "config":
         cfg = {} if a.reset else _runtime.read_config()
-        for k in ("julia", "project", "threads"):
+        keys = ("julia", "project", "threads", "download", "distributions")
+        for k in keys:
             v = getattr(a, k)
             if v is not None:
                 cfg[k] = v
-        if a.reset or any(getattr(a, k) is not None for k in ("julia", "project", "threads")):
+        if a.reset or any(getattr(a, k) is not None for k in keys):
             _runtime.write_config(cfg)
         print(f"{_runtime.config_file()}: {json.dumps(cfg)}")
         return 0

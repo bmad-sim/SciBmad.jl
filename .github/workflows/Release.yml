@@ -1,0 +1,494 @@
+name: Release
+
+# Builds the SciBmad distribution (distribution/) as conda packages for five platforms and, for a
+# release, publishes them and the Python package (python/):
+#
+# - A tag v<version>, which TagBot pushes once SciBmad <version> is in the General registry:
+#   build with that SciBmad, publish to the `bmad-sim` channel on anaconda.org, attach the
+#   packages to the GitHub release (where every release stays downloadable; the channel only has
+#   room for two), then publish pyscibmad to PyPI and to the channel.
+# - A pull request that changes distribution/: build and test, publish nothing.
+# - By hand (Actions > Release > Run workflow): build with the SciBmad of the `scibmad` input, and
+#   publish the distribution if `publish` is ticked. Run it on a tag to rebuild that release
+#   (with a higher `build_number`).
+#
+# The distribution is built with Julia 1.13 (also in distribution/Project.toml and
+# distribution/meta/Project.toml).
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['distribution/**', '.github/workflows/Release.yml']
+  workflow_dispatch:
+    inputs:
+      scibmad:
+        description: 'SciBmad to build with: "latest" (newest registered), a registered version (e.g. 0.9.0), or "checkout" (julia/ of the branch or tag this runs on)'
+        required: false
+        default: 'latest'
+        type: string
+      publish:
+        description: 'Upload to anaconda.org (otherwise packages are left as workflow artifacts)'
+        required: false
+        default: false
+        type: boolean
+      build_number:
+        description: 'Conda build number: raise it to republish the same SciBmad version'
+        required: false
+        default: '0'
+        type: string
+      platforms:
+        description: 'Which targets to build: "all", or a comma-separated list of macos-x86_64, macos-aarch64, linux-x86_64, linux-aarch64, windows-x86_64'
+        required: false
+        default: 'all'
+        type: string
+      remove_previous_release:
+        description: 'After the upload, also delete the previous release from anaconda.org'
+        required: false
+        default: false
+        type: boolean
+      artifacts_from_run:
+        description: 'Skip building and publish the packages built by this earlier run ID. Requires publish=true.'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The matrix is computed rather than written inline so that a dispatch can rebuild a single
+  # target: a failure is usually specific to one platform, and each job runs for about an hour.
+  matrix:
+    name: Select targets
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.pick.outputs.include }}
+      scibmad: ${{ steps.scibmad.outputs.scibmad }}
+    steps:
+      - uses: actions/checkout@v4
+      # A release must have the same version everywhere: checked before hours of building
+      - name: Check the versions of the release
+        if: github.event_name == 'push'
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          found=$(printf '%s\n' \
+            "julia/Project.toml $(sed -n 's/^version = "\(.*\)"/\1/p' julia/Project.toml)" \
+            "python/src/scibmad/_version.py $(sed -n 's/^__version__ = "\(.*\)"/\1/p' python/src/scibmad/_version.py)" \
+            "python/src/scibmad/_runtime.py $(sed -n 's/^SCIBMAD_VERSION = "\(.*\)"/\1/p' python/src/scibmad/_runtime.py)" \
+            "python/src/scibmad/juliapkg.json $(jq -r '.packages.SciBmad.version | ltrimstr("=")' python/src/scibmad/juliapkg.json)" \
+            "python/conda/recipe.yaml $(sed -n 's/^  version: "\([^"]*\)".*/\1/p' python/conda/recipe.yaml)")
+          echo "$found"
+          if printf '%s\n' "$found" | awk -v v="$v" '$2 != v {bad=1} END {exit !bad}'; then
+            echo "::error::Not every version is $v (the tag)"
+            exit 1
+          fi
+      - id: scibmad
+        env:
+          INPUT: ${{ github.event.inputs.scibmad }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then s=${GITHUB_REF_NAME#v}; else s=${INPUT:-latest}; fi
+          echo "SciBmad: $s"
+          echo "scibmad=$s" >> "$GITHUB_OUTPUT"
+      - id: pick
+        env:
+          # Empty except on a dispatch, which `all` then covers
+          FILTER: ${{ github.event.inputs.platforms || 'all' }}
+        run: |
+          # `subdir` is the conda platform label and must be stated explicitly. rattler-build
+          # otherwise infers it from the machine it runs on, which is wrong for the cross-built
+          # macOS x86_64 payload (built on an arm64 runner).
+          cat > all.json <<'JSON'
+          [
+            {"runner": "macos-latest",     "os": "macos",   "arch": "x86_64",  "subdir": "osx-64"},
+            {"runner": "macos-latest",     "os": "macos",   "arch": "aarch64", "subdir": "osx-arm64"},
+            {"runner": "ubuntu-latest",    "os": "linux",   "arch": "x86_64",  "subdir": "linux-64",      "xvfb": true},
+            {"runner": "ubuntu-24.04-arm", "os": "linux",   "arch": "aarch64", "subdir": "linux-aarch64", "xvfb": true},
+            {"runner": "windows-latest",   "os": "windows", "arch": "x86_64",  "subdir": "win-64"}
+          ]
+          JSON
+
+          if [ -z "$FILTER" ] || [ "$FILTER" = "all" ]; then
+            include=$(jq -c . all.json)
+          else
+            include=$(jq -c --arg f "$FILTER" '
+              ($f | split(",") | map(ascii_downcase | gsub("^\\s+|\\s+$"; ""))) as $want
+              | [ .[] | . as $e | select($want | index("\($e.os)-\($e.arch)") != null) ]
+            ' all.json)
+            if [ "$(echo "$include" | jq 'length')" -eq 0 ]; then
+              echo "::error::No targets matched '$FILTER'. Valid names:"
+              jq -r '.[] | "  \(.os)-\(.arch)"' all.json
+              exit 1
+            fi
+          fi
+
+          echo "Building: $(echo "$include" | jq -r 'map("\(.os)-\(.arch)") | join(", ")')"
+          echo "include=$include" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Conda ${{ matrix.os }}-${{ matrix.arch }}
+    needs: matrix
+    # Skipped when republishing an earlier run's artifacts
+    if: ${{ github.event.inputs.artifacts_from_run == '' }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.matrix.outputs.include) }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: distribution
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.13'
+      - uses: julia-actions/cache@v3
+
+      # `Pkg.build()` is not redundant with `instantiate`: the cache restores the build records
+      # without the `~/.julia/conda` tree they describe.
+      - name: Install the build dependencies
+        run: julia --project=meta -e 'using Pkg; Pkg.instantiate(); Pkg.build()'
+
+      - name: Choose SciBmad
+        run: julia --project=. meta/scibmad.jl "${{ needs.matrix.outputs.scibmad }}"
+
+      # x86_64 bundles compile for three CPU targets at once and have twice been OOM-killed
+      # mid-precompile without the extra swap.
+      - name: Add swap space
+        if: matrix.os == 'linux'
+        run: |
+          sudo fallocate -l 16G /swapfile-extra
+          sudo chmod 600 /swapfile-extra
+          sudo mkswap /swapfile-extra
+          sudo swapon /swapfile-extra
+          swapon --show
+
+      # The macOS x86_64 payload is cross-built on an arm64 runner and cannot use its own bundled
+      # interpreter while compiling, so PythonCall falls back to the `python` on PATH, which must
+      # be a real x86_64 build: PythonCall loads libpython into a Julia running under Rosetta.
+      - name: Install an x86_64 Python for the cross build
+        if: matrix.os == 'macos' && matrix.arch == 'x86_64'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+
+      # `stage.jl` unsets CI and sets JULIA_CONDAPKG_BACKEND itself (see the comments there).
+      #
+      # Linux x86_64 precompiles two packages at a time instead of Julia's default of CPU
+      # threads + 1. Its runner was lost ("lost communication with the server") 55 minutes into
+      # staging the 0.8 packages, even with the extra swap. The log went with it, so running out
+      # of memory is the likely cause, not a confirmed one. Exported only where it is wanted:
+      # Julia reads an empty value as 1.
+      - name: Stage payload
+        run: |
+          if [ "${{ matrix.os }}-${{ matrix.arch }}" = "linux-x86_64" ]; then
+            export JULIA_NUM_PRECOMPILE_TASKS=2
+          fi
+          ${{ matrix.xvfb && 'xvfb-run -s ''-screen 0 1024x768x24''' || '' }} \
+            julia --project=meta meta/conda/stage.jl \
+              --target-arch=${{ matrix.arch }} \
+              --os=${{ matrix.os }} \
+              --dest=build/conda
+
+      - name: Report free disk and memory
+        if: always()
+        run: |
+          df -h
+          case "${{ runner.os }}" in
+            Linux) free -h ;;
+            macOS) vm_stat && sysctl -n hw.memsize ;;
+            Windows) powershell -c "Get-CimInstance Win32_OperatingSystem | Format-List FreePhysicalMemory,TotalVisibleMemorySize" ;;
+          esac
+
+      - uses: prefix-dev/setup-pixi@v0
+        with:
+          run-install: false
+
+      - name: Install rattler-build
+        run: pixi global install rattler-build
+
+      # The conda version is the version of SciBmad in the payload (its `index` is
+      # uuid/name/version/path, tab separated). A rebuild of the same version takes a higher
+      # build number, which conda prefers.
+      - name: Read version
+        id: version
+        run: |
+          scibmad=$(awk -F'\t' '$2=="SciBmad"{print $3}' build/conda/payload/index)
+          if [ -z "$scibmad" ]; then
+            echo "::error::No SciBmad entry in build/conda/payload/index; cannot set the version."
+            exit 1
+          fi
+          echo "version=$scibmad" >> "$GITHUB_OUTPUT"
+          echo "SciBmad $scibmad"
+
+      - name: Build conda package
+        env:
+          SCIBMAD_VERSION: ${{ steps.version.outputs.version }}
+          SCIBMAD_BUILD_NUMBER: ${{ github.event.inputs.build_number || '0' }}
+          SCIBMAD_PAYLOAD: ${{ github.workspace }}/distribution/build/conda/payload
+        run: |
+          rattler-build build \
+            --recipe meta/conda/recipe \
+            --output-dir build/conda/pkg \
+            --target-platform ${{ matrix.subdir }} \
+            --no-test
+
+      # If the package did not land in the subdir this matrix entry asked for, the architecture
+      # is wrong and it must not be published.
+      - name: Check the package landed in the expected subdir
+        run: |
+          expected="build/conda/pkg/${{ matrix.subdir }}"
+          if ! ls "$expected"/*.conda >/dev/null 2>&1; then
+            echo "::error::No package in $expected. Built subdirs:"
+            find build/conda/pkg -name '*.conda'
+            exit 1
+          fi
+          ls -la "$expected"/*.conda
+
+      # Tested against a real install rather than in the build sandbox. Not for the macOS x86_64
+      # target, which is cross-built on an arm64 runner: the test would be refused or run under
+      # Rosetta, which does not show that the package works where it is meant to.
+      #
+      # On Windows the test environment goes on D:. rattler-build unpacks the package into TEMP,
+      # on C:, which has only ~26G free on these runners: after a build that could not reuse the
+      # cached depot (~14G on C:) the unpacked payload no longer fits ("not enough space on the
+      # disk (os error 112)").
+      - name: Test the built package
+        if: '!(matrix.os == ''macos'' && matrix.arch == ''x86_64'')'
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            mkdir -p /d/tmp
+            export TEMP='D:\tmp' TMP='D:\tmp'
+          fi
+          pkg=$(ls build/conda/pkg/${{ matrix.subdir }}/*.conda | head -1)
+          echo "Testing $pkg"
+          rattler-build test --package-file "$pkg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conda-${{ matrix.os }}-${{ matrix.arch }}
+          path: distribution/build/conda/pkg/**/*.conda
+          retention-days: 5
+
+  publish:
+    name: Publish the distribution
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: write # to attach the packages to the GitHub release
+    # `always()` because `build` is skipped when republishing; the result check keeps a failed
+    # build from publishing.
+    if: |
+      always()
+      && (github.event_name == 'push' || github.event.inputs.publish == 'true')
+      && (needs.build.result == 'success' || needs.build.result == 'skipped')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: ./artifacts
+          # An explicit id: an empty string here is parsed as a number ("run NaN")
+          run-id: ${{ github.event.inputs.artifacts_from_run || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - uses: prefix-dev/setup-pixi@v0
+        with:
+          run-install: false
+
+      - name: Install rattler-build
+        run: pixi global install rattler-build
+
+      # The channel holds two releases (its storage quota is about 10 GiB, a release about
+      # 4-5 GiB): the one being published and the previous one. Anything older is deleted here,
+      # before the upload, so the channel is never without a complete release even if the upload
+      # fails. "Previous" is the highest version among those with the most platforms, so that
+      # what a failed or single-platform publish left behind is not kept in place of a complete
+      # release. Every release stays on its GitHub release page.
+      - name: Delete releases older than the previous one
+        id: cleanup
+        env:
+          TOKEN: ${{ secrets.ANACONDA_API_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::ANACONDA_API_TOKEN secret is not set; cannot publish."
+            exit 1
+          fi
+          # Files are named scibmad-<version>-<build>.conda, and neither the version nor the
+          # build string contains '-'.
+          new=$(find artifacts -name 'scibmad-*.conda' -exec basename {} \; \
+            | sed -E 's/^scibmad-(.*)-[^-]*\.conda$/\1/' | sort -u)
+          if [ "$(printf '%s\n' "$new" | grep -c .)" -ne 1 ]; then
+            echo "::error::Expected packages of exactly one scibmad version, found: ${new:-none}"
+            exit 1
+          fi
+          echo "Publishing $new"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+
+          code=$(curl -sS -o channel.json -w '%{http_code}' \
+            https://api.anaconda.org/package/bmad-sim/scibmad)
+          if [ "$code" = 404 ]; then
+            echo "scibmad is not on the channel yet; nothing to delete"
+            exit 0
+          elif [ "$code" != 200 ]; then
+            echo "::error::Could not list the channel (HTTP $code); not deleting or uploading anything."
+            exit 1
+          fi
+
+          previous=$(jq -r --arg new "$new" '
+              [.files[] | select(.version != $new)] | group_by(.version)[]
+              | "\([.[].attrs.subdir] | unique | length) \(.[0].version)"' channel.json \
+            | sort -k1,1n -k2,2V | tail -n 1 | cut -d' ' -f2)
+          echo "Keeping ${previous:-no previous release}"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+
+          jq -r --arg new "$new" --arg previous "$previous" \
+              '.versions[] | select(. != $new and . != $previous)' channel.json > old.txt
+          while IFS= read -r v; do
+            echo "Deleting scibmad $v from anaconda.org"
+            enc=$(jq -rn --arg v "$v" '$v|@uri')
+            curl -sS --fail-with-body -X DELETE -H "Authorization: token $TOKEN" \
+              "https://api.anaconda.org/release/bmad-sim/scibmad/$enc"
+          done < old.txt
+
+      # ANACONDA_API_TOKEN must be an org-scoped token for `bmad-sim` with "Allow write access to
+      # the API site" enabled, created under the organization's Access settings, so that it keeps
+      # working when maintainers change. rattler-build reads it from ANACONDA_API_KEY.
+      - name: Upload to anaconda.org
+        env:
+          ANACONDA_API_KEY: ${{ secrets.ANACONDA_API_TOKEN }}
+        run: |
+          # Files already on the channel are skipped, so that a publish that failed partway can
+          # be finished by republishing the same run's artifacts (`artifacts_from_run`). The
+          # match is by `<subdir>/<filename>`, which includes the build hash and number. No
+          # --force: a package people may have installed is never replaced silently.
+          existing=$(curl -sf https://api.anaconda.org/package/bmad-sim/scibmad/files \
+            | jq -r '.[].basename' || true)
+          find artifacts -name '*.conda' -print0 | while IFS= read -r -d '' pkg; do
+            key="$(basename "$(dirname "$pkg")")/$(basename "$pkg")"
+            if grep -qxF "$key" <<< "$existing"; then
+              echo "Skipping $key: already on the channel"
+              continue
+            fi
+            echo "Uploading $pkg"
+            rattler-build upload anaconda --owner bmad-sim "$pkg"
+          done
+
+      # Only on request, and only after the upload, so that the previous release is still there
+      # if the upload fails. Refuses if the new release lacks a platform the previous one has.
+      - name: Delete the previous release
+        if: github.event.inputs.remove_previous_release == 'true' && steps.cleanup.outputs.previous != ''
+        env:
+          TOKEN: ${{ secrets.ANACONDA_API_TOKEN }}
+          NEW: ${{ steps.cleanup.outputs.new }}
+          PREVIOUS: ${{ steps.cleanup.outputs.previous }}
+        run: |
+          curl -sS --fail -o channel.json https://api.anaconda.org/package/bmad-sim/scibmad
+          lacking=$(jq -r --arg new "$NEW" --arg previous "$PREVIOUS" '
+              def subdirs($v): [.files[] | select(.version == $v) | .attrs.subdir] | unique;
+              subdirs($previous) - subdirs($new) | join(", ")' channel.json)
+          if [ -n "$lacking" ]; then
+            echo "::error::Not deleting $PREVIOUS: $NEW is not on the channel for $lacking"
+            exit 1
+          fi
+          echo "Deleting scibmad $PREVIOUS from anaconda.org"
+          enc=$(jq -rn --arg v "$PREVIOUS" '$v|@uri')
+          curl -sS --fail-with-body -X DELETE -H "Authorization: token $TOKEN" \
+            "https://api.anaconda.org/release/bmad-sim/scibmad/$enc"
+
+      # Every release keeps its packages on its GitHub release page (files up to 2 GiB; these are
+      # about 1 GiB). The file names differ by platform only in the build hash, so the release
+      # text gets a table of them. TagBot makes the release when it pushes the tag; if it is not
+      # there, it is made here.
+      #
+      # With them goes the index with which `pip install pyscibmad` finds the package of its
+      # platform (python/src/scibmad/_runtime.py, `_locate`). It is merged into the index already
+      # on the release, so that rebuilding some of the platforms keeps the others.
+      - name: Attach the packages to the GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --notes ""
+          files=$(find artifacts -name '*.conda' | sort)
+          index="scibmad-${TAG#v}-index.json"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$index" -O "$index" 2>/dev/null \
+            || rm -f "$index"
+          python3 - "$index" "${TAG#v}" $files <<'PY'
+          import hashlib, json, os, sys
+          index, version, files = sys.argv[1], sys.argv[2], sys.argv[3:]
+          try:
+              platforms = json.load(open(index))["platforms"]
+          except FileNotFoundError:
+              platforms = {}
+          for f in files:
+              h = hashlib.sha256()
+              with open(f, "rb") as io:
+                  for chunk in iter(lambda: io.read(1 << 20), b""):
+                      h.update(chunk)
+              # (artifacts/<artifact>/<conda platform>/<file>)
+              platforms[os.path.basename(os.path.dirname(f))] = {
+                  "file": os.path.basename(f), "sha256": h.hexdigest(), "size": os.path.getsize(f)}
+          json.dump({"version": version, "platforms": platforms}, open(index, "w"), indent=2)
+          print(open(index).read())
+          PY
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber $files "$index"
+          {
+            gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body -q .body
+            echo
+            echo "### SciBmad distribution (conda packages)"
+            echo
+            echo "Install from the channel with \`conda install -c bmad-sim scibmad\`, or a file"
+            echo "below with \`conda install <file>\`."
+            echo
+            echo "| Platform | File |"
+            echo "|---|---|"
+            for f in $files; do
+              echo "| $(basename "$(dirname "$f")") | $(basename "$f") |"
+            done
+          } > notes.md
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md
+
+  python:
+    name: Publish pyscibmad
+    runs-on: ubuntu-latest
+    needs: publish
+    # A release only: after the distribution, which the conda package of pyscibmad requires
+    if: github.event_name == 'push' && needs.publish.result == 'success'
+    environment: pypi
+    permissions:
+      id-token: write # PyPI trusted publishing
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build
+        run: |
+          python -m pip install build
+          python -m build python --outdir dist
+      - uses: prefix-dev/setup-pixi@v0
+        with:
+          run-install: false
+      # (its test installs the distribution just published, from the bmad-sim channel)
+      - name: Build the conda package
+        run: |
+          pixi global install rattler-build
+          rattler-build build --recipe python/conda --output-dir build/conda \
+            -c bmad-sim -c conda-forge
+      - name: Upload to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
+      - name: Upload to anaconda.org
+        env:
+          ANACONDA_API_KEY: ${{ secrets.ANACONDA_API_TOKEN }}
+        run: |
+          for pkg in build/conda/noarch/*.conda; do
+            rattler-build upload anaconda --owner bmad-sim "$pkg"
+          done

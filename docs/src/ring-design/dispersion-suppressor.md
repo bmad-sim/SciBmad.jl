@@ -210,4 +210,4 @@ fig
    cells the value of $\alpha$ is zero.
 
 The solution of exercise 1 is in the lattice file of this chapter,
-[`lattices/02-dispersion-suppressor.jl`](https://github.com/bmad-sim/SciBmad.jl/tree/main/docs/src/ring-design/lattices/02-dispersion-suppressor.jl).
+[`lattices/02-dispersion-suppressor.jl`](https://github.com/bmad-sim/SciBmad/tree/main/docs/src/ring-design/lattices/02-dispersion-suppressor.jl).

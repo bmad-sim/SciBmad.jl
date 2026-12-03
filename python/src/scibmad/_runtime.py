@@ -9,16 +9,24 @@ Julia is started once per Python process, on the first use of a SciBmad name (or
 3. the configuration file (``python -m scibmad config --julia ...``);
 4. the SciBmad distribution installed in the current (conda) environment
    (``conda install -c bmad-sim scibmad``), which comes with everything precompiled;
-5. otherwise Julia and SciBmad are installed automatically (with juliapkg, into the Python
-   environment) the first time, which takes a while once.
+5. otherwise the same distribution, downloaded once per user from the GitHub release of
+   SciBmad (``download_distribution``; turned off with ``SCIBMAD_DOWNLOAD=no`` or
+   ``python -m scibmad config --download no``);
+6. where there is no distribution for this platform, or downloads are turned off, Julia and
+   SciBmad are installed automatically (with juliapkg, into the Python environment) the first
+   time, which compiles SciBmad: this takes long, and a lot of memory, once.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
+import time
 import warnings
 from pathlib import Path
 
@@ -34,6 +42,10 @@ STATE: dict = {"jl": None, "info": None}
 
 
 class JuliaNotFoundError(RuntimeError):
+    pass
+
+
+class DistributionDownloadError(JuliaNotFoundError):
     pass
 
 
@@ -116,6 +128,270 @@ def _user_data() -> str:
     return str(Path(base) / "scibmad")
 
 
+# ---------------------------------------------------------------------------------------------
+# Downloading the SciBmad distribution (installations with pip)
+#
+# The Release workflow attaches the distribution's conda packages to the GitHub release of each
+# SciBmad version, with an index `scibmad-<version>-index.json`: {"version": ..., "platforms":
+# {<conda platform>: {"file": ..., "sha256": ..., "size": ...}}}. The package of this platform
+# is unpacked into a directory of its own per SciBmad version, which `find_distribution` finds
+# as it finds a conda environment (nothing in the package depends on where it is).
+
+RELEASES_URL = "https://github.com/bmad-sim/SciBmad/releases/download"
+CHANNEL_URL = "https://conda.anaconda.org/bmad-sim"
+
+
+def conda_subdir():
+    """The conda platform of this Python, if the distribution is built for it, else None."""
+    import platform
+    machine = platform.machine().lower()
+    if sys.platform == "darwin":
+        return {"arm64": "osx-arm64", "x86_64": "osx-64"}.get(machine)
+    if sys.platform.startswith("linux"):
+        try:  # (the distribution's Julia needs glibc, not musl)
+            libc = os.confstr("CS_GNU_LIBC_VERSION") or ""
+        except (ValueError, OSError):
+            libc = ""
+        if not libc.startswith("glibc"):
+            return None
+        return {"x86_64": "linux-64", "aarch64": "linux-aarch64"}.get(machine)
+    if sys.platform == "win32":
+        return {"amd64": "win-64"}.get(machine)
+    return None
+
+
+def download_allowed() -> bool:
+    v = os.environ.get("SCIBMAD_DOWNLOAD") or read_config().get("download") or "yes"
+    return str(v).lower() not in ("no", "false", "0", "off")
+
+
+def distributions_dir() -> Path:
+    """Where downloaded distributions are kept, one directory per SciBmad version. (The path is
+    kept short: Windows limits paths to 259 characters, and the distribution's longest path has
+    160.)"""
+    d = os.environ.get("SCIBMAD_DISTRIBUTIONS") or read_config().get("distributions")
+    if d:
+        return Path(d).expanduser()
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
+    else:
+        base = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
+    return Path(base) / "scibmad-dist"
+
+
+def _open(url):
+    from urllib.request import Request, urlopen
+    from ._version import __version__
+    return urlopen(Request(url, headers={"User-Agent": f"pyscibmad/{__version__}"}), timeout=60)
+
+
+def _locate(version, subdir):
+    """[(url, sha256, size), ...] for the distribution package of `version` for `subdir`: from
+    the GitHub release (its index), else from the conda channel, which has the same files but
+    keeps only the newest releases. [] if it is not published; an error if that could not be
+    found out."""
+    from urllib.error import HTTPError
+    base = os.environ.get("SCIBMAD_DIST_URL", RELEASES_URL).rstrip("/")
+    failed = []  # (sources not reached, or not understood)
+    try:
+        with _open(f"{base}/v{version}/scibmad-{version}-index.json") as r:
+            entry = json.load(r)["platforms"].get(subdir)
+        if entry is None:
+            return []
+        urls = [f"{base}/v{version}/{entry['file']}"]
+        if base == RELEASES_URL:
+            urls.append(f"{CHANNEL_URL}/{subdir}/{entry['file']}")
+        return [(u, entry["sha256"], entry["size"]) for u in urls]
+    except HTTPError as e:
+        if e.code != 404:
+            failed.append(f"{base}: {e}")
+    except Exception as e:  # (no connection, a proxy's page instead of the index, ...)
+        failed.append(f"{base}: {e}")
+    release_failed = bool(failed)  # (else it answered 404, which is final)
+    if base == RELEASES_URL:  # (not with another URL, for tests or a mirror)
+        try:
+            with _open(f"{CHANNEL_URL}/{subdir}/repodata.json") as r:
+                packages = json.load(r).get("packages.conda", {})
+            found = [(p["build_number"], name, p) for name, p in packages.items()
+                     if p.get("name") == "scibmad" and p.get("version") == version]
+            if found:
+                _, name, p = max(found, key=lambda t: t[:2])
+                return [(f"{CHANNEL_URL}/{subdir}/{name}", p["sha256"], p["size"])]
+        except Exception as e:
+            failed.append(f"{CHANNEL_URL}: {e}")
+    if release_failed:  # (the channel only has the newest releases: not there is not final)
+        raise DistributionDownloadError(
+            f"Could not find out where to download the SciBmad distribution {version} for "
+            f"{subdir}:\n  " + "\n  ".join(failed) + "\n" + _DOWNLOAD_HELP)
+    return []
+
+
+_DOWNLOAD_HELP = (
+    "Try again, or install with conda (conda install -c bmad-sim -c conda-forge pyscibmad), or "
+    "set SCIBMAD_DOWNLOAD=no to install and compile SciBmad.jl with juliapkg instead (this "
+    "takes long and needs a lot of memory).")
+
+
+def download_distribution(version=SCIBMAD_VERSION, quiet=False):
+    """The Julia executable of the SciBmad distribution `version` for this platform, downloaded
+    (once) into ``distributions_dir()``. None if there is none for this platform."""
+    subdir = conda_subdir()
+    if subdir is None:
+        return None
+    root = distributions_dir()
+    final = root / version
+    exe = find_distribution(final)
+    if exe is not None:
+        return exe
+    sources = _locate(version, subdir)
+    if not sources:
+        return None
+
+    def say(msg, end="\n"):
+        if not quiet:
+            print(msg, end=end, file=sys.stderr, flush=True)
+
+    root.mkdir(parents=True, exist_ok=True)
+    _remove_stale(root)
+    tmp = Path(tempfile.mkdtemp(prefix=".t", dir=root))
+    try:
+        errors = []
+        for url, sha256, size in sources:
+            say(f"scibmad: downloading the SciBmad distribution {version} for {subdir} "
+                f"({size / 1e6:.0f} MB, only the first time) from {url}")
+            try:
+                _download(url, tmp / "p.conda", sha256, size, say)
+                break
+            except Exception as e:
+                errors.append(f"{url}: {e}")
+        else:
+            raise DistributionDownloadError(
+                "Could not download the SciBmad distribution:\n  " + "\n  ".join(errors) +
+                "\n" + _DOWNLOAD_HELP)
+        say(f"scibmad: unpacking it into {final}")
+        _unpack(tmp / "p.conda", tmp / "x")
+        _unquarantine(tmp / "p.conda", tmp / "x")
+        _move(tmp / "x", final)
+    finally:
+        _rmtree(tmp)
+    exe = find_distribution(final)
+    if exe is None:
+        raise DistributionDownloadError(f"There is no Julia in the distribution in {final}")
+    return exe
+
+
+def _download(url, path, sha256, size, say):
+    h = hashlib.sha256()
+    done, shown = 0, -1
+    with _open(url) as r, open(path, "wb") as f:
+        while True:
+            chunk = r.read(1 << 20)
+            if not chunk:
+                break
+            f.write(chunk)
+            h.update(chunk)
+            done += len(chunk)
+            pct = 5 * (20 * done // size) if size else 0
+            if pct != shown:
+                say(f"\r  {pct}%", end="")
+                shown = pct
+    say("")
+    if done != size or h.hexdigest() != sha256:
+        raise DistributionDownloadError(
+            f"the file does not match the release ({done} of {size} bytes, sha256 "
+            f"{h.hexdigest()} instead of {sha256})")
+
+
+def _unpack(conda_file, dest):
+    """Unpacks the files of a conda package (the zstd-compressed tar `pkg-*.tar.zst` inside the
+    zip file `.conda`) into `dest`."""
+    import tarfile
+    import zipfile
+    if sys.version_info >= (3, 14):
+        from compression import zstd
+    else:
+        from backports import zstd
+    with zipfile.ZipFile(conda_file) as z:
+        name = next((n for n in z.namelist() if n.startswith("pkg-") and n.endswith(".tar.zst")),
+                    None)
+        if name is None:
+            raise DistributionDownloadError(f"{conda_file} is not a conda package")
+        with z.open(name) as raw, zstd.ZstdFile(raw) as f, \
+                tarfile.open(fileobj=f, mode="r|") as tar:
+            if hasattr(tarfile, "data_filter"):
+                tar.extractall(dest, filter="data")
+            else:  # (Python before 3.10.12 and 3.11.4: the main checks of the filter by hand)
+                tar.extractall(dest, members=_checked_members(tar, dest))
+
+
+def _checked_members(tar, dest):
+    root = os.path.realpath(dest)
+
+    def inside(path):
+        return os.path.commonpath([root, os.path.realpath(path)]) == root
+
+    for m in tar:
+        target = os.path.join(root, m.name)
+        if not (m.isfile() or m.isdir() or m.issym() or m.islnk()) or os.path.isabs(m.name) \
+                or not inside(target) \
+                or (m.issym() and not inside(os.path.join(os.path.dirname(target), m.linkname))) \
+                or (m.islnk() and not inside(os.path.join(root, m.linkname))):
+            raise DistributionDownloadError(f"Unexpected entry in the distribution: {m.name}")
+        yield m
+
+
+def _unquarantine(download, tree):
+    """macOS has Gatekeeper check files that are marked as downloaded ("quarantine") before they
+    run. Files that Python writes are not marked, unless the app that started Python marks
+    every file its processes write: then the marks are removed."""
+    if sys.platform != "darwin":
+        return
+    marked = subprocess.run(["xattr", "-p", "com.apple.quarantine", str(download)],
+                            capture_output=True).returncode == 0
+    if marked:
+        subprocess.run(["xattr", "-d", "-r", "com.apple.quarantine", str(tree)],
+                       capture_output=True)
+
+
+def _move(src, dest):
+    """Renames the unpacked tree into place, so that other processes see all of it or none. If
+    another process was first, its copy is used. (On Windows a virus scanner can hold new files
+    for a moment, which makes the rename fail: it is tried again.)"""
+    for i in range(20):
+        try:
+            os.rename(src, dest)
+            return
+        except OSError:
+            if find_distribution(dest) is not None:
+                return
+            if i == 19:
+                raise
+            time.sleep(0.5)
+
+
+def _remove_stale(root):
+    """Removes what downloads interrupted a day or more ago left behind."""
+    for p in root.glob(".t*"):
+        try:
+            if time.time() - p.stat().st_mtime > 86400:
+                _rmtree(p)
+        except OSError:
+            pass
+
+
+def _rmtree(path):
+    def retry(func, p, _):  # (read-only files, on Windows)
+        try:
+            os.chmod(p, 0o700)
+            func(p)
+        except OSError:
+            pass
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=retry)
+    else:
+        shutil.rmtree(path, onerror=retry)
+
+
 _PROBE = r"""
 import Libdl
 pc = Base.locate_package(Base.PkgId(Base.UUID("6099a3de-0909-46bc-b1f4-468b9a2dfc0d"),
@@ -180,6 +456,11 @@ def _choose(julia=None, project=None):
     exe = find_distribution()
     if exe is not None:
         return "distribution", str(exe), None
+    exe = find_distribution(distributions_dir() / SCIBMAD_VERSION)
+    if exe is not None:
+        return "distribution", str(exe), None
+    if download_allowed() and conda_subdir() is not None:
+        return "download", None, None  # (in start(), on the first use)
     return "juliapkg", None, None
 
 
@@ -213,7 +494,7 @@ def prepare(julia=None, project=None, threads=None):
     # In IPython and Jupyter, scibmad itself sends Julia's output to the notebook (_core.py);
     # juliacall's IPython extension would do it a second time (and print a message)
     env.setdefault("PYTHON_JULIACALL_AUTOLOAD_IPYTHON_EXTENSION", "no")
-    if kind != "juliapkg":
+    if kind not in ("juliapkg", "download"):
         julia = julia or _which_julia()
         if kind == "distribution" or is_distribution(julia):
             _prepare_distribution(julia, project, info)
@@ -257,12 +538,16 @@ def start(julia=None, project=None, threads=None, quiet=False):
         raise STATE["prepare_error"]
     if "juliacall" in sys.modules:
         info = dict(STATE.get("prepared") or {"kind": "running"})
+        if info["kind"] == "download":  # (juliacall was imported first: its juliapkg Julia)
+            info = {"kind": "juliapkg"}
     else:
         if julia or project or threads is not None:
             STATE["prepared"] = None
         info = prepare(julia, project, threads) if STATE.get("prepared") is None else \
             STATE["prepared"]
         info = dict(info)
+        if info["kind"] == "download":
+            info = _download_and_prepare(quiet)
         if info["kind"] == "juliapkg" and not quiet:
             _note_juliapkg()
     sigint = _python_sigint()
@@ -327,6 +612,19 @@ def _prepare_distribution(julia, project, info):
     info.update(distribution=True, julia=str(julia), project=project)
 
 
+def _download_and_prepare(quiet):
+    """The distribution downloaded for this user (now, the first time), else juliapkg."""
+    info = dict(STATE["prepared"])
+    exe = download_distribution(quiet=quiet)
+    if exe is None:  # (none published for this SciBmad version and platform)
+        info["kind"] = "juliapkg"
+    else:
+        info["kind"] = "distribution"
+        _prepare_distribution(str(exe), None, info)
+    STATE["prepared"] = info
+    return dict(info)
+
+
 def _use_juliacall_of(p):
     """The Python package juliacall must be the version of the Julia package PythonCall: use the
     copy that comes with PythonCall (its `pysrc`), whatever juliacall pip installed."""
@@ -344,9 +642,14 @@ def _note_juliapkg():
     except Exception:
         resolved = False
     if not resolved:
-        print("scibmad: installing Julia and SciBmad.jl for this Python environment (only the "
-              "first time; this can take a long time). Faster: conda install -c bmad-sim "
-              "pyscibmad, which comes with everything precompiled.", file=sys.stderr)
+        why = ("there is no precompiled SciBmad distribution for this platform"
+               if conda_subdir() is None else
+               "downloading the precompiled SciBmad distribution is turned off"
+               if not download_allowed() else
+               f"there is no precompiled SciBmad distribution {SCIBMAD_VERSION} for this platform")
+        print(f"scibmad: installing Julia and SciBmad.jl for this Python environment with "
+              f"juliapkg ({why}). This happens only the first time, but compiling SciBmad takes "
+              "long and needs a lot of memory.", file=sys.stderr)
 
 
 def _check_version(v):
