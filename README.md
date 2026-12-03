@@ -17,9 +17,9 @@ SciBmad is a new open source, high-performance, CPU/GPU compatible, polymorphic,
 
 ## Project Status
 
-SciBmad development is progressing rapidly. Features included in the current state of the project (0.8.0) and currently being planned for later releases are:
+SciBmad development is progressing rapidly. Features included in the current state of the project (0.9.0) and currently being planned for later releases are:
 
-### Current Release 0.8
+### Current Release 0.9
 
 **Tracking (all CPU/GPU parallelized)**
 - 6D symplectic particle tracking with spin and radiation
