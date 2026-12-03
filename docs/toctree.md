@@ -37,6 +37,7 @@ Ring Design Tutorial <ring-design/index>
 
 element
 beamline
+survey
 defexpr
 def-tools
 ```
