@@ -123,9 +123,9 @@ Notes:
 :::
 :::{only} python
 - An expression can be any Python function of the variables, e.g. an interpolation in a table
-  instead of Bmad's "knot" points (`np.interp` of a variable is called from Julia each time,
-  which is slower than arithmetic and NumPy's functions of a variable, which become Julia code:
-  see [SciBmad from Python](#python.defexpr)).
+  instead of Bmad's "knot" points (with `np.interp` of a variable, the function is called each
+  time the expression is evaluated, which is slower than arithmetic and NumPy's functions of the
+  variables: see [Deferred Expressions](../defexpr.md)).
 :::
 - The variables of a context can be knobs of a match:
   {jl}`@knob(lat.context.a)`{py}`sb.Knob(lat.context, "a")` (see

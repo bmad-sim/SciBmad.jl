@@ -60,7 +60,7 @@ the entrance of each slice.
 :::
 
 Note that any expression including `Time()` builds up a function, stored as a
-`TimeFunction`{pytext}` (in Python too: the operators and NumPy functions such as np.sin of a Time are Julia's)`.
+`TimeFunction`{pytext}` (also with NumPy functions of a Time, such as np.sin)`.
 This can be evaluated for time using the natural syntax
 
 ```{code-cell} julia

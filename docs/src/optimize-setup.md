@@ -115,11 +115,11 @@ splatting those values with `...` into the vector):
 :::{only} python
 `minimize` is for quantities that should just be as small as possible. The solvers `sb.GN` and
 `sb.LM` (see [Solvers](#optimize.solvers)) make a sum of squares as small as possible, written
-`sb.sum(sb.abs2, exprs)` (Julia's `sum(abs2, exprs)`: Python's own `sum` of squares is an
-ordinary expression, which these solvers do not take). For example, we can minimize the driving
-terms of a ring with four sextupoles while also requiring that the chromaticities are +1 (using
-`sb.reim`, which returns a tuple of the real and imaginary parts, and unpacking those values with
-`*` into the list):
+`sb.sum(sb.abs2, exprs)`. Write it this way: the solvers do not recognize Python's own
+`sum(e**2 for e in exprs)` as a sum of squares. For example, we can minimize the driving terms of
+a ring with four sextupoles while also requiring that the chromaticities are +1 (using `sb.reim`,
+which returns a tuple of the real and imaginary parts, and unpacking those values with `*` into
+the list):
 :::
 
 ```julia
@@ -180,9 +180,9 @@ everywhere the element is placed (see [Defining a Beamline](beamline.md)), so `@
 varies all `qf`s together.
 :::
 :::{only} python
-`sb.Knob(qf, "Kn1")` is Julia's `@knob qf.Kn1` (Python cannot capture `qf.Kn1` itself: it would
-be the number). Setting a parameter of an element changes it everywhere the element is placed
-(see [Defining a Beamline](beamline.md)), so `sb.Knob(qf, "Kn1")` varies all `qf`s together.
+The parameter is given by its name, as a string. Setting a parameter of an element changes it
+everywhere the element is placed (see [Defining a Beamline](beamline.md)), so
+`sb.Knob(qf, "Kn1")` varies all `qf`s together.
 :::
 
 To vary several different elements together, or to build any other
@@ -240,11 +240,11 @@ as many as fit in the terminal. `print(res)` shows all of them.
 :::{only} python
 A variable can also be a vector, e.g. the strengths of many correctors, each set by a deferred
 expression such as `sb.DefExpr(lambda c: c.coilstrengths[2])` (the third entry: entries of a
-vector variable are counted from 0 in Python, as in the NumPy array `ring.context.coilstrengths`).
+vector variable are counted from 0, as in the NumPy array `ring.context.coilstrengths`).
 `sb.Knob(ring.context, "coilstrengths")` then varies every entry. The result lists them as
-`coilstrengths[1]`, `coilstrengths[2]`, and so on (the names count from 1, as Julia does, and so
-does the third argument of `sb.Knob`, the entry), as many as fit in the terminal.
-`print(res)` shows all of them.
+`coilstrengths[1]`, `coilstrengths[2]`, and so on, as many as fit in the terminal, and
+`print(res)` shows all of them. Note that these names count from 1, unlike the NumPy array, and so
+does the third argument of `sb.Knob`, which picks one entry.
 
 `step` limits how much a knob may change in one iteration of `GN` or `LM`
 (`sb.Knob(qf, "Kn1", step=0.01)`). A knob is also an expression, so it can appear in targets:

@@ -126,14 +126,14 @@ print("qd.Kn1 =", qd.Kn1)
 ```
 
 :::{only} python
-`sb.DefExpr` calls the Python function once, with a context whose variables are symbols, and
-keeps the Julia expression that the function builds from them: when the expression is
-evaluated later, no Python is called, and it is as fast as one written in Julia. This works
-for arithmetic and NumPy functions of the variables (`np.sin(c.kq)`), and for entries of
-vector variables (`c.dk[i]`, counted from 0 as in Python). A function that does more, such as
-`math.sin(c.kq)` or an `if` on a variable, is called from Julia each time instead, which is
-much slower (a `PerformanceWarning` says so). Python values that the function uses other than
-the context variables are read when `sb.DefExpr` is called.
+`sb.DefExpr` runs the function once, with stand-ins for the context variables, and records what
+it computes from them. Later evaluations do not call the Python function again, so they are fast,
+and they also work on GPUs. This works for arithmetic and NumPy functions of the variables (such
+as `np.sin(c.kq)`), and for entries of vector variables (`c.dk[i]`, counted from 0). A function
+that does anything else with the variables, such as `math.sin(c.kq)` or an `if` on a variable,
+cannot be recorded. It is then called at every evaluation, which is much slower and works only on
+the CPU (a `PerformanceWarning` says so). Other Python values that the function uses, such as `i`
+in a loop, are read once, when `sb.DefExpr` is called.
 :::
 
 When we change the value of `kq`, it is reflected now in the quadrupoles

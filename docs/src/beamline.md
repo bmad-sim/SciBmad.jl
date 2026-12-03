@@ -141,11 +141,10 @@ The anonymous function is applied to all elements in the beamline, and if {jl}`t
 returned, then that element is included in the search output.
 
 :::{only} python
-Beamline indexes (the positions of the elements in the beamline, as in `fodo[4]`) start at 1,
-as in Julia and as the tables of SciBmad print them. Negative indexes count from the end
-(`fodo[-1]` is the last element), and `fodo[2:5]` are the elements 2, 3 and 4 (a Python
-slice). The vectors that SciBmad returns, such as `ds`, are Python sequences, which start at
-0 as always in Python (`ds[0]` is the first drift `d`).
+The elements of a beamline are numbered from 1, as in the tables that SciBmad prints: `fodo[4]`
+is the fourth element. Negative indexes count from the end (`fodo[-1]` is the last element), and
+`fodo[2:5]` gives the elements 2, 3 and 4, as Python slices do. The lists that SciBmad returns,
+such as `ds`, start at 0 as usual in Python (`ds[0]` is the first drift `d`).
 :::
 
 :::{only} julia
@@ -200,8 +199,8 @@ For anything more complicated, a Julia [regular expression](https://docs.juliala
 :::
 :::{only} python
 For anything more complicated, a [regular expression](https://docs.python.org/3/library/re.html)
-`re.compile("...")` can be used instead (it is passed to Julia, whose regular expressions have
-nearly the same syntax as Python's). It must match the whole name, and the `re.I` flag makes it case
+`re.compile("...")` can be used instead (SciBmad's regular expressions have nearly the same
+syntax as Python's). It must match the whole name, and the `re.I` flag makes it case
 insensitive:
 :::
 

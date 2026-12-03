@@ -141,7 +141,8 @@ All the ways to give a location:
 | `tw.beta1[[qf, qd]]`, `tw.beta1[2:5]` | At each of these elements (a Python slice, without its stop: elements 2, 3 and 4) |
 | `tw.beta1[2.0:6.0]`, `tw.beta1[:]` | At every integration step in an s-range (a slice of floats), or of the whole beamline |
 
-Beamline indexes start at 1, as in Julia; the NumPy arrays that a column gives start at 0.
+Beamline indexes start at 1, as in the tables that SciBmad prints; the NumPy arrays that a
+column gives start at 0.
 :::
 
 If an element is placed more than once in the beamline, `tw.beta1[d]` is an error, because it

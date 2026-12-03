@@ -5,8 +5,8 @@ re-exports: Beamlines, BeamTracking, GTPSA, NonlinearNormalForm, ...): ``sb.Quad
 ``sb.Beamline``, ``sb.twiss``, ``sb.track``, ... Julia's ``f!`` is ``sb.f_`` (``sb.optimize`` and
 a few other functions also have their name without the ``!``). Julia starts on first use.
 
-What Python writes differently (all of it is described in the documentation, with the Julia
-form next to the Python one):
+What Python writes differently (all of it is described on the documentation's page "For
+Developers", with the Julia form next to the Python one):
 
 * ``@elements`` is ``with sb.elements(): ...``; ``@knob(qf.Kn1)`` is ``sb.Knob(qf, "Kn1")``;
 * indexing with keywords is a call: Julia's ``res.x[qd, turn=2]`` is ``res.x(qd, turn=2)``;

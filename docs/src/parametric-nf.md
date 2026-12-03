@@ -246,8 +246,8 @@ sb.scalarize(fodo)
 ```
 
 :::{warning}
-Mixing Taylor series of two different Descriptors aborts the Julia process, with an error of
+Mixing Taylor series of two different Descriptors {jltext}`aborts the Julia process`{pytext}`ends the Python process`, with an error of
 the GTPSA C library. For example, `twiss(fodo)` above, before {jl}`scalarize!`{py}`scalarize`, would
-abort Julia{pytext}` (and Python with it)`,
+{jltext}`abort Julia`{pytext}`end Python`,
 because `twiss` uses its own Descriptor.
 :::

@@ -1543,7 +1543,16 @@ docs_language=python`, done by `docs/build.py`), with a "Julia | Python" switch 
   In the Python build, `` `true` ``, `` `false` ``, `` `nothing` `` in inline code become `True`,
   `False`, `None` by themselves; `docs_python_rewrites` in `conf.py` maps paths (the tutorial's
   `lattices/05-ring.jl` -> `lattices/ch05_ring.py`, `examples/julia/` -> `examples/python/`).
-- The Python examples follow PySciBmad's rules (`docs/src/python.md`): `import scibmad as sb`,
+- The Python version talks to Python users as the Julia version talks to Julia users
+  (maintainer, Dec 3 2026): it shows how to do things in Python, at the same ease, and never
+  compares with Julia ("as in Julia", "in Julia `x[turn=n]`", "Julia's `@knob`"). Python users
+  do not know Julia and should not need to. Julia is named only where the reader must act on it
+  (callbacks are Julia code, `sb.julia.package`, the speed of Python functions in `sb.DefExpr`).
+  The Julia-to-Python rules and the interface's internals are on `developers.md` ("For
+  Developers", in About), not in the user pages; the page "SciBmad from Python" and the
+  tutorial's Python appendix were removed for this. Installation: conda or pip, not both.
+- The Python examples follow PySciBmad's rules (`docs/src/developers.md`, "What Python Writes
+  Differently"): `import scibmad as sb`,
   `with sb.elements():`, `sb.Knob(qf, "Kn1")`, `res.x(turn=3)`, `-1` for `end`, `0:1.23` for an
   s-range, `"exit"` for `:exit`, `sb.optimize`, `sb.sum(sb.abs2, exprs)` for a sum of squares,
   NumPy, Matplotlib (`matplotlib.figure.Figure`, which a notebook shows once when it is the cell's

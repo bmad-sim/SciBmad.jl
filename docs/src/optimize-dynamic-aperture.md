@@ -150,8 +150,7 @@ res
 it draws candidates for the knobs from a normal distribution, 8 here (the default for four
 knobs), and moves the mean and the shape of the distribution toward the best of them. It
 searches within the bounds of the knobs, which it needs, and starts from a random point within
-them, not from the current values. `rng` makes the run reproducible{pytext}` (a random number
-generator of Julia: Julia's package Random is loaded with `sb.julia.package("Random")`)`. All
+them, not from the current values. `rng` makes the run reproducible{pytext}` (Random.Xoshiro(1) is a random number generator, from the Random package that sb.julia.package("Random") loads above)`. All
 settings of `CMAES` are listed in [Solvers](#optimize.solvers).
 
 The objectives are minimized, so the areas enter with a minus sign. With two objectives,
@@ -406,7 +405,7 @@ run can go a few dozen generations without a better candidate and still not be s
 {jl}`optimize!(res; maxiter = 20)`{py}`sb.optimize(res, maxiter=20)` continues an optimization
 exactly as if it had not stopped. To keep the progress of a long optimization in a file, save
 `res.state` after each generation with `callback`, for example with
-[JLD2](https://github.com/JuliaIO/JLD2.jl){pytext}` (a Julia package)`:
+[JLD2](https://github.com/JuliaIO/JLD2.jl){pytext}` (a file format that sb.julia.package("JLD2", install=True) installs and loads)`:
 
 ```julia
 using JLD2
@@ -431,7 +430,7 @@ res = sb.optimize(vary=knobs,
 
 The state holds every candidate computed (`res.archive`) and everything needed to continue. `res`
 itself also holds the lattice, which cannot be stored in a file and loaded again (its deferred
-expressions are functions{pytext}`; and Julia values cannot be pickled`). In another session, build
+expressions are functions{pytext}`; and SciBmad's objects cannot be pickled`). In another session, build
 the beamline, the knobs, the targets, the objectives and the solver in the same way, and continue
 from the saved state:
 

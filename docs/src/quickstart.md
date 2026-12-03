@@ -265,12 +265,6 @@ n_particles = 10
 res = sb.track(fodo, v0=np.random.rand(n_particles, 6)*1e-5, n_turns=10, spin=True)
 ```
 
-:::{only} python
-SciBmad is a Julia package, and the Python package `scibmad` runs it: every name of SciBmad is
-a name of `scibmad`, with the same arguments. How Python writes the few things that Julia writes
-differently is described in [SciBmad from Python](python.md).
-:::
-
 ## Step-By-Step Description
 
 ### Constructing a Beamline
@@ -413,8 +407,8 @@ quads = fodo[re.compile("q.*")]                 # Regex match on name
 ```
 
 :::{only} python
-`fodo[1]` is the first element: the elements of a beamline are numbered from 1, as in Julia
-(see [SciBmad from Python](python.md)).
+`fodo[1]` is the first element: the elements of a beamline are numbered from 1, as in the
+tables that SciBmad prints.
 :::
 
 To see all the ways you can search for elements, see [Defining a Beamline](beamline.md).
@@ -487,7 +481,7 @@ print(tw.beta1[0:1.23])      # Every integration step between s=0, s=1.23
 ```
 
 :::{only} python
-An s-range is a slice of floats (`0:1.23`, in Julia the tuple `(0, 1.23)`).
+An s-range is a slice of floats, such as `0:1.23`.
 :::
 All of the ways to specify a location are described in [Twiss](twiss.md).
 
@@ -569,9 +563,9 @@ the energy deviation `δ`:
 tw.q2
 ```
 
-Derivatives of an `AmplitudeDependentValue` can be extracted by indexing the quantity with the order
+Derivatives of an `AmplitudeDependentValue` can be extracted by {jltext}`indexing`{pytext}`calling` the quantity with the order
 of the derivative in each
-variable{pytext}` (in Python with a call, as Python has no keywords in indexing)`. For example, the
+variable. For example, the
 linear chromaticity in `y` is $\partial q_2/\partial\delta$:
 
 ```{code-cell} julia
@@ -789,8 +783,7 @@ print(res.x(turn=..., particle=1))   # x of particle 1 at turns 0 to 10
 ```
 
 :::{only} python
-Python has no keywords in indexing: where Julia writes `res.x[turn=10]`, Python calls the
-column, `res.x(turn=10)`, and `...` stands for Julia's `:` there.
+`turn=...` means all turns, and `particle=...` all particles.
 :::
 
 To save them at other places, give the elements (or positions inside elements) with `at`, and read
@@ -800,7 +793,7 @@ them with the element first, as for the `twiss` results, e.g.
 On the CPU, all tracking will automatically be parallelized using single instruction,
 multiple data (SIMD) if your hardware supports it. CPU multithreading can also be enabled by
 starting Julia with threads, and setting
-{jl}`use_cpu_multithreading=true`{py}`use_cpu_multithreading=True`{pytext}` (Julia's threads are set with sb.init(threads=...) before the first use of SciBmad)`.
+{jl}`use_cpu_multithreading=true`{py}`use_cpu_multithreading=True`{pytext}` (the number of threads is set with sb.init(threads=...) before the first use of SciBmad)`.
 For more details,
 see the [CPU Parallelization](#cpuparallel) section of the manual.
 

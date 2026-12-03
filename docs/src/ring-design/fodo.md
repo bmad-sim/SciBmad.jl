@@ -167,7 +167,7 @@ is integrated in one step) and the end of the cell. The columns are the position
 functions, the phase advances `phi1` and `phi2` (in units of 2π), the dispersion `dx`, and so on.
 
 The columns are read at a location, which can be given by an element (placed once) or by its
-index in the beamline{pytext}` (counted from 1, as in Julia)`. {jl}`end`{py}`-1` is the end of the
+index in the beamline{pytext}` (counted from 1)`. {jl}`end`{py}`-1` is the end of the
 beamline. For example, at the end of the cell:
 
 ```{code-cell} julia

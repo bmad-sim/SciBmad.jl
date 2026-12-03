@@ -1,28 +1,73 @@
-(python)=
-# SciBmad from Python
+(developers)=
+# For Developers
 
-The Python package `scibmad` (installed as `pyscibmad`, see [Installation](installation.md))
-runs SciBmad, which is written in Julia, from Python. Every name of SciBmad, and of the packages
-it includes (Beamlines, BeamTracking, GTPSA, NonlinearNormalForm, ...), is a name of `scibmad`,
-with the same arguments and keyword arguments:
+This page is for those who work on SciBmad itself: the Julia package, the Python package
+`scibmad`, the SciBmad distribution and this documentation. How the project is run, and the rules
+for contributions written with AI tools, are described in {doc}`Governance <governance>`.
 
-```python
-import numpy as np
-import scibmad as sb
+## Repository Layout
 
-qf = sb.Quadrupole(Kn1=0.36, L=0.5)
-fodo = sb.Beamline([qf, sb.Drift(L=1.0), sb.Quadrupole(Kn1=-0.36, L=0.5), sb.Drift(L=1.0)],
-                   species_ref=sb.Species("electron"), pc_ref=18e9)
-tw = sb.twiss(fodo)
-tw.beta1[qf]  # a number
+All of SciBmad is in the repository [bmad-sim/SciBmad](https://github.com/bmad-sim/SciBmad):
+
+| Directory | Contents |
+|---|---|
+| `julia/` | The Julia package SciBmad (`src`, `ext`, `test`, `benchmark`), registered in the General registry from this subdirectory |
+| `python/` | The Python package `pyscibmad` (`import scibmad`), see its [README](https://github.com/bmad-sim/SciBmad/blob/main/python/README.md) |
+| `distribution/` | The SciBmad distribution (installed with conda), see its [README](https://github.com/bmad-sim/SciBmad/blob/main/distribution/README.md) |
+| `docs/` | This documentation, in both languages, see its [README](https://github.com/bmad-sim/SciBmad/blob/main/docs/README.md) |
+| `examples/` | Notebooks in Julia and Python |
+| `lattices/` | Lattice files used by the examples |
+
+`python/` was the repository bmad-sim/PySciBmad and `distribution/` the repository
+bmad-sim/SciBmad-Distribution until December 2026. Both moved here with their history. Their old
+pull requests are referred to as `bmad-sim/PySciBmad#n` and `bmad-sim/SciBmad-Distribution#n`.
+
+## Working on the Julia Package
+
+Develop `julia/` (and, if you change them too, the other SciBmad packages) in an environment of
+your own, and run the tests there:
+
+```bash
+julia --project=myenv -e 'using Pkg; Pkg.develop(path="path/to/SciBmad/julia")'
+julia --project=myenv -e 'using Pkg; Pkg.add(["Test", "GTPSA", "DelimitedFiles", "Random"])'
+julia --project=myenv -e 'include("path/to/SciBmad/julia/test/runtests.jl")'
 ```
 
-The results are Python objects whose attributes, indexing, operators and display are those of
-SciBmad, so the rest of this documentation applies to Python as it is written. Every code
-example is shown in Python or in Julia, as chosen with the switch at the top of the page. This
-page describes what Python writes differently, and why.
+SciBmad's precompile workload takes several minutes. To turn it off while developing, put this in
+the environment's `LocalPreferences.toml`:
 
-## What Python Writes Differently
+```toml
+[SciBmad]
+precompile_workload = false
+```
+
+(developers.python)=
+## Working on the Python Package
+
+The Python package is a thin layer on
+[juliacall](https://juliapy.github.io/PythonCall.jl/stable/juliacall/). It has no list of
+SciBmad's functions: every name of SciBmad, and of the packages it includes (Beamlines,
+BeamTracking, GTPSA, NonlinearNormalForm, ...), is looked up in Julia when Python asks for it, with
+the same arguments and keyword arguments. New functionality of the Julia packages is therefore
+available in Python without changes to the Python package, following the rules below.
+
+To work on it, install it from the checkout and run its tests with a Julia project in which
+SciBmad (developed from `julia/`) and PythonCall are installed:
+
+```bash
+pip install -e "python[test]"
+cd python
+SCIBMAD_JULIA=/path/to/julia SCIBMAD_PROJECT=/path/to/project python -m pytest
+```
+
+How `scibmad` chooses the Julia it runs (the conda distribution, a downloaded distribution, or
+one installed with juliapkg) is described in its
+[README](https://github.com/bmad-sim/SciBmad/blob/main/python/README.md).
+
+### What Python Writes Differently
+
+The Python version of this documentation shows every example in Python. These are the rules by
+which the Python form follows from the Julia form:
 
 | Julia | Python | |
 |---|---|---|
@@ -37,21 +82,20 @@ page describes what Python writes differently, and why.
 | `:exit`, `rawget(qf, :Kn1)` | `"exit"`, `sb.rawget(qf, "Kn1")` | strings are Symbols where a function needs one (or `sb.Symbol("exit")`) |
 | `optimize!`, `push!` | `sb.optimize`, `sb.push_` | `f!` is `f_`; `optimize`, `undo`, `setknobs`, `phase_trombone`, `scalarize` also have their name without `!` |
 | `CMAES(lambda=8)` | `sb.CMAES(lambda_=8)` | a keyword argument or property named like a Python keyword takes a trailing underscore |
-| `sum(abs2, exprs)` | `sb.sum(sb.abs2, exprs)` | Julia's functions build an expression (see [Values and operators](#python.values)) |
-| `true`, `false`, `nothing` | `True`, `False`, `None` | |
+| `sum(abs2, exprs)` | `sb.sum(sb.abs2, exprs)` | Julia's functions build an expression (see [Values and operators](#developers.values)) |
 | `[1e-3 0 0 0 0 0]` | `[[1e-3, 0, 0, 0, 0, 0]]` | a list of lists of numbers, or a NumPy array, is a matrix |
 | `(beta1=10, alpha1=0)` | `dict(beta1=10, alpha1=0)` | also `fidelity` levels of `CMAES` |
 | `Xoshiro(1)` | `sb.julia.package("Random").Xoshiro(1)` | a Julia random number generator, e.g. `rng` of `CMAES` |
 | `x -> x.kind == "Quadrupole"` | `lambda x: x.kind == "Quadrupole"` | |
 | `r"q.*"i` | `re.compile("q.*", re.I)` | |
-| `DefExpr(c -> -c.kq)` | `sb.DefExpr(lambda c: -c.kq)` | see [Deferred expressions](#python.defexpr) |
+| `DefExpr(c -> -c.kq)` | `sb.DefExpr(lambda c: -c.kq)` | see [Deferred expressions](#developers.defexpr) |
 | `withvalues(c; k=1.0) do ... end` | `with sb.withvalues(c, k=1.0): ...` | |
 | `x === y`, `x isa Twiss` | `x is y`, `isinstance(x, sb.Twiss)` | |
 | `sin.(x)`, `x .* y` | `np.sin(x)`, `x * y` | arrays are NumPy arrays |
-| `MtlArray(Float32.(v0))` | `sb.device("metal").asarray(v0, dtype=np.float32)` | see [GPUs](#python.gpu) |
+| `MtlArray(Float32.(v0))` | `sb.device("metal").asarray(v0, dtype=np.float32)` | see [GPUs](#developers.gpu) |
 | `try ... catch err ... end` | `try: ... except sb.JuliaError as err: ...` | |
 
-## Numbers, Arrays and Indexes
+### Numbers, Arrays and Indexes
 
 Python numbers, strings, lists, tuples and dictionaries are converted to their Julia
 equivalents when they are passed to SciBmad: a list becomes a Julia vector of the type that the
@@ -77,8 +121,8 @@ for `da.area[0]`, the area at the first δ. The rows of `res.archive` of an opti
 NumPy rows, from 0, but `sb.pareto_front(res).index` holds Julia's row numbers (from 1) of the
 candidates in the archive: use `sb.pareto_front(res).x` and `.f`.
 
-(python.values)=
-## Values and Operators
+(developers.values)=
+### Values and Operators
 
 A SciBmad value without a Python equivalent (an element, a beamline, a `twiss` result, a Taylor
 series, an expression of a lazy twiss, ...) is a proxy of the Julia value. Its attributes are the
@@ -102,8 +146,8 @@ The solvers `sb.GN` and `sb.LM` take a sum of squares written as Julia's `sum(ab
 Errors in Julia are raised as `sb.JuliaError` with Julia's message, also as the matching Python
 exception (`IndexError`, `KeyError`, `TypeError`, `ValueError`, `AttributeError`, ...).
 
-(python.defexpr)=
-## Deferred Expressions
+(developers.defexpr)=
+### Deferred Expressions
 
 `sb.DefExpr(f)` calls the Python function `f` once, with symbolic context variables, and keeps
 the Julia expression it builds from them: evaluating it later calls no Python, so it is as fast
@@ -117,8 +161,8 @@ Julia every time instead, which is much slower and works only on the CPU (with a
 Python functions given to SciBmad elsewhere (`fodo[lambda e: ...]`, `sb.lazy(f)`, function knobs,
 the `callback` of `sb.optimize`) are called from Julia, with the arguments as proxies.
 
-(python.gpu)=
-## GPUs
+(developers.gpu)=
+### GPUs
 
 ```python
 gpu = sb.device("cuda")  # or "metal", "amdgpu", "oneapi"; sb.device() picks the one present
@@ -132,15 +176,14 @@ oneAPI.jl) if needed, once. Apple's Metal GPUs have no 64-bit floats: give
 `dtype=np.float32`. GPU arrays are computed with on the GPU (`v0 * 2` is a GPU array), and
 `np.asarray` copies them to the host.
 
-## The Julia Session
+### The Julia Session
 
 `sb.julia` is the Julia session: `sb.julia.Base`, `sb.julia.Main` and the modules of SciBmad
 are its modules, `sb.julia.package("Optim", install=True)` loads another Julia package, and
 `sb.julia.seval("...")` evaluates Julia code. SciBmad itself never needs Julia code, with one
-exception (below). How to choose the Julia that runs SciBmad, and its number of threads, is
-described in [Installation](installation.md).
+exception (below).
 
-## Limitations
+### Limitations
 
 These follow from Python and Julia themselves, and are not expected to change:
 
@@ -148,7 +191,7 @@ These follow from Python and Julia themselves, and are not expected to change:
   run inside the compiled tracking kernels, for every particle and integration step, also on
   GPUs. They must be Julia functions, e.g. `sb.julia.seval("(i, coords, p) -> ...")`.
 - **Python functions in Julia** run only on the CPU and are much slower than Julia code (see
-  [Deferred expressions](#python.defexpr)); time-dependent parameters built from `sb.Time()`
+  [Deferred expressions](#developers.defexpr)); time-dependent parameters built from `sb.Time()`
   with operators and NumPy functions are Julia code.
 - **Interrupting**: Ctrl-C stops a long Julia computation only when it returns to Python.
 - **Mixing Taylor series of two GTPSA Descriptors** aborts Julia, and with it Python (see
@@ -161,3 +204,69 @@ These follow from Python and Julia themselves, and are not expected to change:
   of this page. Only two of them could change meaning if SciBmad changed: a call of a value that
   cannot be called is indexing (if a type of result became callable, `x(...)` would call it),
   and the names without `!` above (`sb.optimize` stays `optimize!`).
+
+## Writing the Documentation
+
+This documentation is built twice from the same pages: the Julia version at the root of the site
+and the Python version under `python/`. The "Julia | Python" switch at the top right goes to the
+same page in the other version. In the pages:
+
+- Every Julia code cell is followed by its Python version, a `{code-cell} python` cell. Each
+  version shows only the cells of its language. A Julia cell that has no Python version carries
+  the tag `julia-only`.
+- Text for one language only goes in a `:::{only} julia` (or `python`) block, or inline in the
+  roles `{jl}` and `{py}` (code) and `{jltext}` and `{pytext}` (plain text).
+- The Python version talks to Python users as the Julia version talks to Julia users: it shows
+  how to do things in Python, without comparing with Julia. The rules above, which relate the two,
+  belong on this page.
+
+How to build the documentation, also without running its code, is described in its
+[README](https://github.com/bmad-sim/SciBmad/blob/main/docs/README.md).
+
+## Continuous Integration
+
+| Workflow | Runs on | Does |
+|---|---|---|
+| `CI.yml` | every PR, `main`, tags | Julia tests (lts and 1; Ubuntu, Windows), docs build and deployment |
+| `Python.yml` | PRs that change `python/`, `julia/src`, `julia/ext`, `julia/Project.toml` | Python tests against `julia/` of the checkout |
+| `Benchmark.yml` | PRs into `main` | `julia/benchmark/benchmarks.jl` with SciBmad of the PR and of `main`, in the job summary |
+| `Release.yml` | release tags, PRs that change `distribution/`, by hand | builds the distribution, and for a release publishes it and the Python package (below) |
+| `TagBot.yml`, `CompatHelper.yml` | after a registration, daily | tags releases, proposes compat updates for `julia/` |
+
+## Making a Release
+
+A release of SciBmad is a release of the Julia package, the Python package and the distribution,
+all with the same version.
+
+1. In a PR, set the new version in all of these files:
+   - `julia/Project.toml` (`version`)
+   - `python/src/scibmad/_version.py`
+   - `python/src/scibmad/_runtime.py` (`SCIBMAD_VERSION`; for a new minor version also
+     `SUPPORTED`)
+   - `python/src/scibmad/juliapkg.json`
+   - `python/conda/recipe.yaml` (`version`; for a new minor version also the `scibmad`
+     requirement)
+2. After the PR is merged, register the Julia package by commenting on the merge commit:
+   ```
+   @JuliaRegistrator register subdir=julia
+   ```
+3. Once the General registry has merged the registration, TagBot tags the commit `v<version>`
+   and makes a GitHub release. The tag starts `Release.yml`, which:
+   - checks that the versions of step 1 all equal the tag (otherwise nothing is built),
+   - builds the distribution with this SciBmad on five platforms (about an hour each),
+   - publishes it to the `bmad-sim` channel on anaconda.org, deleting releases older than the
+     previous one (the channel has room for two),
+   - attaches its packages to the GitHub release, where every release stays downloadable, with
+     the index that `pip` installations of `scibmad` use to download the distribution,
+   - publishes `pyscibmad` to PyPI and to the `bmad-sim` channel.
+
+If a step fails, rerun the failed jobs of that run (Actions > Release). To rebuild the
+distribution of a release, for example after a fix in `distribution/`, run the workflow by hand
+on the release tag with a higher `build_number` and `publish` ticked (see the distribution's
+[README](https://github.com/bmad-sim/SciBmad/blob/main/distribution/README.md)).
+
+Releasing a fix of the Python package alone, without a new SciBmad version, is not set up yet.
+
+The workflow needs the repository secret `ANACONDA_API_TOKEN` (an organization token of
+`bmad-sim` on anaconda.org with write access), and PyPI must list `Release.yml` of this repository
+with the environment `pypi` as a trusted publisher of `pyscibmad`.
