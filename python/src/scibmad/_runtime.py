@@ -33,7 +33,7 @@ from pathlib import Path
 # The SciBmad release this version of the Python package is made for. With an automatic
 # installation exactly this version is installed; other Julia installations are checked against
 # SUPPORTED (a newer minor release may need a newer Python package).
-SCIBMAD_VERSION = "0.9.0"
+SCIBMAD_VERSION = "0.9.1"
 SUPPORTED = ((0, 9), (0, 10))  # [lower, upper) as (major, minor)
 
 _GLUE = Path(__file__).with_name("_glue.jl")
