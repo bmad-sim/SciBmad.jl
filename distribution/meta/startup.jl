@@ -103,9 +103,15 @@ end
 # --- Bundled packages stay bundled --------------------------------------------
 # The bundled packages are stdlibs here, and Pkg may upgrade "upgradable" stdlibs from
 # the registry: a package added by the user could then replace one (e.g. LLVM.jl for
-# Metal), and SciBmad would be compiled again. With the list empty, an added package
-# uses the bundled versions or fails to resolve. It is emptied whenever Pkg is loaded
+# Metal), and SciBmad would be compiled again. The list is emptied whenever Pkg is loaded
 # (it used to be only in the REPL, not in scripts or from Python), without loading Pkg.
+#
+# Pkg also ignores the compat of registered packages on stdlibs that are not upgradable
+# (Resolve's graph drops an entry the stdlib's version does not satisfy), so Metal 1.12.1,
+# which needs KernelAbstractions 0.10, was installed next to the bundled 0.9.48 and failed
+# to load. Pkg keeps those entries for the UUIDs in UPGRADABLE_STDLIBS_UUIDS, which it fills
+# from the emptied list of names: putting the stdlibs' UUIDs there makes an added package
+# use the bundled versions or fail to resolve, while they stay stdlibs.
 function _pin_bundled(id::Base.PkgId)
     id.name == "Pkg" || return
     Types = Base.loaded_modules[id].Types
@@ -115,6 +121,13 @@ function _pin_bundled(id::Base.PkgId)
         empty!(Types.UPGRADABLE_STDLIBS)
     else
         @warn "Failed to clear upgradable stdlib list: neither FORMER_STDLIBS nor UPGRADABLE_STDLIBS found in Pkg.Types (Julia $VERSION)"
+    end
+    if isdefined(Types, :UPGRADABLE_STDLIBS_UUIDS)
+        for (uuid, info) in Types.stdlib_infos()
+            info.version === nothing || push!(Types.UPGRADABLE_STDLIBS_UUIDS, uuid)
+        end
+    else
+        @warn "Compat on bundled packages is not enforced: UPGRADABLE_STDLIBS_UUIDS not found in Pkg.Types (Julia $VERSION)"
     end
 end
 push!(Base.package_callbacks, _pin_bundled)
