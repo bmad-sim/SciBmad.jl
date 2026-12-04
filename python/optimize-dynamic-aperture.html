@@ -574,20 +574,20 @@ steps: one radial step of the grid along one angle changes an area by about <cod
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (maximum number of iterations) with CMA-ES: 60 iterations, 480 evaluations (0 with derivatives), 7.86 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (maximum number of iterations) with CMA-ES: 60 iterations, 480 evaluations (0 with derivatives), 12.3 s
  Target       value         goal    met
- q1[delta=1]  0.6343772789  &gt;= 0.5  yes
- q2[delta=1]  0.5124616263  &gt;= 0.5  yes
+ q1[delta=1]  0.5650527722  &gt;= 0.5  yes
+ q2[delta=1]  0.6938113824  &gt;= 0.5  yes
  Minimized   value
  -(area[1])  -0.284
- -(area[3])  -0.248
+ -(area[3])  -0.198
  Knob  before  after         lower  upper
- ksf1  9.0     3.421143841   -12.0  12.0
- ksd1  -15.0   -7.016207078  -18.0  18.0
- ksf2  0.0     4.684840396   -12.0  12.0
- ksd2  0.0     -5.599567977  -18.0  18.0
+ ksf1  9.0     2.703259027   -12.0  12.0
+ ksd1  -15.0   -4.979512436  -18.0  18.0
+ ksf2  0.0     5.280767106   -12.0  12.0
+ ksd2  0.0     -9.188741111  -18.0  18.0
  Run  weights  best    feasible  σ              restarts  distance
- 1    1        -0.248  7 of 8    0.01611194994  0         0.0
+ 1    1        -0.198  7 of 8    0.04944800531  0         0.0
 </pre></div>
 </div>
 </div>
@@ -616,7 +616,7 @@ sextupoles, which do not change the linear optics, but not for knobs that do, su
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>array([0.284, 0.258, 0.248])
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>array([0.284, 0.27 , 0.198])
 </pre></div>
 </div>
 </div>
@@ -640,22 +640,22 @@ sextupoles, which do not change the linear optics, but not for knobs that do, su
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (maximum number of iterations) with CMA-ES: 60 iterations, 960 evaluations (0 with derivatives), 6.95 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (maximum number of iterations) with CMA-ES: 60 iterations, 960 evaluations (0 with derivatives), 12.2 s
  Target       value         goal     met
- q1[delta=1]  0.500294779   &gt;= 0.5   yes
- q2[delta=1]  0.5240265485  &gt;= 0.5   yes
+ q1[delta=1]  0.5648379039  &gt;= 0.5   yes
+ q2[delta=1]  0.5346016111  &gt;= 0.5   yes
  reach        0.02          &gt;= 0.02  yes
  Minimized   value
- -(area[1])  -0.35
- -(area[3])  -0.262
+ -(area[1])  -0.324
+ -(area[3])  -0.248
  Knob  before        after         lower  upper
- ksf1  3.421143841   3.42805661    -12.0  12.0
- ksd1  -7.016207078  -5.823073013  -18.0  18.0
- ksf2  4.684840396   3.868507795   -12.0  12.0
- ksd2  -5.599567977  -6.482687196  -18.0  18.0
- Run  weights  best    feasible  σ              restarts  distance
- 1    1        -0.248  8 of 8    0.01222577957  0         0.02065801045
- 2    1        -0.262  8 of 8    0.01011333769  0         0.0
+ ksf1  2.703259027   3.953565235   -12.0  12.0
+ ksd1  -4.979512436  -5.611826142  -18.0  18.0
+ ksf2  5.280767106   3.759923316   -12.0  12.0
+ ksd2  -9.188741111  -7.000817866  -18.0  18.0
+ Run  weights  best    feasible  σ               restarts  distance
+ 1    1        -0.248  6 of 8    0.03927225969   0         0.0
+ 2    1        -0.222  8 of 8    0.004798316767  0         0.08193462214
 </pre></div>
 </div>
 </div>
@@ -681,7 +681,7 @@ bounds). The same is in <code class="docutils literal notranslate"><span class="
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>[(-0.24799999999999994, 0.020658010452215707), (-0.262, 0.0)]
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>[(-0.24799999999999994, 0.0), (-0.22199999999999998, 0.08193462214021291)]
 </pre></div>
 </div>
 </div>
@@ -705,8 +705,8 @@ can:</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>run 1 : [0.24408333 0.22383333 0.18975   ]
-run 2 : [0.281      0.24958333 0.21529167]
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>run 1 : [0.27529167 0.24420833 0.20558333]
+run 2 : [0.203375   0.18579167 0.16279167]
 </pre></div>
 </div>
 </div>
@@ -735,10 +735,7 @@ several points of the front:</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>array([[-0.386, -0.106],
-       [-0.374, -0.126],
-       [-0.368, -0.208],
-       [-0.324, -0.262]])
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>array([[-0.35 , -0.248]])
 </pre></div>
 </div>
 </div>
@@ -767,7 +764,7 @@ starts with cheaper settings and moves to more expensive ones (each level a dict
 </div>
 <div class="cell_output docutils container">
 <div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>1-element Vector{Any}:
- (run = 1, generation = 59, level = 2, correlation = 0.978021978021978)
+ (run = 1, generation = 64, level = 2, correlation = 0.9240164263936983)
 </pre></div>
 </div>
 </div>
@@ -815,23 +812,23 @@ part, which sets the chromaticities, and a difference between the cells, which d
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (maximum number of iterations) with CMA-ES: 60 iterations, 480 evaluations (0 with derivatives), 4.24 s
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converged (maximum number of iterations) with CMA-ES: 60 iterations, 480 evaluations (0 with derivatives), 6.81 s
  Target       value         goal              met
- q1[delta=1]  0.5226662529  &gt;= 0.5            yes
- q2[delta=1]  0.5404470395  &gt;= 0.5            yes
- lazy(...)    3.838664311   in [-12.0, 12.0]  yes
- lazy(...)    3.623978946   in [-12.0, 12.0]  yes
+ q1[delta=1]  0.6029170078  &gt;= 0.5            yes
+ q2[delta=1]  0.6090852307  &gt;= 0.5            yes
+ lazy(...)    3.530932593   in [-12.0, 12.0]  yes
+ lazy(...)    4.543927837   in [-12.0, 12.0]  yes
  … 2 more
  Minimized   value
- -(area[1])  -0.346
+ -(area[1])  -0.284
  -(area[3])  -0.248
  Knob  before  after         lower  upper
- kf    4.5     3.731321629   -12.0  12.0
- hf    4.5     0.1073426827  -12.0  12.0
- kd    -7.5    -6.268351457  -18.0  18.0
- hd    -7.5    4.836878225   -18.0  18.0
- Run  weights  best    feasible  σ              restarts  distance
- 1    1        -0.248  5 of 8    0.03092384281  0         0.0
+ kf    4.5     4.037430215   -12.0  12.0
+ hf    4.5     -0.506497622  -12.0  12.0
+ kd    -7.5    -6.730106786  -18.0  18.0
+ hd    -7.5    0.2515646215  -18.0  18.0
+ Run  weights  best    feasible  σ             restarts  distance
+ 1    1        -0.248  8 of 8    0.0131931937  0         0.0
 </pre></div>
 </div>
 </div>
