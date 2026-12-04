@@ -13,7 +13,7 @@
 # (src/scibmad/_runtime.py: SCIBMAD_VERSION, SUPPORTED): update both together.
 
 context:
-  version: "0.9.0"  # = src/scibmad/_version.py
+  version: "0.9.1"  # = src/scibmad/_version.py
 
 package:
   name: pyscibmad
