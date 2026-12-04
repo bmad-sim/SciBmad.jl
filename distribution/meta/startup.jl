@@ -68,8 +68,25 @@ catch err
     @warn "Could not locate IJulia; `IJulia.installkernel` may fail." err
 end
 
+# --- The user's project ------------------------------------------------------
+# One project per Distribution version, `USER_DATA/environments/<SciBmad version>`.
+# The user's project comes first on the load path, so packages its manifest pins (from
+# an older Distribution) would replace the bundled ones: the bundled caches would then
+# not match, SciBmad would be compiled again, and with an older Julia's manifest the
+# compilation fails (0.9.0 with a project from 0.8: LLVM.jl 9.13.2 instead of 10.7.0).
+# The version is the bundled SciBmad's, from the payload's `index`; pyscibmad reads
+# the active project from here (its probe), so the two stay in step.
+user_project = try
+    index = joinpath(dirname(Sys.BINDIR), "index")
+    line = findfirst(l -> split(l, '\t')[2] == "SciBmad", readlines(index))
+    joinpath(AppEnv.USER_DATA, "environments", split(readlines(index)[line], '\t')[3])
+catch err
+    @warn "Could not read the SciBmad version of this Distribution." err
+    joinpath(AppEnv.USER_DATA, "environments", "v$(VERSION.major).$(VERSION.minor)")
+end
+
 if isnothing(Base.ACTIVE_PROJECT[])
-    Base.ACTIVE_PROJECT[] = AppEnv.USER_DATA
+    Base.ACTIVE_PROJECT[] = user_project
 end
 
 if isinteractive()
@@ -122,19 +139,19 @@ end
 # depot, where nothing was ever unpacked, so PythonCall's own `CondaPkg.toml` is
 # never read and CondaPkg creates an environment with nothing in it. PythonCall
 # then fails with `Python executable ".../bin/python" does not exist`. The
-# user's data directory is the active project, and CondaPkg reads the active
+# user's project (above) is the active project, and CondaPkg reads the active
 # project's own `CondaPkg.toml` directly, without resolving anything -- so
 # declaring the interpreter there is enough. Both files are only created when
 # absent, so anything the user adds later with `CondaPkg.add` survives.
 #
 # The version bound is PythonCall v0.9.35's own; keep it in step when upgrading.
 if Sys.iswindows() || (Sys.isapple() && Sys.ARCH === :x86_64)
-    get!(ENV, "JULIA_CONDAPKG_ENV", joinpath(AppEnv.USER_DATA, "python_env"))
+    get!(ENV, "JULIA_CONDAPKG_ENV", joinpath(user_project, "python_env"))
     try
-        mkpath(AppEnv.USER_DATA)
-        project = joinpath(AppEnv.USER_DATA, "Project.toml")
+        mkpath(user_project)
+        project = joinpath(user_project, "Project.toml")
         isfile(project) || write(project, "[deps]\n")
-        conda = joinpath(AppEnv.USER_DATA, "CondaPkg.toml")
+        conda = joinpath(user_project, "CondaPkg.toml")
         isfile(conda) || write(conda, """
             [deps.python]
             build = "**cpython**"

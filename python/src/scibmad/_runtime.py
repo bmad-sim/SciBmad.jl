@@ -601,8 +601,12 @@ def _prepare_distribution(julia, project, info):
     sep = ";" if os.name == "nt" else ":"
     env["JULIA_DEPOT_PATH"] = sep.join(p["depot"])
     env["JULIA_LOAD_PATH"] = sep.join(p["load_path"])
-    project = str(Path(project).expanduser().resolve()) if project else user_data
-    if not Path(project, "Project.toml").exists() and project == user_data:
+    # The user's project of this distribution, as its startup.jl sets it
+    # (USER_DATA/environments/<SciBmad version>)
+    default = str(Path(p["project"]).parent) if p.get("project") else user_data
+    project = str(Path(project).expanduser().resolve()) if project else default
+    if not Path(project, "Project.toml").exists() and project == default:
+        Path(project).mkdir(parents=True, exist_ok=True)
         Path(project, "Project.toml").touch()
     env["PYTHON_JULIACALL_EXE"] = str(julia)
     env["PYTHON_JULIACALL_PROJECT"] = project
