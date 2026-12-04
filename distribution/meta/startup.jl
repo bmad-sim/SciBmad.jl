@@ -97,17 +97,28 @@ if isinteractive()
         end
 
         @eval import Pkg
-        Base.invokelatest() do
-            if isdefined(Pkg.Types, :FORMER_STDLIBS)
-                empty!(Pkg.Types.FORMER_STDLIBS)
-            elseif isdefined(Pkg.Types, :UPGRADABLE_STDLIBS)
-                empty!(Pkg.Types.UPGRADABLE_STDLIBS)
-            else
-                @warn "Failed to clear upgradable stdlib list: neither FORMER_STDLIBS nor UPGRADABLE_STDLIBS found in Pkg.Types (Julia $VERSION)"
-            end
-        end
     end
 end
+
+# --- Bundled packages stay bundled --------------------------------------------
+# The bundled packages are stdlibs here, and Pkg may upgrade "upgradable" stdlibs from
+# the registry: a package added by the user could then replace one (e.g. LLVM.jl for
+# Metal), and SciBmad would be compiled again. With the list empty, an added package
+# uses the bundled versions or fails to resolve. It is emptied whenever Pkg is loaded
+# (it used to be only in the REPL, not in scripts or from Python), without loading Pkg.
+function _pin_bundled(id::Base.PkgId)
+    id.name == "Pkg" || return
+    Types = Base.loaded_modules[id].Types
+    if isdefined(Types, :FORMER_STDLIBS)
+        empty!(Types.FORMER_STDLIBS)
+    elseif isdefined(Types, :UPGRADABLE_STDLIBS)
+        empty!(Types.UPGRADABLE_STDLIBS)
+    else
+        @warn "Failed to clear upgradable stdlib list: neither FORMER_STDLIBS nor UPGRADABLE_STDLIBS found in Pkg.Types (Julia $VERSION)"
+    end
+end
+push!(Base.package_callbacks, _pin_bundled)
+foreach(_pin_bundled, collect(keys(Base.loaded_modules)))
 
 # --- PythonCall ------------------------------------------------------------
 # Left to itself, PythonCall asks CondaPkg to download and resolve a Python
