@@ -24,7 +24,7 @@ recompiled.
 - **Optimization and solvers**: `Optim`, `NLSolversBase`, `OptimizationOptimJL`,
   `OptimizationLBFGSB`, `NonlinearSolve`, `Metaheuristics`, `Sobol`,
   `QuasiMonteCarlo`
-- **Statistics**: `Distributions`, `Turing`
+- **Statistics**: `Distributions`
 - **Plotting**: `Makie` with the `CairoMakie`, `GLMakie` and `WGLMakie` backends, plus `Plots`
   and `LaTeXStrings`
 - **Data and utilities**: `DataFrames`, `Graphs`, `JSON`, `SpecialFunctions`,
