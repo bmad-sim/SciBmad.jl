@@ -121,7 +121,11 @@ On Windows the Distribution is in a shorter folder, so the result is something l
 Packages the user installs with `Pkg` go in a per-user directory outside the conda
 environment (`~/.local/share/scibmad`, or `%LOCALAPPDATA%\scibmad` on Windows), so they
 survive removing and recreating the environment. Set `USER_DATA` before launching to put
-them somewhere else.
+them somewhere else. Each version of the Distribution has its own project there,
+`environments/<SciBmad version>` (e.g. `~/.local/share/scibmad/environments/0.9.1`): a
+project from another version would replace bundled packages with the versions its
+manifest pins, and SciBmad would be compiled again. After an upgrade, add your packages
+again.
 
 ### Which versions am I running?
 
